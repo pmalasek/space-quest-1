@@ -842,6 +842,354 @@ export function mountGameShell(root: HTMLElement): void {
     );
   }
 
+  function openAstroChickenModal(onWin: () => void): void {
+    modalOverlay.onclick = null;
+    closeContextMenu();
+    engine.setPaused(true);
+
+    modalOverlay.innerHTML = `
+      <div class="sq-modal" style="max-width:520px;background:linear-gradient(180deg,#1b2a58 0%,#0f162a 100%);border:2px solid #f8d838;">
+        <div class="sq-modal-header" style="border-bottom:1px solid rgba(248,216,56,0.35);">
+          <span class="sq-portrait">🐔</span>
+          <span class="sq-modal-title" style="color:#ffe458;">ASTRO CHICKEN — ARKÁDOVÝ AUTOMAT</span>
+          <button class="sq-close-x" id="btn-ac-close">✕</button>
+        </div>
+        <div style="padding:10px 12px 6px;text-align:center;">
+          <canvas id="ac-canvas" width="360" height="210" style="width:100%;max-width:480px;height:auto;border:3px solid #304878;border-radius:6px;background:#081020;image-rendering:pixelated;display:block;margin:0 auto;"></canvas>
+          <div id="ac-status" style="margin-top:8px;font-size:12px;color:#b8e8ff;min-height:18px;">
+            Ovládání: <strong>←/→</strong> pohyb • <strong>↑ / Mezerník</strong> mávat křídly • <strong>↓</strong> shodit vejce. Přistaň měkce na zelené ploše!
+          </div>
+        </div>
+        <div class="sq-modal-actions" style="justify-content:center;gap:8px;flex-wrap:wrap;padding-top:4px;">
+          <button class="sq-secondary-btn" id="btn-ac-left">◄ Vlevo</button>
+          <button class="sq-primary-btn" id="btn-ac-flap" style="background:#d89020;">🪶 Mávat (↑)</button>
+          <button class="sq-secondary-btn" id="btn-ac-right">Vpravo ►</button>
+          <button class="sq-secondary-btn" id="btn-ac-egg">🥚 Vejce (↓)</button>
+          <button class="sq-secondary-btn hidden" id="btn-ac-retry">🔄 Zkusit znovu (zdarma)</button>
+          <button class="sq-primary-btn hidden" id="btn-ac-claim" style="background:#28a058;">📡 Zobrazit tajnou zprávu!</button>
+        </div>
+      </div>
+    `;
+    modalOverlay.classList.remove('hidden');
+
+    const acCanvas = modalOverlay.querySelector<HTMLCanvasElement>('#ac-canvas')!;
+    const acCtx = acCanvas.getContext('2d')!;
+    const statusEl = modalOverlay.querySelector<HTMLDivElement>('#ac-status')!;
+    const retryBtn = modalOverlay.querySelector<HTMLButtonElement>('#btn-ac-retry')!;
+    const claimBtn = modalOverlay.querySelector<HTMLButtonElement>('#btn-ac-claim')!;
+
+    const keys = { left: false, right: false, flap: false };
+    let rafId: number | null = null;
+    let lastTs = performance.now();
+
+    const padX = 148;
+    const padW = 72;
+    const groundY = 186;
+
+    const sim = {
+      x: 72,
+      y: 34,
+      vx: 14,
+      vy: 0,
+      fuel: 100,
+      wind: 8,
+      wingPhase: 0,
+      state: 'playing' as 'playing' | 'won' | 'crashed',
+      msg: '',
+      eggs: [] as Array<{ x: number; y: number; vy: number }>,
+      targetX: 256,
+      targetDir: 1,
+      bonus: 0,
+      feathers: [] as Array<{ x: number; y: number; vx: number; vy: number; life: number }>,
+    };
+
+    const resetSim = () => {
+      sim.x = 64 + Math.random() * 60;
+      sim.y = 32;
+      sim.vx = 10;
+      sim.vy = 0;
+      sim.fuel = 100;
+      sim.wind = (Math.random() > 0.5 ? 1 : -1) * (5 + Math.random() * 5);
+      sim.state = 'playing';
+      sim.eggs = [];
+      sim.feathers = [];
+      retryBtn.classList.add('hidden');
+      claimBtn.classList.add('hidden');
+      statusEl.innerHTML = 'Ovládání: <strong>←/→</strong> pohyb • <strong>↑ / Mezerník</strong> mávat křídly • <strong>↓</strong> vejce. Přistaň měkce na zelené ploše!';
+    };
+
+    const dropEgg = () => {
+      if (sim.state !== 'playing') return;
+      sim.eggs.push({ x: sim.x, y: sim.y + 8, vy: 85 });
+      audio.playSfx('click');
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (k === 'arrowleft' || k === 'a') { e.preventDefault(); keys.left = true; }
+      if (k === 'arrowright' || k === 'd') { e.preventDefault(); keys.right = true; }
+      if (k === 'arrowup' || k === 'w' || k === ' ') { e.preventDefault(); keys.flap = true; }
+      if (k === 'arrowdown' || k === 's' || k === 'e') { e.preventDefault(); dropEgg(); }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (k === 'arrowleft' || k === 'a') keys.left = false;
+      if (k === 'arrowright' || k === 'd') keys.right = false;
+      if (k === 'arrowup' || k === 'w' || k === ' ') keys.flap = false;
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+
+    const bindHold = (sel: string, prop: 'left' | 'right' | 'flap') => {
+      const el = modalOverlay.querySelector<HTMLButtonElement>(sel);
+      if (!el) return;
+      el.addEventListener('mousedown', () => { keys[prop] = true; });
+      el.addEventListener('mouseup', () => { keys[prop] = false; });
+      el.addEventListener('mouseleave', () => { keys[prop] = false; });
+      el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[prop] = true; });
+      el.addEventListener('touchend', () => { keys[prop] = false; });
+    };
+    bindHold('#btn-ac-left', 'left');
+    bindHold('#btn-ac-right', 'right');
+    bindHold('#btn-ac-flap', 'flap');
+    modalOverlay.querySelector('#btn-ac-egg')?.addEventListener('click', dropEgg);
+    retryBtn.addEventListener('click', resetSim);
+
+    const cleanup = () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+
+    modalOverlay.querySelector('#btn-ac-close')?.addEventListener('click', () => {
+      cleanup();
+      closeModal(true);
+    });
+    claimBtn.addEventListener('click', () => {
+      cleanup();
+      closeModal(true);
+      onWin();
+    });
+
+    const step = (now: number) => {
+      const dt = Math.min(0.04, (now - lastTs) / 1000);
+      lastTs = now;
+
+      if (sim.state === 'playing') {
+        // Wind & steering
+        if (keys.left) sim.vx -= 140 * dt;
+        if (keys.right) sim.vx += 140 * dt;
+        sim.vx += sim.wind * 0.55 * dt;
+        sim.vx *= Math.pow(0.28, dt);
+        sim.vx = Math.max(-95, Math.min(95, sim.vx));
+
+        // Gravity & wing flap thrust
+        sim.vy += 68 * dt;
+        if (keys.flap && sim.fuel > 0) {
+          sim.vy -= 175 * dt;
+          sim.fuel = Math.max(0, sim.fuel - 16 * dt);
+          sim.wingPhase += dt * 28;
+        } else {
+          sim.wingPhase += dt * 4;
+        }
+        sim.vy = Math.max(-80, Math.min(130, sim.vy));
+
+        sim.x += sim.vx * dt;
+        sim.y += sim.vy * dt;
+
+        // Wrap / clamp horizontal screen edges
+        if (sim.x < 16) { sim.x = 16; sim.vx = Math.abs(sim.vx) * 0.4; }
+        if (sim.x > 344) { sim.x = 344; sim.vx = -Math.abs(sim.vx) * 0.4; }
+        if (sim.y < 18) { sim.y = 18; sim.vy = 10; }
+
+        // Moving ground target (hungry space fox!)
+        sim.targetX += sim.targetDir * 44 * dt;
+        if (sim.targetX > 326) sim.targetDir = -1;
+        if (sim.targetX < 236) sim.targetDir = 1;
+
+        // Eggs physics
+        for (let i = sim.eggs.length - 1; i >= 0; i--) {
+          const eg = sim.eggs[i];
+          eg.y += eg.vy * dt;
+          if (Math.abs(eg.x - sim.targetX) < 14 && Math.abs(eg.y - (groundY - 6)) < 12) {
+            sim.bonus += 50;
+            audio.playSfx('pickup');
+            sim.eggs.splice(i, 1);
+          } else if (eg.y >= groundY) {
+            sim.eggs.splice(i, 1);
+          }
+        }
+
+        // Check landing!
+        if (sim.y >= groundY - 10) {
+          const onPad = sim.x >= padX + 4 && sim.x <= padX + padW - 4;
+          const soft = sim.vy <= 66;
+          if (onPad && soft) {
+            sim.y = groundY - 10;
+            sim.state = 'won';
+            audio.playSfx('slot_win');
+            statusEl.innerHTML = `<strong style="color:#66ff99;">🎉 PERFEKTNÍ PŘISTÁNÍ! Na obrazovce naskočila zašifrovaná zpráva!</strong>`;
+            claimBtn.classList.remove('hidden');
+          } else {
+            sim.y = groundY - 8;
+            sim.state = 'crashed';
+            audio.playSfx('explosion');
+            for (let k = 0; k < 14; k++) {
+              sim.feathers.push({
+                x: sim.x,
+                y: sim.y,
+                vx: (Math.random() - 0.5) * 140,
+                vy: -40 - Math.random() * 90,
+                life: 1,
+              });
+            }
+            statusEl.innerHTML = `<strong style="color:#ff7878;">🍗 ${
+              onPad ? 'PRÁSK! Příliš rychlý dopad — zpomal křídly (↑) těsně nad plochou!' : 'MIMO PLOCHU! Namiř kuře na zelenou přistávací trampolínu!'
+            }</strong>`;
+            retryBtn.classList.remove('hidden');
+          }
+        }
+      }
+
+      // Update burst feathers
+      for (const f of sim.feathers) {
+        f.x += f.vx * dt;
+        f.y += f.vy * dt;
+        f.vy += 120 * dt;
+        f.life = Math.max(0, f.life - dt * 1.1);
+      }
+
+      // === RENDER RETRO CRT ASTRO CHICKEN ===
+      acCtx.fillStyle = '#081028';
+      acCtx.fillRect(0, 0, 360, 210);
+
+      // Stars
+      for (let i = 0; i < 36; i++) {
+        const sx = (i * 97 + 19) % 356;
+        const sy = (i * 53 + 11) % 150;
+        acCtx.fillStyle = i % 3 === 0 ? '#ffffff' : '#6888c8';
+        acCtx.fillRect(sx, sy, 2, 2);
+      }
+
+      // Alien hills & rocky terrain
+      acCtx.fillStyle = '#4a2858';
+      acCtx.beginPath();
+      acCtx.moveTo(0, groundY);
+      acCtx.lineTo(48, 152);
+      acCtx.lineTo(118, groundY);
+      acCtx.lineTo(245, groundY);
+      acCtx.lineTo(304, 148);
+      acCtx.lineTo(360, groundY);
+      acCtx.fill();
+
+      acCtx.fillStyle = '#7c3c28';
+      acCtx.fillRect(0, groundY, 360, 24);
+      acCtx.fillStyle = '#a85434';
+      acCtx.fillRect(0, groundY, 360, 4);
+
+      // Glowing green landing pad!
+      acCtx.fillStyle = '#183828';
+      acCtx.fillRect(padX, groundY - 3, padW, 7);
+      acCtx.fillStyle = '#48ff88';
+      acCtx.fillRect(padX + 2, groundY - 2, padW - 4, 4);
+      acCtx.fillStyle = '#ffe850';
+      acCtx.fillRect(padX, groundY - 5, 5, 6);
+      acCtx.fillRect(padX + padW - 5, groundY - 5, 5, 6);
+
+      // Moving bonus target (little red space fox)
+      acCtx.fillStyle = '#e84828';
+      acCtx.fillRect(Math.round(sim.targetX - 7), groundY - 9, 14, 9);
+      acCtx.fillStyle = '#ffffff';
+      acCtx.fillRect(Math.round(sim.targetX - 4), groundY - 7, 3, 2);
+      acCtx.fillRect(Math.round(sim.targetX + 2), groundY - 7, 3, 2);
+
+      // Falling eggs
+      for (const eg of sim.eggs) {
+        acCtx.fillStyle = '#fff8dc';
+        acCtx.beginPath();
+        acCtx.ellipse(eg.x, eg.y, 3.5, 4.5, 0, 0, Math.PI * 2);
+        acCtx.fill();
+      }
+
+      // Draw ASTRO CHICKEN sprite!
+      if (sim.state !== 'crashed') {
+        const cx = Math.round(sim.x);
+        const cy = Math.round(sim.y);
+        const flapY = Math.sin(sim.wingPhase) * 5;
+        // Jetpack flame when flapping
+        if (keys.flap && sim.fuel > 0 && sim.state === 'playing') {
+          acCtx.fillStyle = '#ff7820';
+          acCtx.fillRect(cx - 4, cy + 7, 8, 6 + Math.random() * 4);
+          acCtx.fillStyle = '#ffff78';
+          acCtx.fillRect(cx - 2, cy + 7, 4, 4);
+        }
+        // Wings
+        acCtx.fillStyle = '#f8f0d0';
+        acCtx.fillRect(cx - 13, cy - 2 + flapY, 7, 4);
+        acCtx.fillRect(cx + 6, cy - 2 + flapY, 7, 4);
+        // Body
+        acCtx.fillStyle = '#ffffff';
+        acCtx.fillRect(cx - 7, cy - 5, 14, 11);
+        // Space helmet dome!
+        acCtx.strokeStyle = '#68e8ff';
+        acCtx.lineWidth = 1.5;
+        acCtx.strokeRect(cx - 6, cy - 12, 12, 9);
+        // Red comb & orange beak
+        acCtx.fillStyle = '#ff3038';
+        acCtx.fillRect(cx - 2, cy - 14, 5, 3);
+        acCtx.fillStyle = '#ff9820';
+        acCtx.fillRect(cx + 5, cy - 9, 4, 3);
+        // Eye
+        acCtx.fillStyle = '#101018';
+        acCtx.fillRect(cx + 2, cy - 10, 2, 2);
+        // Legs
+        acCtx.fillStyle = '#ff9820';
+        acCtx.fillRect(cx - 4, cy + 6, 2, 4);
+        acCtx.fillRect(cx + 2, cy + 6, 2, 4);
+      } else {
+        // Burst feathers
+        for (const f of sim.feathers) {
+          acCtx.fillStyle = `rgba(255,255,240,${f.life})`;
+          acCtx.fillRect(Math.round(f.x), Math.round(f.y), 4, 2);
+        }
+      }
+
+      // Top CRT HUD bar
+      acCtx.fillStyle = 'rgba(10,18,36,0.85)';
+      acCtx.fillRect(0, 0, 360, 18);
+      acCtx.font = 'bold 9px monospace';
+      acCtx.fillStyle = '#ffe858';
+      acCtx.fillText(`PALIVO: ${Math.round(sim.fuel)}%`, 8, 12);
+      const speedSafe = sim.vy <= 66;
+      acCtx.fillStyle = speedSafe ? '#55ff88' : '#ff5858';
+      acCtx.fillText(`RYCHLOST: ${Math.max(0, Math.round(sim.vy))} ${speedSafe ? 'OK' : 'MOC!'}`, 104, 12);
+      acCtx.fillStyle = '#68e8ff';
+      acCtx.fillText(`VÍTR: ${sim.wind > 0 ? '►' : '◄'} ${Math.abs(Math.round(sim.wind))}`, 226, 12);
+      acCtx.fillStyle = '#ffffff';
+      acCtx.fillText(`+${sim.bonus}`, 320, 12);
+
+      // Secret encrypted flash overlay on win!
+      if (sim.state === 'won') {
+        acCtx.fillStyle = 'rgba(8, 32, 18, 0.86)';
+        acCtx.fillRect(36, 48, 288, 76);
+        acCtx.strokeStyle = '#55ff88';
+        acCtx.lineWidth = 2;
+        acCtx.strokeRect(36, 48, 288, 76);
+        acCtx.fillStyle = '#55ff88';
+        acCtx.font = 'bold 10px monospace';
+        acCtx.fillText('*** TAJNÝ PŘENOS DETEKOVÁN ***', 86, 70);
+        acCtx.fillStyle = '#ffe858';
+        acCtx.font = 'bold 9px monospace';
+        acCtx.fillText('RPKQE! KUNG FTGBPK X BCKGVK UEYOUQHV!', 54, 92);
+        acCtx.fillStyle = '#a8ffd0';
+        acCtx.fillText('(Použij Tajný dekodérový prsten!)', 84, 112);
+      }
+
+      rafId = requestAnimationFrame(step);
+    };
+    rafId = requestAnimationFrame(step);
+  }
+
   function openSaveLoadModal(targetGameId?: GameId): void {
     const gameId = targetGameId ?? engine.state.gameId;
     const ep = EPISODES[gameId];
@@ -1289,6 +1637,7 @@ export function mountGameShell(root: HTMLElement): void {
       else closeModal(true);
     },
     onSlotMachine: () => openSlotMachineModal(),
+    onAstroChicken: (onWin) => openAstroChickenModal(onWin),
     onContextMenu: renderContextMenu,
     onToast: showToast,
     onHoverChange: (info) => {
@@ -1501,10 +1850,24 @@ export function mountGameShell(root: HTMLElement): void {
       return;
     }
     if (e.key === 'Enter' && engine.state.started && modalOverlay.classList.contains('hidden')) {
+      if (engine.currentRoom.isMinigame) {
+        e.preventDefault();
+        engine.handleKeyDown(e.key);
+        return;
+      }
       e.preventDefault();
       parserForm.classList.remove('hidden');
       parserInput.focus();
       return;
+    }
+
+    if (
+      engine.state.started &&
+      modalOverlay.classList.contains('hidden') &&
+      engine.currentRoom.isMinigame &&
+      (e.key === ' ' || e.key.startsWith('Arrow'))
+    ) {
+      e.preventDefault();
     }
 
     engine.handleKeyDown(e.key);

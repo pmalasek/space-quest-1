@@ -25,6 +25,99 @@ import {
   vgaStars,
 } from '../engine/sq3_art';
 
+// === REAL-TIME MECH ARENA SIMULATION STATE ===
+const arenaSim = {
+  playerX: 96,
+  elmoX: 224,
+  playerPunchT: 0,
+  playerLaserT: 0,
+  playerLaserCd: 0,
+  playerShieldT: 0,
+  playerShieldCd: 0,
+  elmoState: 'stalk' as 'stalk' | 'telegraph_punch' | 'telegraph_laser' | 'attack_punch' | 'attack_laser' | 'recover',
+  elmoTimer: 1.4,
+  shakeT: 0,
+  holdMove: 0 as -1 | 0 | 1,
+  sparks: [] as Array<{ x: number; y: number; vx: number; vy: number; col: string; life: number }>,
+  popups: [] as Array<{ x: number; y: number; text: string; col: string; life: number }>,
+  finished: false,
+};
+
+function resetArenaSim(): void {
+  arenaSim.playerX = 96;
+  arenaSim.elmoX = 224;
+  arenaSim.playerPunchT = 0;
+  arenaSim.playerLaserT = 0;
+  arenaSim.playerLaserCd = 0;
+  arenaSim.playerShieldT = 0;
+  arenaSim.playerShieldCd = 0;
+  arenaSim.elmoState = 'stalk';
+  arenaSim.elmoTimer = 1.4;
+  arenaSim.shakeT = 0;
+  arenaSim.holdMove = 0;
+  arenaSim.sparks = [];
+  arenaSim.popups = [];
+  arenaSim.finished = false;
+}
+
+function spawnArenaSparks(x: number, y: number, col: string, count = 10): void {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 35 + Math.random() * 85;
+    arenaSim.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20, col, life: 0.45 + Math.random() * 0.25 });
+  }
+}
+
+// === REAL-TIME SPACE BATTLE TURRET SHOOTER STATE ===
+interface SpaceFighter {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  depth: number; // 0.35 (far) -> 1.15 (close)
+  fireTimer: number;
+  flashT: number;
+}
+
+const spaceSim = {
+  aimX: 160,
+  aimY: 84,
+  fighters: [] as SpaceFighter[],
+  bolts: [] as Array<{ x1: number; y1: number; x2: number; y2: number; col: string; life: number }>,
+  explosions: [] as Array<{ x: number; y: number; r: number; life: number }>,
+  fireCd: 0,
+  hitFlash: 0,
+  hyperjumpT: 0,
+  spawnRemaining: 6,
+  finished: false,
+};
+
+function spawnSpaceFighter(): SpaceFighter {
+  const fromLeft = Math.random() > 0.5;
+  return {
+    x: fromLeft ? 28 : 292,
+    y: 34 + Math.random() * 68,
+    vx: (fromLeft ? 1 : -1) * (46 + Math.random() * 34),
+    vy: (Math.random() - 0.5) * 28,
+    depth: 0.42,
+    fireTimer: 2.2 + Math.random() * 1.4,
+    flashT: 0,
+  };
+}
+
+function resetSpaceSim(): void {
+  spaceSim.aimX = 160;
+  spaceSim.aimY = 84;
+  spaceSim.bolts = [];
+  spaceSim.explosions = [];
+  spaceSim.fireCd = 0;
+  spaceSim.hitFlash = 0;
+  spaceSim.hyperjumpT = 0;
+  spaceSim.spawnRemaining = 4;
+  spaceSim.finished = false;
+  spaceSim.fighters = [spawnSpaceFighter(), spawnSpaceFighter()];
+}
+
 export const SQ3_ACT3_ROOMS: RoomDef[] = [
   // 19. PESTULON - SCUMSOFT FORTRESS GATE
   {
@@ -649,13 +742,13 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
         : 'Použij Jello-Vaporizér na zelenou nádrž s Dvěma chlapíky z Andromedy!',
   },
 
-  // 24. SCUMSOFT - NUKEM DUKEM MECH ARENA (PLAYABLE BOSS BATTLE!)
+  // 24. SCUMSOFT - NUKEM DUKEM MECH ARENA (REAL-TIME 60 FPS BOSS FIGHT!)
   {
     id: 'sq3_scumsoft_arena',
     game: 'sq3',
     act: 3,
     title: 'Aréna bojových mechů (Nukem Dukem)',
-    subtitle: 'Finální souboj obřích robotů proti CEO Elmu Pugovi!',
+    subtitle: 'Akční souboj obřích robotů v reálném čase!',
     music: 'arena',
     walkBounds: { minX: 120, maxX: 200, minY: 146, maxY: 170, scaleMin: 0.9, scaleMax: 1.0 },
     defaultSpawn: { x: 160, y: 158 },
@@ -664,166 +757,417 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
     onEnter: (api) => {
       api.state.hazard.sq3PlayerMechHp = 100;
       api.state.hazard.sq3ElmoMechHp = 100;
-      api.state.hazard.sq3MechCooldown = 0;
+      resetArenaSim();
       api.say(
-        'Vítej v ARÉNĚ NUKEM DUKEM ROBOTS! Ovládáš modrého bojového mecha proti rudému obrovi CEO Elma Puga!\n\nPoužívej akční tlačítka na spodním panelu (ÚDER PĚSTÍ, PLAZMOVÝ LASER nebo ŠTÍT & OPRAVA) a rozmlať Elmova robota na šrot!',
+        'Vítej v ARÉNĚ NUKEM DUKEM ROBOTS!\n\n• Pohyb: šipky ←/→ (nebo A/D)\n• 🥊 PĚST [Mezerník / Z]: drtivý úder zblízka (-22 HP)\n• ⚡ PLAZMOVÝ LASER [X]: výstřel na dálku (-18 HP)\n• 🛡️ ENERGETICKÝ ŠTÍT [C / Shift]: vykryje Elmův nabíjený útok, odrazí mu -10 HP a opraví +8 HP!\n\nSleduj žluté varování, kdy Elmo nabíjí útok — a rozmlať ho na šrot!',
         'Komentátor Arény',
         'boss'
       );
     },
+    onKeyDown: (api, key) => {
+      if (arenaSim.finished) return true;
+      const triggerPunch = () => {
+        if (arenaSim.playerPunchT > 0) return;
+        arenaSim.playerPunchT = 0.28;
+        api.playSfx('explosion');
+        const dist = Math.abs(arenaSim.elmoX - arenaSim.playerX);
+        if (dist <= 92) {
+          api.state.hazard.sq3ElmoMechHp = Math.max(0, api.state.hazard.sq3ElmoMechHp - 22);
+          arenaSim.elmoX = Math.min(266, arenaSim.elmoX + 20);
+          arenaSim.shakeT = 0.16;
+          spawnArenaSparks(arenaSim.elmoX - 18, 92, '#78e8ff', 14);
+          arenaSim.popups.push({ x: arenaSim.elmoX, y: 60, text: '-22 PĚST!', col: '#78f0ff', life: 0.8 });
+        } else {
+          arenaSim.popups.push({ x: arenaSim.playerX + 28, y: 74, text: 'MOC DALEKO!', col: '#ffd860', life: 0.65 });
+        }
+      };
+      const triggerLaser = () => {
+        if (arenaSim.playerLaserCd > 0) return;
+        arenaSim.playerLaserT = 0.24;
+        arenaSim.playerLaserCd = 1.25;
+        api.playSfx('laser');
+        api.state.hazard.sq3ElmoMechHp = Math.max(0, api.state.hazard.sq3ElmoMechHp - 18);
+        arenaSim.shakeT = 0.12;
+        spawnArenaSparks(arenaSim.elmoX - 12, 86, '#55ffff', 12);
+        arenaSim.popups.push({ x: arenaSim.elmoX, y: 56, text: '-18 LASER!', col: '#55ffff', life: 0.8 });
+      };
+      const triggerShield = () => {
+        if (arenaSim.playerShieldCd > 0) return;
+        arenaSim.playerShieldT = 1.05;
+        arenaSim.playerShieldCd = 2.2;
+        api.playSfx('beep');
+        arenaSim.popups.push({ x: arenaSim.playerX, y: 58, text: '🛡️ ŠTÍT AKTIVNÍ!', col: '#66ff99', life: 0.8 });
+      };
+
+      if (key === ' ' || key === 'z') { triggerPunch(); return true; }
+      if (key === 'x') { triggerLaser(); return true; }
+      if (key === 'c' || key === 'shift') { triggerShield(); return true; }
+      return false;
+    },
+    onPointerDown: (api, x, y, button) => {
+      if (button !== 0 || arenaSim.finished) return false;
+      // Sleek bottom arcade bar buttons (y >= 146)
+      if (y >= 146) {
+        if (x < 54) { arenaSim.holdMove = -1; return true; }
+        if (x < 104) { arenaSim.holdMove = 1; return true; }
+        if (x < 176) { SQ3_ACT3_ROOMS[5].onKeyDown?.(api, ' '); return true; }
+        if (x < 248) { SQ3_ACT3_ROOMS[5].onKeyDown?.(api, 'x'); return true; }
+        SQ3_ACT3_ROOMS[5].onKeyDown?.(api, 'c');
+        return true;
+      }
+      // Clicking directly on Elmo fires laser if far or punches if close!
+      if (Math.abs(x - arenaSim.elmoX) < 42 && y > 45 && y < 138) {
+        const dist = Math.abs(arenaSim.elmoX - arenaSim.playerX);
+        SQ3_ACT3_ROOMS[5].onKeyDown?.(api, dist <= 92 ? ' ' : 'x');
+        return true;
+      }
+      return true;
+    },
+    onPointerUp: () => {
+      arenaSim.holdMove = 0;
+    },
+    onUpdate: (api, dt) => {
+      if (arenaSim.finished) return;
+
+      // Cooldowns & timers
+      arenaSim.playerPunchT = Math.max(0, arenaSim.playerPunchT - dt);
+      arenaSim.playerLaserT = Math.max(0, arenaSim.playerLaserT - dt);
+      arenaSim.playerLaserCd = Math.max(0, arenaSim.playerLaserCd - dt);
+      arenaSim.playerShieldT = Math.max(0, arenaSim.playerShieldT - dt);
+      arenaSim.playerShieldCd = Math.max(0, arenaSim.playerShieldCd - dt);
+      arenaSim.shakeT = Math.max(0, arenaSim.shakeT - dt);
+
+      // Player mech movement
+      let move = arenaSim.holdMove;
+      if (api.isKeyDown('arrowleft') || api.isKeyDown('a')) move = -1;
+      if (api.isKeyDown('arrowright') || api.isKeyDown('d')) move = 1;
+      arenaSim.playerX = Math.max(50, Math.min(arenaSim.elmoX - 58, arenaSim.playerX + move * 95 * dt));
+
+      // Check victory!
+      if (api.state.hazard.sq3ElmoMechHp <= 0) {
+        arenaSim.finished = true;
+        api.state.flags.sq3ArenaWon = true;
+        api.playSfx('explosion');
+        api.addScore('sq3_win_arena', 40, 'Rozdrtil jsi Elma Puga v Aréně mechů! (+40 bodů)');
+        api.say(
+          'K.O.!! Tvůj modrý bojový mech poslal Elma Puga v spršce jisker k zemi!\n\nMark a Scott už nastartovali Aluminum Mallard — rychle na palubu, stíhačky ScumSoftu už startují!',
+          'Vítězství v Aréně!',
+          'andromeda',
+          () => {
+            api.state.hazard.sq3FightersLeft = 6;
+            api.state.hazard.sq3ShipShields = 100;
+            api.goToRoom('sq3_space_battle', { x: 160, y: 158 });
+          }
+        );
+        return;
+      }
+
+      // Elmo AI state machine (stalk -> telegraph -> attack -> recover)
+      arenaSim.elmoTimer -= dt;
+      const dist = arenaSim.elmoX - arenaSim.playerX;
+
+      if (arenaSim.elmoState === 'stalk') {
+        const desiredDist = 78;
+        if (dist > desiredDist + 6) arenaSim.elmoX -= 54 * dt;
+        else if (dist < desiredDist - 10) arenaSim.elmoX += 42 * dt;
+        arenaSim.elmoX = Math.max(arenaSim.playerX + 58, Math.min(272, arenaSim.elmoX));
+        if (arenaSim.elmoTimer <= 0) {
+          arenaSim.elmoState = dist <= 96 && Math.random() > 0.45 ? 'telegraph_punch' : 'telegraph_laser';
+          arenaSim.elmoTimer = 0.78; // generous clear telegraph window to block or dodge!
+          api.playSfx('alarm');
+        }
+      } else if (arenaSim.elmoState === 'telegraph_punch' && arenaSim.elmoTimer <= 0) {
+        arenaSim.elmoState = 'attack_punch';
+        arenaSim.elmoTimer = 0.3;
+        api.playSfx('explosion');
+        if (arenaSim.elmoX - arenaSim.playerX <= 98) {
+          if (arenaSim.playerShieldT > 0) {
+            api.state.hazard.sq3PlayerMechHp = Math.min(100, api.state.hazard.sq3PlayerMechHp + 8);
+            api.state.hazard.sq3ElmoMechHp = Math.max(0, api.state.hazard.sq3ElmoMechHp - 10);
+            spawnArenaSparks(arenaSim.playerX + 22, 92, '#66ff99', 14);
+            arenaSim.popups.push({ x: arenaSim.playerX, y: 52, text: '🛡️ BLOK! +8 HP / -10 ELMO', col: '#66ff99', life: 0.9 });
+          } else {
+            api.state.hazard.sq3PlayerMechHp = Math.max(0, api.state.hazard.sq3PlayerMechHp - 18);
+            arenaSim.playerX = Math.max(48, arenaSim.playerX - 20);
+            arenaSim.shakeT = 0.2;
+            spawnArenaSparks(arenaSim.playerX + 12, 92, '#ff5050', 14);
+            arenaSim.popups.push({ x: arenaSim.playerX, y: 56, text: '-18 ZÁSAH!', col: '#ff5868', life: 0.85 });
+          }
+        } else {
+          arenaSim.popups.push({ x: arenaSim.playerX, y: 60, text: 'UHNAL JSI!', col: '#ffe866', life: 0.7 });
+        }
+      } else if (arenaSim.elmoState === 'telegraph_laser' && arenaSim.elmoTimer <= 0) {
+        arenaSim.elmoState = 'attack_laser';
+        arenaSim.elmoTimer = 0.3;
+        api.playSfx('laser');
+        if (arenaSim.playerShieldT > 0) {
+          api.state.hazard.sq3PlayerMechHp = Math.min(100, api.state.hazard.sq3PlayerMechHp + 8);
+          api.state.hazard.sq3ElmoMechHp = Math.max(0, api.state.hazard.sq3ElmoMechHp - 10);
+          spawnArenaSparks(arenaSim.playerX + 24, 86, '#66ff99', 14);
+          arenaSim.popups.push({ x: arenaSim.playerX, y: 52, text: '🛡️ ODRAZ LASERU!', col: '#66ff99', life: 0.9 });
+        } else {
+          api.state.hazard.sq3PlayerMechHp = Math.max(0, api.state.hazard.sq3PlayerMechHp - 15);
+          arenaSim.shakeT = 0.16;
+          spawnArenaSparks(arenaSim.playerX + 10, 86, '#ff4040', 12);
+          arenaSim.popups.push({ x: arenaSim.playerX, y: 56, text: '-15 LASER!', col: '#ff5868', life: 0.85 });
+        }
+      } else if ((arenaSim.elmoState === 'attack_punch' || arenaSim.elmoState === 'attack_laser') && arenaSim.elmoTimer <= 0) {
+        arenaSim.elmoState = 'recover';
+        arenaSim.elmoTimer = 0.85;
+      } else if (arenaSim.elmoState === 'recover' && arenaSim.elmoTimer <= 0) {
+        arenaSim.elmoState = 'stalk';
+        arenaSim.elmoTimer = 0.9 + Math.random() * 0.6;
+      }
+
+      if (api.state.hazard.sq3PlayerMechHp <= 0) {
+        arenaSim.finished = true;
+        api.die(
+          'ROZDRCEN V ARÉNĚ!',
+          'Elmo Pug tě zasáhl plnou silou! Jakmile Elmo žlutě zabliká, zapni Štít [C / Shift] nebo ustup dozadu!',
+          'Tip: Štít [C] nejen zablokuje útok, ale ještě Elmovi vrátí -10 HP a tebe opraví o +8 HP!'
+        );
+      }
+
+      // Particles & floating damage popups
+      for (let i = arenaSim.sparks.length - 1; i >= 0; i--) {
+        const sp = arenaSim.sparks[i];
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.vy += 150 * dt;
+        sp.life -= dt;
+        if (sp.life <= 0) arenaSim.sparks.splice(i, 1);
+      }
+      for (let i = arenaSim.popups.length - 1; i >= 0; i--) {
+        const p = arenaSim.popups[i];
+        p.y -= 24 * dt;
+        p.life -= dt;
+        if (p.life <= 0) arenaSim.popups.splice(i, 1);
+      }
+    },
     renderBg: (ctx, state, time) => {
+      ctx.save();
+      if (arenaSim.shakeT > 0) {
+        ctx.translate((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4);
+      }
       if (!drawSceneImage(ctx, 'sq3_scumsoft_arena')) {
         vgaGradRect(ctx, 0, 0, VIEW_W, 134, [
           [0, '#0a0e1a'],
           [0.5, '#182238'],
           [1, '#281c30'],
         ]);
-        vgaLightShaft(ctx, 96, 0, 108, 144, 30, 96, 'rgba(90, 200, 255, 0.14)');
-        vgaLightShaft(ctx, 224, 0, 212, 144, 30, 96, 'rgba(255, 80, 100, 0.14)');
         drawMetalFloor(ctx, 126, '#363c4c', '#181c26');
       }
 
-      // Draw BOTH Giant Combat Mechs battling in the arena!
-      const punching = state.hazard.sq3MechCooldown > 0;
-      drawCombatMech(ctx, 106, 128, true, time, punching);
-      drawCombatMech(ctx, 214, 128, false, time, !punching && Math.sin(time * 5) > 0.7);
+      // Elmo attack telegraph warning glow!
+      const isTelegraph = arenaSim.elmoState === 'telegraph_punch' || arenaSim.elmoState === 'telegraph_laser';
+      if (isTelegraph) {
+        const pulse = 0.55 + Math.sin(time * 24) * 0.45;
+        vgaRadialGlow(ctx, arenaSim.elmoX, 92, 6, 44, `rgba(255, 210, 40, ${pulse * 0.65})`);
+      }
 
-      // HP bars at top of screen!
-      orect(ctx, 14, 10, 118, 14, '#141c28');
-      rect(ctx, 16, 12, Math.max(0, (state.hazard.sq3PlayerMechHp / 100) * 114), 10, '#38a8ff');
-      orect(ctx, 188, 10, 118, 14, '#141c28');
-      rect(ctx, 190, 12, Math.max(0, (state.hazard.sq3ElmoMechHp / 100) * 114), 10, '#ff3848');
+      // Draw BOTH Giant Combat Mechs at their live moving positions!
+      drawCombatMech(ctx, arenaSim.playerX, 128, true, time, arenaSim.playerPunchT > 0);
+      drawCombatMech(ctx, arenaSim.elmoX, 128, false, time, arenaSim.elmoState === 'attack_punch');
 
-      // Combat Action Buttons along bottom
-      orect(ctx, 14, 146, 92, 26, 'rgba(32, 74, 148, 0.92)');
-      orect(ctx, 114, 146, 92, 26, 'rgba(182, 42, 48, 0.92)');
-      orect(ctx, 214, 146, 92, 26, 'rgba(34, 112, 72, 0.92)');
+      // Roger's glowing cyan laser beam!
+      if (arenaSim.playerLaserT > 0) {
+        line(ctx, arenaSim.playerX + 20, 84, arenaSim.elmoX - 10, 84, '#28b8ff', 6);
+        line(ctx, arenaSim.playerX + 20, 84, arenaSim.elmoX - 10, 84, '#ffffff', 2);
+      }
+      // Elmo's crimson laser beam!
+      if (arenaSim.elmoState === 'attack_laser') {
+        const endX = arenaSim.playerShieldT > 0 ? arenaSim.playerX + 26 : arenaSim.playerX;
+        line(ctx, arenaSim.elmoX - 20, 84, endX, 84, '#ff2838', 6);
+        line(ctx, arenaSim.elmoX - 20, 84, endX, 84, '#ffe888', 2);
+      }
+      // Roger's shimmering Energy Shield Dome!
+      if (arenaSim.playerShieldT > 0) {
+        vgaRadialGlow(ctx, arenaSim.playerX, 94, 18, 38, 'rgba(80, 255, 180, 0.35)');
+        ctx.strokeStyle = '#66ffcc';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(arenaSim.playerX, 96, 34, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Sparks & floating combat numbers
+      for (const sp of arenaSim.sparks) {
+        rect(ctx, sp.x, sp.y, 2, 2, sp.col);
+      }
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 7px monospace';
+      for (const p of arenaSim.popups) {
+        ctx.fillStyle = '#000000';
+        ctx.fillText(p.text, p.x + 1, p.y + 1);
+        ctx.fillStyle = p.col;
+        ctx.fillText(p.text, p.x, p.y);
+      }
+      if (isTelegraph) {
+        ctx.fillStyle = '#ffe850';
+        ctx.fillText(arenaSim.elmoState === 'telegraph_laser' ? '⚠️ POZOR: ELMO NABÍJÍ LASER! [ŠTÍT C]' : '⚠️ POZOR: ELMO ÚTOČÍ! [ŠTÍT C / UHNI]', 160, 36);
+      }
+      ctx.restore();
+      ctx.restore();
+
+      // Top HP bars
+      orect(ctx, 12, 8, 124, 14, 'rgba(14,22,36,0.92)');
+      rect(ctx, 14, 10, Math.max(0, (state.hazard.sq3PlayerMechHp / 100) * 120), 10, '#38a8ff');
+      orect(ctx, 184, 8, 124, 14, 'rgba(14,22,36,0.92)');
+      rect(ctx, 186, 10, Math.max(0, (state.hazard.sq3ElmoMechHp / 100) * 120), 10, '#ff3848');
+
+      // Sleek 5-button real-time arcade action bar along bottom (y: 148..176)
+      orect(ctx, 8, 148, 44, 26, 'rgba(30, 44, 68, 0.92)');
+      orect(ctx, 56, 148, 44, 26, 'rgba(30, 44, 68, 0.92)');
+      orect(ctx, 104, 148, 68, 26, 'rgba(34, 82, 164, 0.94)');
+      orect(ctx, 176, 148, 68, 26, arenaSim.playerLaserCd > 0 ? 'rgba(72, 34, 42, 0.85)' : 'rgba(188, 42, 48, 0.94)');
+      orect(ctx, 248, 148, 64, 26, arenaSim.playerShieldCd > 0 ? 'rgba(30, 62, 48, 0.85)' : 'rgba(32, 128, 78, 0.94)');
 
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 7px monospace';
-      ctx.fillText(`ROGER MECH: ${state.hazard.sq3PlayerMechHp}%`, 73, 17);
-      ctx.fillText(`ELMO MECH: ${state.hazard.sq3ElmoMechHp}%`, 247, 17);
       ctx.font = 'bold 6.5px monospace';
-      ctx.fillText('🥊 ÚDER PĚSTÍ', 60, 159);
-      ctx.fillText('⚡ PLAZMOVÝ LASER', 160, 159);
-      ctx.fillText('🛡️ ŠTÍT + OPRAVA', 260, 159);
+      ctx.fillText(`ROGER: ${state.hazard.sq3PlayerMechHp}%`, 74, 15);
+      ctx.fillText(`ELMO: ${state.hazard.sq3ElmoMechHp}%`, 246, 15);
+
+      ctx.font = 'bold 6px monospace';
+      ctx.fillText('◄ [A]', 30, 161);
+      ctx.fillText('[D] ►', 78, 161);
+      ctx.fillText('🥊 PĚST [SPC]', 138, 161);
+      ctx.fillText(arenaSim.playerLaserCd > 0 ? `⚡ ${arenaSim.playerLaserCd.toFixed(1)}s` : '⚡ LASER [X]', 210, 161);
+      ctx.fillText(arenaSim.playerShieldCd > 0 ? `🛡️ ${arenaSim.playerShieldCd.toFixed(1)}s` : '🛡️ ŠTÍT [C]', 280, 161);
       ctx.restore();
     },
-    hotspots: [
-      {
-        id: 'mech_punch',
-        name: '🥊 Mega úder pěstí (-25 HP Elmovi)',
-        aliases: ['uder', 'úder', 'pest', 'pěst', 'punch', 'utok'],
-        rect: { x: 12, y: 142, w: 96, h: 34 },
-        doLabel: 'Zasadit Mega úder!',
-        onDo: (api) => {
-          api.state.hazard.sq3MechCooldown = 1;
-          window.setTimeout(() => (api.state.hazard.sq3MechCooldown = 0), 350);
-          api.playSfx('explosion');
-          api.state.hazard.sq3ElmoMechHp = Math.max(0, api.state.hazard.sq3ElmoMechHp - 25);
-          if (api.state.hazard.sq3ElmoMechHp <= 0) {
-            api.state.flags.sq3ArenaWon = true;
-            api.addScore('sq3_win_arena', 40, 'Rozdrtil jsi Elma Puga v Aréně mechů! (+40 bodů)');
-            api.say(
-              'K.O.!! Tvůj modrý bojový mech poslal Elma Puga jedním drtivým hákem k zemi!\n\nMark a Scott už nastartovali Aluminum Mallard — rychle na palubu, stíhačky ScumSoftu startují!',
-              'Vítězství v Aréně!',
-              'andromeda',
-              () => {
-                api.state.hazard.sq3FightersLeft = 4;
-                api.state.hazard.sq3ShipShields = 100;
-                api.goToRoom('sq3_space_battle', { x: 160, y: 158 });
-              }
-            );
-            return;
-          }
-          // Elmo counter-attacks
-          const dmg = 12 + Math.floor(Math.random() * 8);
-          api.state.hazard.sq3PlayerMechHp = Math.max(0, api.state.hazard.sq3PlayerMechHp - dmg);
-          api.showToast(`🥊 Zásah -25 HP! Elmo vrátil úder (-${dmg} HP)`);
-          if (api.state.hazard.sq3PlayerMechHp <= 0) {
-            api.die('ROZDRCEN V ARÉNĚ!', 'Elmo Pug tě vyřadil z provozu! Příště použij včas Štít a Opravu!', 'Tip: Kombinuj Laser a Štít + Oprava.');
-          }
-        },
-      },
-      {
-        id: 'mech_laser',
-        name: '⚡ Plazmový laser (-30 HP Elmovi)',
-        aliases: ['laser', 'paprsek', 'strelba', 'střelba', 'shoot'],
-        rect: { x: 112, y: 142, w: 96, h: 34 },
-        doLabel: 'Vystřelit plazmový laser!',
-        onDo: (api) => {
-          api.state.hazard.sq3MechCooldown = 1;
-          window.setTimeout(() => (api.state.hazard.sq3MechCooldown = 0), 350);
-          api.playSfx('laser');
-          api.state.hazard.sq3ElmoMechHp = Math.max(0, api.state.hazard.sq3ElmoMechHp - 30);
-          if (api.state.hazard.sq3ElmoMechHp <= 0) {
-            api.state.flags.sq3ArenaWon = true;
-            api.addScore('sq3_win_arena', 40, 'Rozdrtil jsi Elma Puga v Aréně mechů! (+40 bodů)');
-            api.say(
-              'PLAZMOVÝ ZÁSAH! Elmův mech se s jiskřením zhroutil na podlahu arény! Rychle naskakuješ s Dvěma chlapíky do Aluminum Mallardu!',
-              'Vítězství v Aréně!',
-              'andromeda',
-              () => {
-                api.state.hazard.sq3FightersLeft = 4;
-                api.state.hazard.sq3ShipShields = 100;
-                api.goToRoom('sq3_space_battle', { x: 160, y: 158 });
-              }
-            );
-            return;
-          }
-          const dmg = 16 + Math.floor(Math.random() * 8);
-          api.state.hazard.sq3PlayerMechHp = Math.max(0, api.state.hazard.sq3PlayerMechHp - dmg);
-          api.showToast(`⚡ Přímý laser -30 HP! Elmo pálí zpět (-${dmg} HP)`);
-          if (api.state.hazard.sq3PlayerMechHp <= 0) {
-            api.die('ROZSTŘÍLEN V ARÉNĚ!', 'Elmo Pug tě zasáhl raketou! Nezapomeň občas použít Štít + Opravu.');
-          }
-        },
-      },
-      {
-        id: 'mech_shield',
-        name: '🛡️ Energetický štít & Oprava (+25 HP)',
-        aliases: ['stit', 'štít', 'oprava', 'obrana', 'shield', 'heal'],
-        rect: { x: 212, y: 142, w: 96, h: 34 },
-        doLabel: 'Aktivovat Štít & Opravu',
-        onDo: (api) => {
-          api.playSfx('beep');
-          api.state.hazard.sq3PlayerMechHp = Math.min(100, api.state.hazard.sq3PlayerMechHp + 25);
-          api.showToast('🛡️ Štít odrazil Elmův útok a opravil tvého mecha (+25 HP)!');
-        },
-      },
-    ],
-    hint: () => 'Klikej na 🥊 ÚDER PĚSTÍ nebo ⚡ LASEROVÝ PAPRSEK, a když ti klesne energie pod 40 %, klikni na 🛡️ ŠTÍT + OPRAVA!',
+    hotspots: [],
+    hint: () => 'Hýbej se šipkami ←/→, udeř zblízka Mezerníkem, pal laserem [X] a když Elmo žlutě zabliká, zapni Štít [C]!',
   },
 
-  // 25. SPACE BATTLE ESCAPING PESTULON (PLAYABLE TURRET SHOOTER!)
+  // 25. SPACE BATTLE ESCAPING PESTULON (REAL-TIME AIMED LASER TURRET SHOOTER!)
   {
     id: 'sq3_space_battle',
     game: 'sq3',
     act: 3,
     title: 'Vesmírná bitva u Pestulonu!',
-    subtitle: 'Sestřel stíhačky ScumSoftu ze zadní věže Aluminum Mallardu',
+    subtitle: 'Zamiř myší (nebo šipkami) a sestřel 6 stíhaček ScumSoftu!',
     music: 'escape',
     walkBounds: { minX: 120, maxX: 200, minY: 146, maxY: 170, scaleMin: 0.9, scaleMax: 1.0 },
     defaultSpawn: { x: 160, y: 158 },
     hideRoger: true,
     isMinigame: true,
     onEnter: (api) => {
-      api.state.hazard.sq3FightersLeft = 4;
+      api.state.hazard.sq3FightersLeft = 6;
       api.state.hazard.sq3ShipShields = 100;
-      api.state.hazard.sq3FighterX = 160;
-      api.state.hazard.sq3FighterY = 74;
+      resetSpaceSim();
       api.say(
-        'Aluminum Mallard opustil Měsíc Pestulon — ale pronásledují vás 4 stíhačky ScumSoftu!\n\nUsedl jsi do zadní laserové věže! Klikej na tlačítko 🔥 PAL! (nebo přímo na nepřátelskou stíhačku) a sestřel všechny 4 stíhačky, abychom mohli skočit hyperprostorem na Zemi!',
+        'Aluminum Mallard uniká z Pestulonu, ale pronásleduje vás 6 stíhaček ScumSoftu!\n\nUsedl jsi do zadní laserové věže:\n• Namiř zelený zaměřovač MYŠÍ (nebo šipkami) přímo na letící stíhačku!\n• LEVÝM KLIKEM nebo MEZERNÍKEM vypal dvojitý plazmový laser!\n\nSestřel stíhačky dřív, než ti rozbijí štíty!',
         'Mark & Scott (Interkom)',
         'andromeda'
       );
     },
-    onUpdate: (api, _dt, elapsed) => {
-      api.state.hazard.sq3FighterX = 160 + Math.sin(elapsed * 2.1) * 95;
-      api.state.hazard.sq3FighterY = 72 + Math.cos(elapsed * 2.9) * 24;
+    onPointerMove: (_api, x, y) => {
+      spaceSim.aimX = Math.max(20, Math.min(300, x));
+      spaceSim.aimY = Math.max(24, Math.min(164, y));
+    },
+    onPointerDown: (api, x, y, button) => {
+      if (button !== 0 || spaceSim.finished) return false;
+      spaceSim.aimX = Math.max(20, Math.min(300, x));
+      spaceSim.aimY = Math.max(24, Math.min(164, y));
+      SQ3_ACT3_ROOMS[6].onKeyDown?.(api, ' ');
+      return true;
+    },
+    onKeyDown: (api, key) => {
+      if (key !== ' ' || spaceSim.finished || spaceSim.fireCd > 0) return false;
+      spaceSim.fireCd = 0.16;
+      api.playSfx('laser');
+      // Twin green turret laser bolts converging directly onto the crosshair!
+      spaceSim.bolts.push(
+        { x1: 24, y1: 180, x2: spaceSim.aimX, y2: spaceSim.aimY, col: '#55ff88', life: 0.14 },
+        { x1: 296, y1: 180, x2: spaceSim.aimX, y2: spaceSim.aimY, col: '#55ff88', life: 0.14 }
+      );
+      // Check direct hit against active fighters!
+      for (let i = spaceSim.fighters.length - 1; i >= 0; i--) {
+        const f = spaceSim.fighters[i];
+        const hitR = 24 * f.depth + 8;
+        if (Math.hypot(f.x - spaceSim.aimX, f.y - spaceSim.aimY) <= hitR) {
+          spaceSim.explosions.push({ x: f.x, y: f.y, r: 8, life: 0.45 });
+          spaceSim.fighters.splice(i, 1);
+          api.state.hazard.sq3FightersLeft = Math.max(0, api.state.hazard.sq3FightersLeft - 1);
+          api.playSfx('explosion');
+          if (spaceSim.spawnRemaining > 0) {
+            spaceSim.spawnRemaining--;
+            spaceSim.fighters.push(spawnSpaceFighter());
+          }
+          if (api.state.hazard.sq3FightersLeft <= 0 && !spaceSim.finished) {
+            spaceSim.finished = true;
+            spaceSim.hyperjumpT = 1.0;
+            api.state.flags.sq3SpaceBattleWon = true;
+            api.addScore('sq3_win_space_battle', 35, 'Sestřelil jsi všechny stíhačky ScumSoftu! (+35 bodů)');
+            api.say(
+              'BOOOOOM!! Poslední stíhačka ScumSoftu vybuchla v zářivou ohnivou kouli!\n\nMark a Scott zapínají hyperpohon a Aluminum Mallard skáče vesmírem přímo k planetě Zemi!',
+              'Mark & Scott',
+              'andromeda',
+              () => api.goToRoom('sq3_ending_earth', { x: 160, y: 156 })
+            );
+          }
+          break;
+        }
+      }
+      return true;
+    },
+    onUpdate: (api, dt) => {
+      if (spaceSim.finished) return;
+      spaceSim.fireCd = Math.max(0, spaceSim.fireCd - dt);
+      spaceSim.hitFlash = Math.max(0, spaceSim.hitFlash - dt);
+
+      // Optional keyboard crosshair aiming
+      if (api.isKeyDown('arrowleft') || api.isKeyDown('a')) spaceSim.aimX = Math.max(20, spaceSim.aimX - 165 * dt);
+      if (api.isKeyDown('arrowright') || api.isKeyDown('d')) spaceSim.aimX = Math.min(300, spaceSim.aimX + 165 * dt);
+      if (api.isKeyDown('arrowup') || api.isKeyDown('w')) spaceSim.aimY = Math.max(24, spaceSim.aimY - 140 * dt);
+      if (api.isKeyDown('arrowdown') || api.isKeyDown('s')) spaceSim.aimY = Math.min(164, spaceSim.aimY + 140 * dt);
+
+      // Update swooping 3D-scaled ScumSoft interceptors
+      for (const f of spaceSim.fighters) {
+        f.x += f.vx * dt;
+        f.y += f.vy * dt;
+        f.depth = Math.min(1.15, f.depth + 0.12 * dt);
+        f.flashT = Math.max(0, f.flashT - dt);
+
+        if (f.x < 34) { f.x = 34; f.vx = Math.abs(f.vx); }
+        if (f.x > 286) { f.x = 286; f.vx = -Math.abs(f.vx); }
+        if (f.y < 32) { f.y = 32; f.vy = Math.abs(f.vy); }
+        if (f.y > 134) { f.y = 134; f.vy = -Math.abs(f.vy); }
+
+        f.fireTimer -= dt;
+        if (f.fireTimer <= 0) {
+          f.fireTimer = 2.4 + Math.random() * 1.4;
+          f.flashT = 0.25;
+          spaceSim.hitFlash = 0.22;
+          spaceSim.bolts.push({ x1: f.x, y1: f.y, x2: 160, y2: 182, col: '#ff3848', life: 0.22 });
+          api.playSfx('laser');
+          api.state.hazard.sq3ShipShields = Math.max(0, api.state.hazard.sq3ShipShields - 12);
+          if (api.state.hazard.sq3ShipShields <= 0) {
+            spaceSim.finished = true;
+            api.die(
+              'ALUMINUM MALLARD SESTŘELEN!',
+              'Stíhačky ScumSoftu prorazily štíty lodi! Zamiř rychleji myší přímo na blížící se stíhačky a sestřel je dřív, než vypálí.',
+              'Tip: Zaměřuj přímo myší a klikej levým tlačítkem — dvojitý laser má rychlou kadenci!'
+            );
+            return;
+          }
+        }
+      }
+
+      for (let i = spaceSim.bolts.length - 1; i >= 0; i--) {
+        spaceSim.bolts[i].life -= dt;
+        if (spaceSim.bolts[i].life <= 0) spaceSim.bolts.splice(i, 1);
+      }
+      for (let i = spaceSim.explosions.length - 1; i >= 0; i--) {
+        const ex = spaceSim.explosions[i];
+        ex.r += 54 * dt;
+        ex.life -= dt;
+        if (ex.life <= 0) spaceSim.explosions.splice(i, 1);
+      }
     },
     renderBg: (ctx, state, time) => {
       if (!drawSceneImage(ctx, 'sq3_space_battle')) {
@@ -833,61 +1177,73 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
           [1, '#081828'],
         ]);
         vgaStars(ctx, 999, 95, VIEW_H, time);
-        vgaRadialGlow(ctx, 96, 68, 8, 72, 'rgba(150, 50, 255, 0.28)');
-        vgaRadialGlow(ctx, 224, 62, 8, 68, 'rgba(40, 210, 255, 0.22)');
       }
 
-      // Draw moving HD ScumSoft Interceptor Fighter + targeting brackets!
-      if (state.hazard.sq3FightersLeft > 0) {
-        drawScumSoftFighter(ctx, state.hazard.sq3FighterX, state.hazard.sq3FighterY, time);
+      // Draw active 3D-scaled ScumSoft interceptors!
+      for (const f of spaceSim.fighters) {
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.scale(f.depth, f.depth);
+        drawScumSoftFighter(ctx, 0, 0, time);
+        if (f.flashT > 0) {
+          vgaRadialGlow(ctx, 0, 0, 2, 24, 'rgba(255, 60, 60, 0.75)');
+        }
+        ctx.restore();
       }
 
-      // Turret HUD
-      orect(ctx, 16, 10, 138, 15, 'rgba(14, 22, 34, 0.9)');
-      orect(ctx, 166, 10, 138, 15, 'rgba(14, 22, 34, 0.9)');
-      orect(ctx, 68, 148, 184, 24, 'rgba(186, 36, 48, 0.92)');
+      // Laser bolts (player green twin cannons + enemy crimson shots)
+      for (const b of spaceSim.bolts) {
+        line(ctx, b.x1, b.y1, b.x2, b.y2, b.col, 4);
+        line(ctx, b.x1, b.y1, b.x2, b.y2, '#ffffff', 1.4);
+      }
+
+      // Multi-ring VGA fireball explosions!
+      for (const ex of spaceSim.explosions) {
+        vgaRadialGlow(ctx, ex.x, ex.y, 2, ex.r * 1.4, `rgba(255, 160, 40, ${ex.life * 1.8})`);
+        circle(ctx, ex.x, ex.y, ex.r * 0.55, `rgba(255, 240, 140, ${ex.life * 2})`);
+      }
+
+      // Red shield impact flash vignette
+      if (spaceSim.hitFlash > 0) {
+        rect(ctx, 0, 0, VIEW_W, VIEW_H, `rgba(255, 30, 50, ${spaceSim.hitFlash * 0.85})`);
+      }
+
+      // Live mouse/keyboard targeting reticle!
+      const ax = Math.round(spaceSim.aimX);
+      const ay = Math.round(spaceSim.aimY);
+      const locked = spaceSim.fighters.some((f) => Math.hypot(f.x - ax, f.y - ay) <= 24 * f.depth + 8);
+      const retCol = locked ? '#ff4858' : '#55ff88';
+      ctx.strokeStyle = retCol;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(ax, ay, 11, 0, Math.PI * 2);
+      ctx.stroke();
+      line(ctx, ax - 16, ay, ax - 6, ay, retCol, 1.2);
+      line(ctx, ax + 6, ay, ax + 16, ay, retCol, 1.2);
+      line(ctx, ax, ay - 16, ax, ay - 6, retCol, 1.2);
+      line(ctx, ax, ay + 6, ax, ay + 16, retCol, 1.2);
+      rect(ctx, ax - 1, ay - 1, 2, 2, '#ffffff');
+
+      // Sleek top gunner HUD + shield bar
+      orect(ctx, 14, 8, 122, 15, 'rgba(10, 18, 30, 0.88)');
+      orect(ctx, 174, 8, 132, 15, 'rgba(10, 18, 30, 0.88)');
+      rect(ctx, 176, 10, Math.max(0, (state.hazard.sq3ShipShields / 100) * 128), 11, state.hazard.sq3ShipShields > 35 ? '#28a868' : '#d83038');
 
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = 'bold 6.5px monospace';
       ctx.fillStyle = '#55ffff';
-      ctx.fillText(`STÍHAČKY SCUMSOFTU: ${state.hazard.sq3FightersLeft}`, 85, 18);
-      ctx.fillStyle = '#55ff88';
-      ctx.fillText(`ŠTÍTY MALLARDU: ${state.hazard.sq3ShipShields}%`, 235, 18);
+      ctx.fillText(`ZBÝVÁ STÍHAČEK: ${state.hazard.sq3FightersLeft}`, 75, 16);
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 7px monospace';
-      ctx.fillText('🔥 ZAMĚŘIT A VYSTŘELIT LASER!', 160, 160);
+      ctx.fillText(`ŠTÍTY: ${state.hazard.sq3ShipShields}%`, 240, 16);
+      ctx.font = 'bold 6px monospace';
+      ctx.fillStyle = locked ? '#ff7078' : '#b8f0ff';
+      ctx.fillText(locked ? '🎯 CÍL ZAMĚŘEN — PAL! [KLIK / SPACE]' : 'ZAMIŘ MYŠÍ NA STÍHAČKU A KLIKNI!', 160, 174);
       ctx.restore();
     },
-    hotspots: [
-      {
-        id: 'fire_turret',
-        name: '🔥 Vystřelit z laserové věže!',
-        aliases: ['pal', 'strel', 'střel', 'laser', 'stihacka', 'stíhačka', 'fire', 'shoot'],
-        rect: { x: 20, y: 34, w: 280, h: 144 },
-        doLabel: '🔥 PAL! Sestřelit stíhačku',
-        onDo: (api) => {
-          api.playSfx('laser');
-          api.state.hazard.sq3FightersLeft = Math.max(0, api.state.hazard.sq3FightersLeft - 1);
-          api.playSfx('explosion');
-          if (api.state.hazard.sq3FightersLeft <= 0) {
-            api.state.flags.sq3SpaceBattleWon = true;
-            api.addScore('sq3_win_space_battle', 35, 'Sestřelil jsi všechny stíhačky ScumSoftu! (+35 bodů)');
-            api.say(
-              'BOOOOOM!! Poslední stíhačka ScumSoftu se rozletěla na kosmický prach!\n\nMark a Scott zadali souřadnice planety ZEMĚ a Aluminum Mallard skočil hyperprostorem domů!',
-              'Mark & Scott',
-              'andromeda',
-              () => api.goToRoom('sq3_ending_earth', { x: 160, y: 156 })
-            );
-          } else {
-            api.state.hazard.sq3ShipShields = Math.max(20, api.state.hazard.sq3ShipShields - 15);
-            api.showToast(`💥 ZÁSAH! Zbývají ještě ${api.state.hazard.sq3FightersLeft} stíhačky ScumSoftu!`);
-          }
-        },
-      },
-    ],
-    hint: () => 'Klikej na obrazovku (nebo na tlačítko 🔥 ZAMĚŘIT A VYSTŘELIT LASER!), dokud nesestřelíš všechny 4 stíhačky ScumSoftu!',
+    hotspots: [],
+    hint: () => 'Zamiř zeleným křížem myši (nebo šipkami) přímo na letící stíhačku ScumSoftu a levým klikem nebo Mezerníkem ji sestřel!',
   },
 
   // 26. FINALE - EARTH / SIERRA ON-LINE!

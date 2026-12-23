@@ -222,42 +222,24 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
             api.say('Automat vyžaduje 5 Buckazoidů! Prodej nejdřív drahokam Orrium v obchodě World o\' Wonders na planetě Phleebhut.');
             return;
           }
-          api.ask({
-            speaker: 'Automat ASTRO CHICKEN',
-            portrait: 'computer',
-            text: 'Vhodil jsi 5 BZ! Astro Kuře klesá na přistávací plošinu — fouká silný boční vítr a padají vajíčka! Jaký manévr zvolíš?',
-            choices: [
-              {
-                label: '🐔 Zatáhnout křídla, vyrovnat trysky a měkce přistát uprostřed!',
-                action: (ctx) => {
-                  ctx.state.buckazoids -= 5;
-                  ctx.state.flags.sq3AstroChickenWon = true;
-                  ctx.playSfx('slot_win');
-                  ctx.addScore('sq3_win_astro', 20, 'Vyhrál jsi Astro Chicken! (+20 bodů)');
-                  if (ctx.hasItem('sq3_decoder_ring')) {
-                    ctx.state.flags.sq3MessageDecoded = true;
-                    ctx.addScore('sq3_decode_msg', 25, 'Rozluštil jsi tajnou zprávu! (+25 bodů)');
-                    ctx.say(
-                      'MISTROVSKÉ PŘISTÁNÍ! Na obrazovce vyskočila tajná šifra a tvůj DEKODÉROVÝ PRSTEN ji okamžitě rozluštil:\n\n„POMOC! JSME DRŽENI V ZAJETÍ KORPORACÍ SCUMSOFT NA MĚSÍCI PESTULON! MASKOVACÍ ŠTÍT NAPÁJÍ GENERÁTOR NA SOPEČNÉ PLANETĚ ORTEGA! — DVA CHLAPÍCI Z ANDROMEDY“',
-                      'Tajná zpráva (Rozluštěno!)',
-                      'andromeda'
-                    );
-                  } else {
-                    ctx.say(
-                      'VÝHRA! Na obrazovce se objevila záhadná zašifrovaná zpráva! K rozluštění budeš potřebovat tajný dekodérový prsten — kup si u pultu Monolith Fun Meal!'
-                    );
-                  }
-                },
-              },
-              {
-                label: '💥 Zapálit plný tah a vletět tam po hlavě!',
-                action: (ctx) => {
-                  ctx.state.buckazoids -= 5;
-                  ctx.playSfx('explosion');
-                  ctx.say('BUUUM! Z Astro Kuřete zbyla jen grilovaná křidélka. Zkus to znovu a přistaň opatrněji!');
-                },
-              },
-            ],
+          api.state.buckazoids -= 5;
+          api.playSfx('slot_spin');
+          api.openAstroChicken(() => {
+            api.state.flags.sq3AstroChickenWon = true;
+            api.addScore('sq3_win_astro', 20, 'Vyhrál jsi Astro Chicken! (+20 bodů)');
+            if (api.hasItem('sq3_decoder_ring')) {
+              api.state.flags.sq3MessageDecoded = true;
+              api.addScore('sq3_decode_msg', 25, 'Rozluštil jsi tajnou zprávu! (+25 bodů)');
+              api.say(
+                'MISTROVSKÉ PŘISTÁNÍ! Na obrazovce automatu vyskočila tajná šifra a tvůj DEKODÉROVÝ PRSTEN ji okamžitě rozluštil:\n\n„POMOC! JSME DRŽENI V ZAJETÍ KORPORACÍ SCUMSOFT NA MĚSÍCI PESTULON! MASKOVACÍ ŠTÍT NAPÁJÍ GENERÁTOR NA SOPEČNÉ PLANETĚ ORTEGA! — DVA CHLAPÍCI Z ANDROMEDY“',
+                'Tajná zpráva (Rozluštěno!)',
+                'andromeda'
+              );
+            } else {
+              api.say(
+                'VÝHRA! Na obrazovce Astro Chicken se objevila záhadná zašifrovaná zpráva („RPKQE! KUNG...“)! K rozluštění budeš potřebovat tajný dekodérový prsten — kup si u pultu Monolith Fun Meal!'
+              );
+            }
           });
         },
         onUseItem: (api, item) => {

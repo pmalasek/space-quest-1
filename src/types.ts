@@ -276,6 +276,10 @@ export interface RoomDef {
   hotspots: Hotspot[];
   onEnter?: (api: GameAPI, fromRoom: RoomId | null) => void;
   onUpdate?: (api: GameAPI, dt: number, elapsed: number) => void;
+  onPointerMove?: (api: GameAPI, x: number, y: number) => void;
+  onPointerDown?: (api: GameAPI, x: number, y: number, button: number) => boolean | void;
+  onPointerUp?: (api: GameAPI) => void;
+  onKeyDown?: (api: GameAPI, key: string) => boolean | void;
   renderBg: (ctx: CanvasRenderingContext2D, state: GameState, time: number) => void;
   renderFg?: (ctx: CanvasRenderingContext2D, state: GameState, time: number) => void;
   hint: (state: GameState) => string;
@@ -548,6 +552,8 @@ export interface GameAPI {
   openKeypad: (title: string, expectedCode: string, onSuccess: () => void, onFail: () => void) => void;
   openTextPrompt: (cfg: TextPromptConfig) => void;
   openSlotMachine: () => void;
+  openAstroChicken: (onWin: () => void) => void;
+  isKeyDown: (key: string) => boolean;
   showToast: (text: string) => void;
   refreshUI: () => void;
   saveCheckpoint: () => void;

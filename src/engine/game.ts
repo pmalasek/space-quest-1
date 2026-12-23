@@ -58,6 +58,7 @@ export interface UIHooks {
   onKeypad: (cfg: { title: string; expectedCode: string; onSuccess: () => void; onFail: () => void } | null) => void;
   onTextPrompt: (cfg: TextPromptConfig | null) => void;
   onSlotMachine: () => void;
+  onAstroChicken: (onWin: () => void) => void;
   onContextMenu: (req: ContextMenuRequest | null) => void;
   onToast: (text: string) => void;
   onHoverChange: (info: HoverInfo | null) => void;
@@ -373,6 +374,12 @@ export class SpaceQuestEngine {
         this.hooks.onContextMenu(null);
         this.hooks.onSlotMachine();
       },
+      openAstroChicken: (onWin) => {
+        this.paused = true;
+        this.hooks.onContextMenu(null);
+        this.hooks.onAstroChicken(onWin);
+      },
+      isKeyDown: (key) => this.keysPressed.has(key.toLowerCase()),
       showToast: (text) => this.hooks.onToast(text),
       refreshUI: () => this.notifyUI(),
       saveCheckpoint: () => this.saveCheckpoint(),
@@ -636,7 +643,11 @@ export class SpaceQuestEngine {
   }
 
   public handleKeyDown(key: string): void {
-    this.keysPressed.add(key.toLowerCase());
+    const k = key.toLowerCase();
+    this.keysPressed.add(k);
+    if (this.state.started && !this.paused && this.currentRoom.onKeyDown) {
+      this.currentRoom.onKeyDown(this.api, k);
+    }
   }
 
   public handleKeyUp(key: string): void {
@@ -807,6 +818,9 @@ export class SpaceQuestEngine {
       this.hooks.onHoverChange(null);
       return;
     }
+    if (this.currentRoom.onPointerMove) {
+      this.currentRoom.onPointerMove(this.api, canvasX, canvasY);
+    }
     const hs = this.findHotspotAt(canvasX, canvasY);
     this.hoveredHotspotId = hs ? hs.id : null;
     this.hooks.onHoverChange(this.describeHover(canvasX, canvasY, dragItem));
@@ -967,6 +981,11 @@ export class SpaceQuestEngine {
       return;
     }
 
+    // Custom direct-control minigame pointer handler (Grabber Crane, Mech Arena, Space Battle)
+    if (room.onPointerDown && room.onPointerDown(this.api, canvasX, canvasY, button) === true) {
+      return;
+    }
+
     // Skimmer mini-game controls
     if (room.isMinigame) {
       const hs = this.findHotspotAt(canvasX, canvasY);
@@ -1023,6 +1042,9 @@ export class SpaceQuestEngine {
 
   public handlePointerUp(): void {
     this.mouseDownX = null;
+    if (this.state.started && this.currentRoom.onPointerUp) {
+      this.currentRoom.onPointerUp(this.api);
+    }
   }
 
   public runParser(command: string): void {

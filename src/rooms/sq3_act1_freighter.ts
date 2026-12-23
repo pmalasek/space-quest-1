@@ -22,6 +22,24 @@ import {
   vgaStars,
 } from '../engine/sq3_art';
 
+const grabberSim = {
+  vx: 0,
+  clawY: 36,
+  phase: 'idle' as 'idle' | 'lowering' | 'magnetizing' | 'hoisting',
+  magnetTimer: 0,
+  caught: 'none' as 'none' | 'motivator' | 'junk',
+  holdDir: 0 as -1 | 0 | 1,
+};
+
+function resetGrabberSim(): void {
+  grabberSim.vx = 0;
+  grabberSim.clawY = 36;
+  grabberSim.phase = 'idle';
+  grabberSim.magnetTimer = 0;
+  grabberSim.caught = 'none';
+  grabberSim.holdDir = 0;
+}
+
 export const SQ3_ACT1_ROOMS: RoomDef[] = [
   // 1. GARBAGE FREIGHTER - ESCAPE POD BAY
   {
@@ -557,169 +575,251 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         : 'Tunel je volný! Pokračuj doprava do Strojovny pro přenosný jaderný reaktor.',
   },
 
-  // 5. GARBAGE FREIGHTER - MAGNETIC GRABBER CRANE CAB
+  // 5. GARBAGE FREIGHTER - MAGNETIC GRABBER CRANE CAB (SMOOTH ARCADE PHYSICS!)
   {
     id: 'sq3_freighter_grabber',
     game: 'sq3',
     act: 1,
     title: 'Kabina magnetického jeřábu (Grabber)',
-    subtitle: 'Ovládání kolejového drápu nad vrakovištěm',
+    subtitle: 'Ovládej kolejový dráp pákami, šipkami ←/→ a joystickem / Mezerníkem',
     music: 'freighter',
     walkBounds: { minX: 110, maxX: 210, minY: 146, maxY: 170, scaleMin: 0.9, scaleMax: 1.0 },
     defaultSpawn: { x: 160, y: 160 },
     hideRoger: true,
+    isMinigame: true,
+    onEnter: (api) => {
+      resetGrabberSim();
+      if (!api.state.flags.sq3MotivatorGrabbed) {
+        api.showToast('🏗️ Pohyb: šipky ←/→ (nebo drž páky vlevo) • Spustit dráp: Mezerník nebo červený joystick!');
+      }
+    },
+    onKeyDown: (api, key) => {
+      if ((key === ' ' || key === 'enter') && grabberSim.phase === 'idle') {
+        if (api.state.flags.sq3MotivatorGrabbed) {
+          api.showToast('Warpový motivátor už máš! Klikni na ZPĚT vpravo nahoře.');
+          return true;
+        }
+        grabberSim.phase = 'lowering';
+        grabberSim.caught = 'none';
+        grabberSim.vx = 0;
+        api.playSfx('door');
+        return true;
+      }
+      return false;
+    },
+    onPointerDown: (api, x, y, button) => {
+      if (button !== 0) return false;
+      // Top-right exit button or far-right keypad
+      if ((x >= 266 && y <= 24) || (x >= 268 && y >= 146)) {
+        resetGrabberSim();
+        api.goToRoom('sq3_freighter_conveyor', { x: 152, y: 144 });
+        return true;
+      }
+      // Red joystick on right console -> drop magnetic claw!
+      if (x >= 208 && x <= 268 && y >= 132) {
+        if (grabberSim.phase === 'idle') {
+          if (api.state.flags.sq3MotivatorGrabbed) {
+            api.showToast('Warpový motivátor už máš! Slez dolů tlačítkem ZPĚT.');
+            return true;
+          }
+          grabberSim.phase = 'lowering';
+          grabberSim.caught = 'none';
+          grabberSim.vx = 0;
+          api.playSfx('door');
+        }
+        return true;
+      }
+      // Left painted levers/buttons -> hold to glide left or right!
+      if (x >= 10 && x <= 122 && y >= 136) {
+        grabberSim.holdDir = x < 68 ? -1 : 1;
+        return true;
+      }
+      // Clicking directly in the window viewport glides toward cursor or drops if already over claw!
+      if (y > 24 && y < 130) {
+        const dx = x - api.state.hazard.sq3GrabberX;
+        if (Math.abs(dx) < 18 && grabberSim.phase === 'idle' && !api.state.flags.sq3MotivatorGrabbed) {
+          grabberSim.phase = 'lowering';
+          grabberSim.caught = 'none';
+          api.playSfx('door');
+        } else {
+          grabberSim.holdDir = dx < 0 ? -1 : 1;
+        }
+        return true;
+      }
+      return false;
+    },
+    onPointerUp: () => {
+      grabberSim.holdDir = 0;
+    },
+    onUpdate: (api, dt) => {
+      const targetX = 228;
+      if (grabberSim.phase === 'idle') {
+        let dir = grabberSim.holdDir;
+        if (api.isKeyDown('arrowleft') || api.isKeyDown('a')) dir = -1;
+        if (api.isKeyDown('arrowright') || api.isKeyDown('d')) dir = 1;
+        if (dir !== 0) {
+          grabberSim.vx = Math.max(-105, Math.min(105, grabberSim.vx + dir * 280 * dt));
+        } else {
+          grabberSim.vx *= Math.pow(0.02, dt);
+          if (Math.abs(grabberSim.vx) < 2) grabberSim.vx = 0;
+        }
+        api.state.hazard.sq3GrabberX = Math.max(46, Math.min(274, api.state.hazard.sq3GrabberX + grabberSim.vx * dt));
+      } else if (grabberSim.phase === 'lowering') {
+        grabberSim.clawY += 78 * dt;
+        if (grabberSim.clawY >= 80) {
+          grabberSim.clawY = 80;
+          grabberSim.phase = 'magnetizing';
+          grabberSim.magnetTimer = 0.45;
+          api.playSfx('beep');
+        }
+      } else if (grabberSim.phase === 'magnetizing') {
+        grabberSim.magnetTimer -= dt;
+        if (grabberSim.magnetTimer <= 0) {
+          const hit = Math.abs(api.state.hazard.sq3GrabberX - targetX) <= 22 && !api.state.flags.sq3MotivatorGrabbed;
+          grabberSim.caught = hit ? 'motivator' : 'junk';
+          grabberSim.phase = 'hoisting';
+          api.playSfx(hit ? 'pickup' : 'click');
+        }
+      } else if (grabberSim.phase === 'hoisting') {
+        grabberSim.clawY -= 66 * dt;
+        if (grabberSim.clawY <= 36) {
+          grabberSim.clawY = 36;
+          const got = grabberSim.caught;
+          grabberSim.phase = 'idle';
+          grabberSim.caught = 'none';
+          if (got === 'motivator') {
+            api.state.flags.sq3MotivatorGrabbed = true;
+            api.giveItem('sq3_motivator');
+            api.addScore('sq3_grab_motivator', 20, 'Vytáhl jsi Warpový motivátor (+20 bodů)');
+            api.say(
+              'KLAP!! Magnetický dráp přesně uchopil zářící oranžový Warpový motivátor a vytáhl ho až ke tvé kabině! Mistrovská práce jeřábníka!',
+              'Počítač jeřábu',
+              'computer'
+            );
+          } else {
+            const junkQuips = [
+              'Dráp vytáhl jen zrezivělou botu! Zamiř podle zeleného radaru přímo nad oranžový reaktor (vpravo).',
+              'Mimo! Magnet chytil jen plechovku od vesmírných fazolí. Srovnej kříž na radaru na oranžový bod!',
+              'Vedle! Vytáhl jsi rozbitou ruku protokolárního droida. Zkus posunout dráp blíž k oranžovému cíli!',
+            ];
+            api.showToast(junkQuips[Math.floor(Math.random() * junkQuips.length)]);
+          }
+        }
+      }
+    },
     renderBg: (ctx, state, time) => {
       if (!drawSceneImage(ctx, 'sq3_freighter_grabber')) {
-        // Panoramic view down into the vast scrap bay!
         vgaGradRect(ctx, 0, 0, VIEW_W, 128, [
           [0, '#0c101a'],
           [0.5, '#1d2434'],
           [1, '#322624'],
         ]);
-        // Scrap mounds below
-        poly(ctx, [[0, 126], [64, 86], [136, 98], [210, 82], [282, 96], [320, 126]], '#2e2a34');
-        // Overhead rail track
-        rect(ctx, 14, 20, 292, 6, '#58667a');
-        rect(ctx, 14, 22, 292, 2, '#9aa8bc');
-
-        // Target warp motivator gleaming in the wreck at X=224!
-        if (!state.flags.sq3MotivatorGrabbed) {
-          const glow = 0.6 + Math.sin(time * 5) * 0.4;
-          vgaRadialGlow(ctx, 224, 98, 4, 24, `rgba(255, 160, 40, ${glow * 0.65})`);
-          orect(ctx, 212, 90, 24, 16, '#586476');
-          rect(ctx, 216, 94, 16, 8, '#ff8828');
-          rect(ctx, 220, 96, 8, 4, '#ffe868');
-        }
-
-        // Movable yellow-and-black magnetic crane claw!
-        const cx = state.hazard.sq3GrabberX;
-        const clawY = state.hazard.sq3GrabberClawDown ? 86 : 46;
-        orect(ctx, cx - 12, 16, 24, 12, '#e8b828');
-        line(ctx, cx, 28, cx, clawY, '#a0b0c0', 3);
-        orect(ctx, cx - 10, clawY, 20, 8, '#e8b828');
-        line(ctx, cx - 8, clawY + 8, cx - 14, clawY + 18, '#c8d4e0', 2);
-        line(ctx, cx + 8, clawY + 8, cx + 14, clawY + 18, '#c8d4e0', 2);
-
-        // Cockpit window frame & control dashboard along bottom
         orect(ctx, 0, 126, VIEW_W, 58, '#283244');
-        rect(ctx, 8, 132, VIEW_W - 16, 46, '#1a2230');
       }
 
-      // Live animated magnetic rail claw sliding along the overhead yellow gantry!
       const cx = state.hazard.sq3GrabberX;
-      const clawY = state.hazard.sq3GrabberClawDown ? 78 : 44;
+      const clawY = grabberSim.clawY;
+      const targetX = 228;
+      const aligned = Math.abs(cx - targetX) <= 22;
+
+      // Glowing electromagnetic tractor beam while lowering/magnetizing!
+      if (grabberSim.phase === 'magnetizing') {
+        vgaLightShaft(ctx, cx, clawY + 12, cx, clawY + 42, 8, 34, 'rgba(80, 240, 255, 0.38)');
+        vgaRadialGlow(ctx, cx, clawY + 24, 3, 22, 'rgba(110, 255, 255, 0.6)');
+      }
+
+      // If hoisting caught object, draw it held right inside the pincers!
+      if (grabberSim.phase === 'hoisting' && grabberSim.caught === 'motivator') {
+        vgaRadialGlow(ctx, cx, clawY + 22, 2, 18, 'rgba(255, 165, 45, 0.7)');
+        orect(ctx, cx - 10, clawY + 16, 20, 12, '#5c6a7e', '#0d101c');
+        rect(ctx, cx - 7, clawY + 18, 14, 8, '#ff8820');
+        rect(ctx, cx - 4, clawY + 20, 8, 4, '#ffe870');
+      } else if (grabberSim.phase === 'hoisting' && grabberSim.caught === 'junk') {
+        orect(ctx, cx - 6, clawY + 18, 12, 8, '#685848', '#0d101c');
+      }
+
+      // Live animated heavy magnetic gantry crane claw!
       drawGrabberClaw(ctx, cx, clawY, time);
 
-      // Subtle glowing pulse on the target Warp Motivator in the painted bay (x~228, y~92)
-      if (!state.flags.sq3MotivatorGrabbed) {
+      // Subtle glowing pulse on target Warp Motivator while still in the wreck
+      if (!state.flags.sq3MotivatorGrabbed && !(grabberSim.phase === 'hoisting' && grabberSim.caught === 'motivator')) {
         const glow = 0.55 + Math.sin(time * 5) * 0.35;
-        vgaRadialGlow(ctx, 228, 92, 4, 24, `rgba(255, 175, 50, ${glow * 0.4})`);
+        vgaRadialGlow(ctx, targetX, 92, 4, 24, `rgba(255, 175, 50, ${glow * 0.38})`);
       }
 
-      // Crisp retro button overlays aligned cleanly onto the painted crane console!
-      orect(ctx, 18, 149, 48, 20, 'rgba(24, 52, 104, 0.92)');
-      orect(ctx, 70, 149, 48, 20, 'rgba(24, 52, 104, 0.92)');
-      orect(ctx, 208, 149, 54, 20, 'rgba(176, 36, 40, 0.94)');
-      orect(ctx, 266, 149, 38, 20, 'rgba(34, 96, 62, 0.92)');
+      // === LIVE ANIMATED GREEN CRT RADAR INSIDE THE PAINTED CENTER MONITOR (x:131..189, y:141..167) ===
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(131, 141, 58, 26);
+      ctx.clip();
+      // Sweeping radar line
+      const sweepX = 131 + ((time * 42) % 58);
+      rect(ctx, sweepX, 141, 2, 26, 'rgba(90, 255, 150, 0.28)');
+      // Target motivator blip on radar
+      const rxTarget = 135 + ((targetX - 46) / (274 - 46)) * 50;
+      if (!state.flags.sq3MotivatorGrabbed) {
+        const pulse = 0.6 + Math.sin(time * 8) * 0.4;
+        circle(ctx, rxTarget, 158, 3, `rgba(255, 175, 45, ${pulse})`);
+        rect(ctx, rxTarget - 1, 157, 2, 2, '#fff098');
+      }
+      // Live crane claw crosshair on radar
+      const rxClaw = 135 + ((cx - 46) / (274 - 46)) * 50;
+      const ryClaw = 145 + ((clawY - 36) / 44) * 14;
+      line(ctx, rxClaw, 141, rxClaw, 167, aligned ? '#66ff99' : '#55e8ff', 1);
+      circle(ctx, rxClaw, ryClaw, 2, aligned ? '#66ff99' : '#ffffff');
+      // Crisp status caption inside radar top
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 5.5px monospace';
+      ctx.fillStyle = state.flags.sq3MotivatorGrabbed ? '#66ff99' : aligned ? '#66ff99' : '#ffe066';
+      ctx.fillText(
+        state.flags.sq3MotivatorGrabbed ? 'HOTOVO!' : aligned ? '★ ZAMĚŘENO! ★' : 'SROVNEJ CÍL',
+        160,
+        148
+      );
+      ctx.restore();
 
+      // Subtle glowing interactive hints directly on the painted levers & joystick (no boxy overlays!)
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      ctx.font = 'bold 5.5px monospace';
+      // Left painted levers hint
+      vgaRadialGlow(ctx, 76, 159, 4, 18, grabberSim.holdDir !== 0 ? 'rgba(90,220,255,0.35)' : 'rgba(90,220,255,0.12)');
+      ctx.fillStyle = '#c8f0ff';
+      ctx.fillText('◄  PÁKY  ►', 76, 176);
+      // Right painted red joystick hint
+      vgaRadialGlow(ctx, 241, 153, 3, 18, aligned ? 'rgba(85,255,140,0.45)' : 'rgba(255,80,70,0.22)');
+      ctx.fillStyle = aligned ? '#66ff99' : '#ffd8a8';
+      ctx.fillText('CHYTIT [SPACE]', 241, 176);
+      // Clean top-right exit pill
+      orect(ctx, 268, 5, 46, 15, 'rgba(18, 28, 42, 0.88)', '#587898');
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 6px monospace';
-      ctx.fillText('◄ VLEVO', 42, 159);
-      ctx.fillText('VPRAVO ►', 94, 159);
-      ctx.fillText('CHYTIT!', 235, 159);
-      ctx.fillText('ZPĚT', 285, 159);
-
-      // Live green CRT radar readout dead-center inside the painted green monitor (x:132..190, y:141..167)!
-      const aligned = Math.abs(state.hazard.sq3GrabberX - 228) <= 22;
-      ctx.fillStyle = aligned ? '#66ff99' : '#ffe066';
-      ctx.font = 'bold 6px monospace';
-      if (state.flags.sq3MotivatorGrabbed) {
-        ctx.fillText('MOTIVÁTOR', 161, 150);
-        ctx.fillText('ZÍSKÁN!', 161, 160);
-      } else if (aligned) {
-        ctx.fillText('CÍL ZAMĚŘEN', 161, 150);
-        ctx.fillText('STISKNI!', 161, 160);
-      } else {
-        ctx.fillText(`POZICE: ${Math.round(state.hazard.sq3GrabberX)}`, 161, 150);
-        ctx.fillText('CÍL: ~228', 161, 160);
-      }
+      ctx.fillText('✕ SLÉZT', 291, 13);
       ctx.restore();
     },
     hotspots: [
       {
-        id: 'grabber_left',
-        name: 'Posunout jeřáb VLEVO ◄',
-        aliases: ['vlevo', 'doleva', 'left'],
-        rect: { x: 16, y: 146, w: 52, h: 28 },
-        doLabel: 'Posunout vlevo',
-        onDo: (api) => {
-          api.state.hazard.sq3GrabberX = Math.max(56, api.state.hazard.sq3GrabberX - 36);
-          api.playSfx('click');
-        },
-        onLook: (api) => api.say('Páka pro posun kolejového jeřábu doleva.'),
-      },
-      {
-        id: 'grabber_right',
-        name: 'Posunout jeřáb VPRAVO ►',
-        aliases: ['vpravo', 'doprava', 'right'],
-        rect: { x: 68, y: 146, w: 52, h: 28 },
-        doLabel: 'Posunout vpravo',
-        onDo: (api) => {
-          api.state.hazard.sq3GrabberX = Math.min(268, api.state.hazard.sq3GrabberX + 36);
-          api.playSfx('click');
-        },
-        onLook: (api) => api.say('Páka pro posun kolejového jeřábu doprava — směrem k oranžově zářícímu warpovému motivátoru.'),
-      },
-      {
-        id: 'grabber_claw',
-        name: 'Spustit magnetický dráp (CHYTIT)',
-        aliases: ['chytit', 'drap', 'dráp', 'magnet', 'spustit', 'grab', 'motivator'],
-        rect: { x: 206, y: 144, w: 58, h: 32 },
-        doLabel: 'Spustit dráp!',
-        onDo: (api) => {
-          if (api.state.flags.sq3MotivatorGrabbed) {
-            api.say('Warpový motivátor už máš bezpečně vytažený! Vrať se dolů a odnes ho k lodi.');
-            return;
-          }
-          api.state.hazard.sq3GrabberClawDown = true;
-          api.playSfx('door');
-          if (Math.abs(api.state.hazard.sq3GrabberX - 228) <= 24) {
-            api.state.flags.sq3MotivatorGrabbed = true;
-            api.giveItem('sq3_motivator');
-            api.addScore('sq3_grab_motivator', 20, 'Vytáhl jsi Warpový motivátor (+20 bodů)');
-            api.say(
-              'KLAP! Magnetický dráp přesně uchopil oranžový Warpový motivátor a dopravil ho až k tvé kabině! To byla parádní práce, Rogere!',
-              'Počítač jeřábu',
-              'computer'
-            );
-          } else {
-            api.say(
-              'Dráp sjel dolů, ale chytil jen zrezivělou plechovku od vesmírných fazolí! Posuň jeřáb přesně nad zářící oranžový modul (pozice ~228) a zkus to znovu.'
-            );
-          }
-          window.setTimeout(() => {
-            api.state.hazard.sq3GrabberClawDown = false;
-          }, 500);
-        },
-      },
-      {
-        id: 'grabber_exit',
-        name: 'Opustit kabinu jeřábu',
-        aliases: ['zpet', 'zpět', 'odejit', 'odejít', 'dolu', 'dolů', 'exit'],
-        rect: { x: 264, y: 146, w: 44, h: 28 },
+        id: 'grabber_exit_btn',
+        name: 'Slézt zpět k dopravníku',
+        aliases: ['zpet', 'zpět', 'odejit', 'odejít', 'dolu', 'dolů', 'exit', 'slezt'],
+        rect: { x: 266, y: 3, w: 50, h: 19 },
         cursor: 'exit',
         walkLabel: 'Slézt zpět k dopravníku',
-        onWalk: (api) => api.goToRoom('sq3_freighter_conveyor', { x: 180, y: 146 }),
-        onDo: (api) => api.goToRoom('sq3_freighter_conveyor', { x: 180, y: 146 }),
+        onWalk: (api) => {
+          resetGrabberSim();
+          api.goToRoom('sq3_freighter_conveyor', { x: 152, y: 144 });
+        },
+        onDo: (api) => {
+          resetGrabberSim();
+          api.goToRoom('sq3_freighter_conveyor', { x: 152, y: 144 });
+        },
       },
     ],
     hint: (s) =>
       !s.flags.sq3MotivatorGrabbed
-        ? 'Klikej na VPRAVO ►, dokud nebude dráp přímo nad zářícím oranžovým Warpovým motivátorem (pozice ~224), a pak klikni na CHYTIT!'
-        : 'Warpový motivátor máš v batohu! Klikni na ZPĚT, vrať se na Hlavní skládku a vlez do větracího tunelu.',
+        ? 'Drž šipky ←/→ (nebo myší na levých pákách) a srovnej kříž na zeleném radaru přímo nad oranžový bod. Jakmile svítí ZAMĚŘENO, zmáčkni MEZERNÍK nebo klikni na červený joystick!'
+        : 'Warpový motivátor máš v batohu! Klikni vpravo nahoře na ✕ SLÉZT, vrať se na Hlavní skládku a vlez do větracího tunelu.',
   },
 
   // 6. GARBAGE FREIGHTER - REACTOR ROOM
