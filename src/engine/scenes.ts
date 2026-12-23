@@ -1,9 +1,9 @@
 import { RoomId } from '../types';
 import { VIEW_H, VIEW_W } from './pixel';
 
-// Pre-rendered SCI0 EGA pixel-art backgrounds in public/scenes/
-// (Space Quest II rooms render rich handcrafted SCI0 EGA canvas pixel art directly)
+// Pre-rendered SCI0 EGA pixel-art backgrounds in public/scenes/ (SQ1 + all 19 SQ2 scenes!)
 const AVAILABLE_SCENES: ReadonlySet<RoomId> = new Set<RoomId>([
+  // Space Quest I (Epizoda I)
   'arcada_closet',
   'arcada_corridor',
   'arcada_bridge',
@@ -16,14 +16,33 @@ const AVAILABLE_SCENES: ReadonlySet<RoomId> = new Set<RoomId>([
   'deltaur_hull',
   'deltaur_armory',
   'ending_xenon',
+  // Space Quest II (Epizoda II) — all 19 scenes unified in SCI0 EGA pixel-art!
+  'sq2_station_dock',
+  'sq2_station_corridor',
+  'sq2_station_locker',
+  'sq2_prison_shuttle',
+  'sq2_labion_crash',
+  'sq2_labion_swamp',
+  'sq2_labion_jungle',
+  'sq2_labion_cave',
+  'sq2_labion_chasm',
+  'sq2_labion_clearing',
+  'sq2_labion_pad',
+  'sq2_asteroid_hangar',
+  'sq2_asteroid_corridor',
+  'sq2_asteroid_clones',
+  'sq2_asteroid_shaft',
+  'sq2_vohaul_chamber',
+  'sq2_vohaul_jar',
+  'sq2_asteroid_escape',
+  'sq2_ending_cryo',
 ]);
 
 const imageCache = new Map<RoomId, HTMLImageElement>();
 const loadedSet = new Set<RoomId>();
 
 function sceneUrl(id: RoomId): string {
-  const base = import.meta.env.BASE_URL || '/';
-  return `${base.endsWith('/') ? base : `${base}/`}scenes/${id}.jpg`;
+  return `/scenes/${id}.jpg`;
 }
 
 export function preloadAllScenes(): void {

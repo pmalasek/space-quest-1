@@ -8,28 +8,12 @@ import {
   drawInsuranceSalesman,
   drawVohaul,
   drawVohaulDroid,
-  ellipse,
   line,
   orect,
   poly,
   rect,
-  strokeRect,
 } from '../engine/pixel';
-
-function drawAsteroidWall(ctx: CanvasRenderingContext2D): void {
-  // Rugged villain asteroid interior with steel beams
-  ditherRect(ctx, 0, 0, VIEW_W, 124, '#241c2c', '#16101e');
-  for (let x = 0; x < VIEW_W; x += 40) {
-    rect(ctx, x, 0, 6, 124, '#100c18');
-    rect(ctx, x + 2, 0, 2, 124, '#443854');
-  }
-  rect(ctx, 0, 114, VIEW_W, 10, '#302840');
-  // Grated metallic floor
-  ditherRect(ctx, 0, 124, VIEW_W, VIEW_H - 124, '#343c4c', '#222836');
-  for (let i = -3; i <= 9; i++) {
-    line(ctx, 160 + i * 28, 124, 160 + i * 52, VIEW_H, '#161c28', 1);
-  }
-}
+import { drawSceneImage } from '../engine/scenes';
 
 export const SQ2_ACT3_ROOMS: RoomDef[] = [
   // 12. VOHAUL'S ASTEROID - SECRET HANGAR
@@ -52,27 +36,14 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
       }
     },
     renderBg: (ctx, state, time) => {
-      drawAsteroidWall(ctx);
-      // Jagged asteroid rock ceiling
-      poly(ctx, [[0, 0], [320, 0], [320, 22], [260, 14], [190, 26], [120, 12], [50, 24], [0, 16]], '#382a34');
-
-      // Parked shuttle on the left
-      poly(ctx, [[14, 134], [30, 82], [96, 80], [128, 110], [122, 136]], '#7c8a9e');
-      poly(ctx, [[22, 114], [120, 114], [122, 122], [20, 122]], '#AA1830');
-      poly(ctx, [[88, 86], [108, 102], [82, 102]], '#55FFFF');
-
-      // Emergency Safety Locker (contains Oxygen Mask!)
-      orect(ctx, 160, 62, 42, 60, '#503438');
-      rect(ctx, 164, 66, 34, 52, state.flags.sq2MaskTaken ? '#18141c' : '#2a222c');
-      rect(ctx, 174, 54, 14, 6, '#55FFFF');
+      if (!drawSceneImage(ctx, 'sq2_asteroid_hangar')) {
+        ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#241c2c', '#16101e');
+      }
+      // Oxygen Mask inside safety locker
       if (!state.flags.sq2MaskTaken) {
         circle(ctx, 181, 92, 7, '#88E0FF');
         rect(ctx, 178, 96, 6, 5, '#F0C030');
       }
-
-      // Blast door on right -> Main Corridor
-      orect(ctx, 250, 52, 50, 72, '#443850');
-      ditherRect(ctx, 256, 58, 38, 66, '#1a1424', '#100c18');
       drawAlertLight(ctx, 275, 44, time, state.flags.sq2VohaulDead);
     },
     hotspots: [
@@ -168,39 +139,20 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
       }
     },
     renderBg: (ctx, state, time) => {
-      drawAsteroidWall(ctx);
-
-      // Left door -> Hangar
-      orect(ctx, 14, 56, 36, 68, '#403850');
-      ditherRect(ctx, 18, 62, 28, 62, '#181424', '#100c18');
-
-      // Janitor Restroom / Utility Alcove with the LEGENDARY PLUNGER!
-      orect(ctx, 68, 66, 36, 56, '#344454');
-      rect(ctx, 72, 70, 28, 48, '#1a2430');
-      // Sink
-      orect(ctx, 76, 94, 16, 10, '#c8d4e0');
+      if (!drawSceneImage(ctx, 'sq2_asteroid_corridor')) {
+        ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#241c2c', '#16101e');
+      }
+      // Classic Red Toilet Plunger in restroom alcove!
       if (!state.flags.sq2PlungerTaken) {
-        // Classic Red Toilet Plunger!
-        line(ctx, 96, 86, 96, 112, '#D89850', 2);
-        orect(ctx, 91, 110, 10, 7, '#E83838');
+        line(ctx, 94, 86, 94, 112, '#000000', 4);
+        line(ctx, 94, 86, 94, 112, '#D89850', 2);
+        orect(ctx, 89, 110, 10, 7, '#E83838');
       }
-
-      // Center-north door -> Insurance Salesmen Cloning Bay!
-      orect(ctx, 126, 50, 56, 74, '#244c38');
-      ditherRect(ctx, 132, 56, 44, 68, '#10281c', '#081810');
-      rect(ctx, 138, 42, 32, 6, '#55FF55');
-
-      // Escape Pod Sector door (lower-right wall — unlocked after defeating Vohaul!)
-      orect(ctx, 200, 56, 48, 68, state.flags.sq2VohaulDead ? '#682828' : '#3a3444');
-      ditherRect(ctx, 206, 62, 36, 62, state.flags.sq2VohaulDead ? '#280c10' : '#181420', '#100a12');
-      rect(ctx, 212, 48, 24, 6, state.flags.sq2VohaulDead ? '#55FF55' : '#FF5555');
+      // Escape Pod door unlocked green header & alert!
       if (state.flags.sq2VohaulDead) {
-        drawAlertLight(ctx, 224, 38, time, true);
+        rect(ctx, 212, 56, 24, 3, '#55FF55');
+        drawAlertLight(ctx, 224, 42, time, true);
       }
-
-      // East entrance -> Glass Vacuum Shaft (to Vohaul!)
-      orect(ctx, 266, 52, 44, 72, '#244868');
-      ditherRect(ctx, 272, 58, 32, 66, '#102c48', '#081828');
       poly(ctx, [[304, 144], [315, 150], [304, 156]], '#55FFFF');
     },
     renderFg: (ctx, state, time) => {
@@ -326,34 +278,29 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
     walkBounds: { minX: 28, maxX: 292, minY: 132, maxY: 174, scaleMin: 0.86, scaleMax: 1.08 },
     defaultSpawn: { x: 160, y: 164 },
     renderBg: (ctx, state, time) => {
-      drawAsteroidWall(ctx);
-
-      // 4 Tall glowing green cloning tubes with Plaid Insurance Salesmen inside!
+      if (!drawSceneImage(ctx, 'sq2_asteroid_clones')) {
+        ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#241c2c', '#16101e');
+      }
+      // Animated Salesmen suspended inside the 4 stasis tubes + bubbles / sabotage tint!
       for (let i = 0; i < 4; i++) {
         const tx = 28 + i * 70;
-        orect(ctx, tx, 20, 44, 96, '#283834');
-        const liquid = state.flags.sq2ClonesSabotaged ? '#481820' : '#145838';
-        rect(ctx, tx + 4, 26, 36, 84, liquid);
-        // Specular glass highlight
-        rect(ctx, tx + 6, 28, 4, 80, state.flags.sq2ClonesSabotaged ? 'rgba(255,85,85,0.35)' : 'rgba(85,255,170,0.35)');
-        // Salesman suspended inside!
+        if (state.flags.sq2ClonesSabotaged) {
+          rect(ctx, tx + 3, 29, 38, 78, 'rgba(140, 20, 35, 0.55)');
+        }
         drawInsuranceSalesman(ctx, tx + 22, 102, state.flags.sq2ClonesSabotaged ? 0 : time);
-        // Rising bubbles
         if (!state.flags.sq2ClonesSabotaged) {
           const by = 104 - ((time * 22 + i * 18) % 72);
-          circle(ctx, tx + 32, by, 2, '#55FF55');
+          circle(ctx, tx + 32, by, 2, '#A8FF98');
         }
       }
-
-      // Cloning Control Console & Desk on left-center
-      orect(ctx, 114, 106, 84, 24, '#384660');
-      rect(ctx, 120, 110, 32, 12, state.flags.sq2ClonesSabotaged ? '#FF5555' : '#55FF55');
+      if (state.flags.sq2ClonesSabotaged) {
+        rect(ctx, 118, 108, 34, 12, 'rgba(255, 45, 45, 0.55)');
+      }
       // Red Manual book on desk
       if (!state.flags.sq2ManualTaken) {
         orect(ctx, 166, 110, 18, 12, '#D83848');
         rect(ctx, 169, 113, 12, 3, '#FFFF55');
       }
-
       poly(ctx, [[154, 174], [160, 182], [166, 174]], '#55FFFF');
     },
     hotspots: [
@@ -464,32 +411,10 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
       api.state.hazard.shaftVacuumActive = false;
     },
     renderBg: (ctx, state, time) => {
-      // Sleek high-tech glass tunnel with starry space visible outside!
-      rect(ctx, 0, 0, VIEW_W, VIEW_H, '#060a14');
-      for (let i = 0; i < 48; i++) {
-        const sx = (i * 47 + 11) % VIEW_W;
-        const sy = (i * 23 + 5) % 126;
-        rect(ctx, sx, sy, 1, 1, i % 3 === 0 ? '#55FFFF' : '#FFFFFF');
+      if (!drawSceneImage(ctx, 'sq2_asteroid_shaft')) {
+        ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#102030', '#060a14');
       }
-
-      // Curved glass tunnel arches
-      ditherRect(ctx, 0, 20, VIEW_W, 102, 'rgba(40, 120, 180, 0.25)', 'rgba(20, 60, 100, 0.25)');
-      for (let gx = 32; gx < VIEW_W; gx += 48) {
-        rect(ctx, gx, 18, 4, 108, '#405068');
-        rect(ctx, gx + 1, 18, 1, 108, '#88C8F0');
-      }
-      rect(ctx, 0, 18, VIEW_W, 5, '#506480');
-      rect(ctx, 0, 122, VIEW_W, 5, '#506480');
-
-      // Glass walkway floor
-      ditherRect(ctx, 0, 127, VIEW_W, VIEW_H - 127, '#284460', '#182c44');
-      for (let gx = 20; gx < VIEW_W; gx += 36) {
-        line(ctx, gx, 127, gx - 10, VIEW_H, '#55FFFF', 1);
-      }
-
-      // Giant vacuum decompression vent in the center-back!
-      orect(ctx, 134, 48, 52, 52, '#383044');
-      rect(ctx, 140, 54, 40, 40, '#100c18');
+      // Animated vent status bars
       for (let vy = 58; vy < 92; vy += 6) {
         rect(ctx, 142, vy, 36, 2, state.flags.sq2ShaftCleared ? '#55FF55' : '#FF5555');
       }
@@ -501,7 +426,6 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
         line(ctx, 106, 87, 114, 87, '#D89850', 2);
       }
 
-      // Exits
       poly(ctx, [[16, 144], [5, 150], [16, 156]], '#FFFF55');
       poly(ctx, [[304, 144], [315, 150], [304, 156]], '#55FFFF');
     },
@@ -622,29 +546,18 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
       }
     },
     renderBg: (ctx, state, time) => {
-      drawAsteroidWall(ctx);
-
-      // Giant back viewscreen showing planet Xenon
-      orect(ctx, 56, 14, 208, 62, '#060c1a');
-      for (let i = 0; i < 32; i++) {
-        rect(ctx, 60 + ((i * 37) % 198), 18 + ((i * 19) % 52), 1, 1, '#FFFFFF');
+      if (!drawSceneImage(ctx, 'sq2_vohaul_chamber')) {
+        ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#241c2c', '#16101e');
       }
-      circle(ctx, 218, 46, 20, '#0078C8');
-      ellipse(ctx, 214, 42, 10, 4, '#55FF55');
-      strokeRect(ctx, 56, 14, 208, 62, state.flags.sq2VohaulDead ? '#FF5555' : '#AA00AA');
-
-      // Raised central villain dais & green life-support pipes
-      orect(ctx, 118, 114, 88, 22, '#342c44');
+      // Life-support tubes pulsing green when alive
       line(ctx, 128, 76, 142, 104, state.flags.sq2VohaulDead ? '#484858' : '#55FF55', 3);
       line(ctx, 196, 76, 182, 104, state.flags.sq2VohaulDead ? '#484858' : '#55FF55', 3);
 
       // Sludge Vohaul on his throne!
       drawVohaul(ctx, 162, 118, time, state.flags.sq2VohaulDead);
 
-      // Shrink/Enlarge Ray Emitter Cannon on right console
-      orect(ctx, 232, 86, 48, 36, '#404a60');
-      rect(ctx, 240, 92, 24, 12, '#182438');
-      circle(ctx, 226, 98, 6, state.flags.sq2VohaulDead ? '#55FFFF' : '#FF55FF');
+      // Shrink ray emitter lens glow
+      circle(ctx, 226, 98, 5, state.flags.sq2VohaulDead ? '#55FFFF' : '#FF55FF');
 
       if (state.flags.sq2VohaulDead) {
         drawAlertLight(ctx, 34, 34, time, true);
@@ -747,29 +660,20 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
       );
     },
     renderBg: (ctx, state, time) => {
-      // Giant macro view of Vohaul's metal desk!
-      ditherRect(ctx, 0, 0, VIEW_W, 118, '#1a1628', '#100c1c');
-      ditherRect(ctx, 0, 118, VIEW_W, VIEW_H - 118, '#4a5468', '#343e52');
-      line(ctx, 0, 118, VIEW_W, 118, '#000000', 2);
-      // Giant bolts on the metal desk
-      circle(ctx, 24, 134, 5, '#68768c');
-      circle(ctx, 296, 134, 5, '#68768c');
-
+      if (!drawSceneImage(ctx, 'sq2_vohaul_jar')) {
+        ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#4a5468', '#1a1628');
+      }
       // Glass Jar on the left (upright & trapping Roger, OR tipped over once escaped!)
       if (!state.flags.sq2JarEscaped) {
         orect(ctx, 50, 96, 48, 66, 'rgba(120, 220, 255, 0.28)', '#88F0FF');
         orect(ctx, 54, 88, 40, 10, '#808898');
         rect(ctx, 56, 100, 5, 56, 'rgba(255,255,255,0.4)');
       } else {
-        // Tipped over open glass jar!
         orect(ctx, 22, 118, 54, 34, 'rgba(120, 220, 255, 0.22)', '#88F0FF');
         orect(ctx, 80, 134, 14, 24, '#808898');
       }
 
-      // Giant Vohaul Life Support O2 Valve & Glowing Green Tube in the center!
-      orect(ctx, 134, 24, 54, 96, '#384052');
-      rect(ctx, 144, 30, 34, 62, state.flags.sq2VohaulDead ? '#1c1824' : '#104828');
-      // Pulsing green O2 column
+      // Pulsing green O2 column inside life-support unit
       if (!state.flags.sq2VohaulDead) {
         const h = 44 + Math.sin(time * 6) * 6;
         rect(ctx, 152, 92 - h, 18, h, '#55FF55');
@@ -780,17 +684,6 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
       circle(ctx, 161, 106, 9, state.flags.sq2VohaulDead ? '#606878' : '#E83838');
       line(ctx, 154, 106, 168, 106, '#FFFF55', 2);
       line(ctx, 161, 99, 161, 113, '#FFFF55', 2);
-
-      // Giant Enlarger Keyboard Terminal on the right!
-      orect(ctx, 222, 54, 74, 68, '#303c54');
-      rect(ctx, 228, 60, 62, 30, '#0c2030');
-      rect(ctx, 234, 66, 48, 4, '#55FFFF');
-      rect(ctx, 234, 74, 34, 4, state.flags.sq2VohaulDead ? '#55FF55' : '#FFFF55');
-      // Giant keyboard keys
-      for (let kx = 230; kx < 286; kx += 8) {
-        rect(ctx, kx, 96, 6, 6, '#c8d4e0');
-        rect(ctx, kx, 105, 6, 6, '#a0b0c4');
-      }
     },
     hotspots: [
       {
@@ -919,20 +812,13 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
       }
     },
     renderBg: (ctx, _state, time) => {
-      drawAsteroidWall(ctx);
+      if (!drawSceneImage(ctx, 'sq2_asteroid_escape')) {
+        ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#241c2c', '#16101e');
+      }
       drawAlertLight(ctx, 40, 30, time, true);
       drawAlertLight(ctx, 280, 30, time, true);
 
-      // Escape Pod launching tube on the right!
-      orect(ctx, 194, 42, 92, 96, '#384660');
-      ditherRect(ctx, 204, 52, 72, 82, '#182438', '#101828');
-      // Sleek white-and-cyan escape pod inside!
-      poly(ctx, [[214, 128], [224, 66], [256, 66], [266, 128]], '#d8e4f0');
-      poly(ctx, [[228, 74], [252, 74], [256, 94], [224, 94]], '#55FFFF');
-      rect(ctx, 224, 102, 32, 18, '#384c68');
-      rect(ctx, 236, 108, 8, 6, '#55FF55');
-
-      // Swirls of toxic yellow-green smoke
+      // Animated swirls of toxic yellow-green smoke
       for (let i = 0; i < 8; i++) {
         const sx = (i * 44 + Math.floor(time * 22)) % VIEW_W;
         const sy = 80 + Math.sin(time * 2 + i) * 32;
@@ -997,27 +883,13 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
       );
     },
     renderBg: (ctx, _state, time) => {
-      // Cozy sci-fi escape pod interior
-      ditherRect(ctx, 0, 0, VIEW_W, 126, '#222c44', '#161e32');
-      ditherRect(ctx, 0, 126, VIEW_W, VIEW_H - 126, '#38445c', '#263044');
-
-      // Large starfield window with glowing asteroid explosion aftermath!
-      orect(ctx, 28, 18, 174, 78, '#040814');
-      for (let i = 0; i < 45; i++) {
-        rect(ctx, 32 + ((i * 43) % 166), 22 + ((i * 29) % 70), 1, 1, i % 3 === 0 ? '#55FFFF' : '#FFFFFF');
+      if (!drawSceneImage(ctx, 'sq2_ending_cryo')) {
+        ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#222c44', '#161e32');
       }
-      // Radiant exploding asteroid glow!
-      const r = 16 + Math.sin(time * 5) * 4;
-      circle(ctx, 114, 56, r + 10, 'rgba(255, 110, 20, 0.25)');
-      circle(ctx, 114, 56, r, '#FF5520');
-      circle(ctx, 114, 56, r * 0.55, '#FFFF55');
-      circle(ctx, 114, 56, 4, '#FFFFFF');
-
-      // Glowing Cyan Cryo-Sleep Chamber on the right!
-      orect(ctx, 224, 44, 64, 92, '#3a4a68');
-      ditherRect(ctx, 232, 52, 48, 76, '#14445c', '#0c2c40');
-      rect(ctx, 238, 56, 10, 68, 'rgba(85, 255, 255, 0.35)');
-      rect(ctx, 240, 36, 32, 6, '#55FFFF');
+      // Subtle pulsing fireball glow in viewport
+      const r = 14 + Math.sin(time * 5) * 4;
+      circle(ctx, 114, 56, r + 8, 'rgba(255, 120, 20, 0.22)');
+      circle(ctx, 114, 56, r * 0.45, 'rgba(255, 255, 150, 0.5)');
     },
     hotspots: [
       {

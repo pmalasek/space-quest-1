@@ -14,32 +14,13 @@ import {
   orect,
   poly,
   rect,
-  strokeRect,
 } from '../engine/pixel';
+import { drawSceneImage } from '../engine/scenes';
 
-function drawLabionJungleBackdrop(ctx: CanvasRenderingContext2D, time: number, dark = false): void {
-  // Exotic purple-emerald alien jungle sky
-  ditherRect(ctx, 0, 0, VIEW_W, 24, dark ? '#100820' : '#281048', dark ? '#181030' : '#481868');
-  ditherRect(ctx, 0, 24, VIEW_W, 26, dark ? '#181834' : '#382868', dark ? '#102838' : '#205060');
-  ditherRect(ctx, 0, 50, VIEW_W, 38, '#103838', '#082428');
-
-  // Distant alien palms / giant canopies
-  for (let i = 0; i < 6; i++) {
-    const tx = 20 + i * 56;
-    rect(ctx, tx, 28, 12, 74, '#1a2c24');
-    rect(ctx, tx + 2, 28, 4, 74, '#2a4838');
-    ellipse(ctx, tx + 6, 26, 26, 12, '#145834');
-    ellipse(ctx, tx + 6, 22, 20, 8, '#288848');
-  }
-
-  // Lush jungle floor
-  ditherRect(ctx, 0, 100, VIEW_W, VIEW_H - 100, '#1e4828', '#14341c');
-  ditherRect(ctx, 0, 126, VIEW_W, VIEW_H - 126, '#3a4a24', '#2a3818');
-
-  // Floating alien pollen spores
-  for (let i = 0; i < 10; i++) {
-    const sx = (i * 39 + Math.floor(time * 8)) % VIEW_W;
-    const sy = 56 + ((i * 19 + Math.floor(Math.sin(time + i) * 6)) % 68);
+function drawLabionSpores(ctx: CanvasRenderingContext2D, time: number): void {
+  for (let i = 0; i < 8; i++) {
+    const sx = (i * 43 + Math.floor(time * 7)) % VIEW_W;
+    const sy = 56 + ((i * 19 + Math.floor(Math.sin(time + i) * 5)) % 68);
     rect(ctx, sx, sy, 1, 1, i % 2 === 0 ? '#55FFFF' : '#FFFF55');
   }
 }
@@ -65,19 +46,16 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
       }
     },
     renderBg: (ctx, state, time) => {
-      drawLabionJungleBackdrop(ctx, time);
+      if (!drawSceneImage(ctx, 'sq2_labion_crash')) {
+        ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#1e4828', '#14341c');
+      }
+      drawLabionSpores(ctx, time);
 
-      // Smoking crashed prison shuttle on the left
-      poly(ctx, [[16, 134], [28, 86], [116, 94], [132, 134]], '#000000');
-      poly(ctx, [[18, 132], [30, 88], [114, 96], [128, 132]], '#4a5268');
-      poly(ctx, [[34, 92], [110, 99], [116, 114], [32, 112]], '#707c98');
-      rect(ctx, 48, 98, 22, 10, '#102030');
-      rect(ctx, 82, 102, 14, 16, '#181018');
-      // Rising smoke puffs
+      // Rising smoke puffs from crashed shuttle
       for (let i = 0; i < 4; i++) {
         const sy = 84 - ((time * 14 + i * 14) % 44);
         const sx = 64 + Math.sin(time * 2 + i) * 6;
-        circle(ctx, sx, sy, 4 + (i % 2), 'rgba(70,70,85,0.55)');
+        circle(ctx, sx, sy, 4 + (i % 2), 'rgba(70,70,85,0.5)');
       }
 
       // Parachute rope hanging from shuttle tail!
@@ -87,17 +65,14 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
         orect(ctx, 122, 132, 12, 8, '#C89850');
       }
 
-      // Blue Stink-Berry Bush on the upper right
-      ellipse(ctx, 246, 114, 28, 16, '#0c3c20');
-      ellipse(ctx, 246, 110, 22, 12, '#1c6834');
+      // Glowing Blue Stink-Berries on the bush
       if (!state.flags.sq2BerriesTaken) {
-        circle(ctx, 236, 108, 3, '#3868FF');
-        circle(ctx, 248, 105, 3, '#5588FF');
-        circle(ctx, 256, 112, 3, '#3868FF');
-        circle(ctx, 242, 116, 3, '#5588FF');
+        circle(ctx, 236, 112, 3, '#3868FF');
+        circle(ctx, 248, 108, 3, '#5588FF');
+        circle(ctx, 256, 116, 3, '#3868FF');
+        circle(ctx, 242, 120, 3, '#5588FF');
       }
 
-      // Path arrows: East (Deep Jungle) & South (Misty Swamp)
       poly(ctx, [[304, 144], [315, 150], [304, 156]], '#FFFF55');
       poly(ctx, [[154, 174], [160, 182], [166, 174]], '#55FFFF');
     },
@@ -193,36 +168,20 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
     walkBounds: { minX: 20, maxX: 116, minY: 132, maxY: 174, scaleMin: 0.88, scaleMax: 1.08 },
     defaultSpawn: { x: 56, y: 148 },
     renderBg: (ctx, state, time) => {
-      drawLabionJungleBackdrop(ctx, time, true);
-
-      // Muddy shoreline on left
-      poly(ctx, [[0, 118], [134, 118], [116, 184], [0, 184]], '#3a3420');
-      poly(ctx, [[0, 126], [120, 126], [104, 184], [0, 184]], '#4c442a');
-
-      // Deep bubbling teal-green swamp lagoon on right
-      poly(ctx, [[122, 112], [320, 112], [320, 184], [104, 184]], '#0c3830');
-      ditherRect(ctx, 124, 116, 196, 68, '#104c40', '#0a3028');
-
-      // Underwater cyan glow where the Glow Gem rests!
+      if (!drawSceneImage(ctx, 'sq2_labion_swamp')) {
+        ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#104c40', '#0a3028');
+      }
+      // Pulsing underwater cyan crystal shimmer
       if (!state.flags.sq2GemTaken) {
-        const pulse = 10 + Math.sin(time * 4) * 3;
-        circle(ctx, 246, 152, pulse, 'rgba(85, 255, 255, 0.28)');
-        circle(ctx, 246, 152, 4, '#55FFFF');
+        const pulse = 8 + Math.sin(time * 4) * 3;
+        circle(ctx, 246, 152, pulse, 'rgba(85, 255, 255, 0.25)');
+        circle(ctx, 246, 152, 3, '#55FFFF');
       }
-
-      // Swamp Monster lurking in the water!
+      // Highlighted hollow reed if not picked yet
+      if (!state.flags.sq2ReedTaken) {
+        line(ctx, 116, 138, 116, 88, '#88FF68', 2);
+      }
       drawSwampMonster(ctx, 206 + Math.sin(time * 1.1) * 14, 134, time);
-
-      // Tall hollow reeds along the bank
-      for (let i = 0; i < 6; i++) {
-        const rx = 108 + i * 5;
-        line(ctx, rx, 136, rx + Math.sin(time * 2 + i) * 2, 92 + (i % 3) * 6, '#389838', 2);
-        if (!state.flags.sq2ReedTaken && i === 2) {
-          line(ctx, rx, 136, rx, 88, '#88FF68', 2);
-        }
-      }
-
-      // Back arrow (North)
       poly(ctx, [[48, 122], [56, 114], [64, 122]], '#FFFF55');
     },
     hotspots: [
@@ -310,23 +269,18 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
     walkBounds: { minX: 18, maxX: 300, minY: 132, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
     defaultSpawn: { x: 38, y: 154 },
     renderBg: (ctx, state, time) => {
-      drawLabionJungleBackdrop(ctx, time);
+      if (!drawSceneImage(ctx, 'sq2_labion_jungle')) {
+        ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#1e4828', '#14341c');
+      }
+      drawLabionSpores(ctx, time);
 
-      // Dark cave entrance carved into mossy cliff in the back-center
-      poly(ctx, [[104, 126], [122, 60], [198, 60], [218, 126]], '#1a2024');
-      poly(ctx, [[110, 126], [128, 66], [192, 66], [210, 126]], '#384048');
-      ellipse(ctx, 160, 114, 30, 34, '#040608');
-      rect(ctx, 130, 114, 60, 14, '#040608');
-
-      // Hunter's tempting glowing bait trap on lower-left-center (optional death gag!)
-      ellipse(ctx, 92, 164, 14, 5, '#483820');
-      const gleam = Math.sin(time * 7) > 0 ? '#FFFF55' : '#FF5555';
-      circle(ctx, 92, 162, 3, gleam);
+      // Hunter's tempting glowing bait trap on lower-left-center
+      ellipse(ctx, 92, 164, 12, 4, '#382a18');
+      circle(ctx, 92, 162, 3, Math.sin(time * 7) > 0 ? '#FFFF55' : '#FF5555');
 
       // Giant Carnivorous Plant blocking East path & cave!
       drawCarnivorousPlant(ctx, 232, 152, time, state.flags.sq2PlantWilted);
 
-      // Exits
       poly(ctx, [[16, 144], [5, 150], [16, 156]], '#FFFF55');
       if (state.flags.sq2PlantWilted) {
         poly(ctx, [[304, 144], [315, 150], [304, 156]], '#FFFF55');
@@ -504,31 +458,24 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
         return;
       }
 
-      // Illuminated crystal cavern!
-      ditherRect(ctx, 0, 0, VIEW_W, 126, '#142638', '#0c1828');
-      ditherRect(ctx, 0, 126, VIEW_W, VIEW_H - 126, '#283848', '#1a2434');
-      // Stalactites
-      for (let sx = 24; sx < VIEW_W; sx += 36) {
-        poly(ctx, [[sx, 0], [sx + 16, 0], [sx + 8, 22 + (sx % 18)]], '#20384c');
+      if (!drawSceneImage(ctx, 'sq2_labion_cave')) {
+        ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#142638', '#0c1828');
       }
-      // Glowing cyan ambient light from Roger's crystal
-      circle(ctx, 160, 110, 85, 'rgba(85, 255, 255, 0.08)');
 
       // Fallen prisoner skeleton on left holding Vohaul's card
-      orect(ctx, 64, 134, 36, 12, '#c8c4b0');
-      circle(ctx, 68, 136, 5, '#e8e4d0');
-      rect(ctx, 66, 135, 2, 2, '#101418');
-      rect(ctx, 70, 135, 2, 2, '#101418');
+      orect(ctx, 64, 136, 36, 10, '#c8c4b0');
+      circle(ctx, 68, 138, 5, '#e8e4d0');
+      rect(ctx, 66, 137, 2, 2, '#101418');
+      rect(ctx, 70, 137, 2, 2, '#101418');
       if (!state.flags.sq2CardTaken) {
         const glint = Math.sin(time * 8) > 0 ? '#FFFFFF' : '#FF55FF';
-        orect(ctx, 92, 136, 10, 7, '#9020a8');
-        rect(ctx, 94, 138, 3, 3, glint);
+        orect(ctx, 92, 138, 10, 7, '#9020a8');
+        rect(ctx, 94, 140, 3, 3, glint);
       }
 
-      // Mysterious Alien Siren on the right (classic SQ2 Alien Chestburster parody!)
+      // Mysterious Alien Siren on the right
       drawAlienSiren(ctx, 242, 146, time);
 
-      // Exit arrow South
       poly(ctx, [[154, 174], [160, 182], [166, 174]], '#55FFFF');
     },
     hotspots: [
@@ -650,31 +597,9 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
     walkBounds: { minX: 18, maxX: 98, minY: 134, maxY: 172, scaleMin: 0.86, scaleMax: 1.06 },
     defaultSpawn: { x: 46, y: 150 },
     renderBg: (ctx, state, time) => {
-      // Dramatic orange-purple alien canyon sky
-      ditherRect(ctx, 0, 0, VIEW_W, 30, '#281048', '#581868');
-      ditherRect(ctx, 0, 30, VIEW_W, 34, '#682058', '#AA4438');
-      ditherRect(ctx, 0, 64, VIEW_W, 30, '#AA5530', '#D88040');
-      // Distant alien mountains
-      poly(ctx, [[0, 96], [42, 62], [96, 86], [150, 56], [218, 88], [278, 58], [320, 96]], '#281834');
-
-      // Deep dark chasm abyss in center
-      ditherRect(ctx, 92, 94, 136, 90, '#100c1c', '#06040c');
-
-      // Left cliff ledge
-      poly(ctx, [[0, 122], [108, 126], [96, 184], [0, 184]], '#3a4a24');
-      poly(ctx, [[96, 126], [108, 126], [96, 184], [84, 184]], '#282018');
-
-      // Right cliff ledge
-      poly(ctx, [[216, 124], [320, 120], [320, 184], [228, 184]], '#3a4a24');
-      poly(ctx, [[216, 124], [228, 124], [240, 184], [228, 184]], '#282018');
-
-      // Massive sturdy overhanging alien tree branch stretching over the chasm!
-      poly(ctx, [[0, 14], [190, 24], [190, 36], [0, 42]], '#382010');
-      poly(ctx, [[0, 18], [186, 27], [186, 33], [0, 36]], '#683c1c');
-      // Leaves on branch
-      ellipse(ctx, 56, 16, 36, 12, '#1c6834');
-      ellipse(ctx, 130, 20, 28, 10, '#288848');
-
+      if (!drawSceneImage(ctx, 'sq2_labion_chasm')) {
+        ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#682058', '#100c1c');
+      }
       // Tied rope hanging over chasm once used!
       if (state.flags.sq2ChasmCrossed) {
         const sway = Math.sin(time * 2.4) * 6;
@@ -682,7 +607,6 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
         line(ctx, 158, 32, 158 + sway, 134, '#E0B870', 2);
       }
 
-      // West back arrow
       poly(ctx, [[16, 144], [5, 150], [16, 156]], '#FFFF55');
       if (state.flags.sq2ChasmCrossed) {
         poly(ctx, [[304, 144], [315, 150], [304, 156]], '#FFFF55');
@@ -801,23 +725,14 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
     walkBounds: { minX: 18, maxX: 300, minY: 132, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
     defaultSpawn: { x: 42, y: 154 },
     renderBg: (ctx, state, time) => {
-      drawLabionJungleBackdrop(ctx, time);
+      if (!drawSceneImage(ctx, 'sq2_labion_clearing')) {
+        ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#1e4828', '#14341c');
+      }
+      drawLabionSpores(ctx, time);
 
-      // Giant romantic alien fern on upper-left where the beast gets distracted!
-      ellipse(ctx, 114, 108, 22, 16, '#288848');
-      ellipse(ctx, 114, 102, 14, 10, '#55FF55');
-      circle(ctx, 114, 100, 4, '#FF55FF');
-
-      // Metal security gate on the right leading to the Shuttle Pad
-      orect(ctx, 266, 72, 46, 74, '#485468');
-      ditherRect(ctx, 272, 78, 34, 68, '#1a2434', '#101824');
-      rect(ctx, 278, 66, 22, 6, '#55FF55');
-
-      // Labion Terror Beast!
       if (!state.flags.sq2BeastDistracted) {
         drawTerrorBeast(ctx, 218, 152, time, false);
       } else {
-        // Lovestruck Terror Beast happily serenading the giant fern in the back!
         drawTerrorBeast(ctx, 134, 126, time, true);
       }
 
@@ -922,34 +837,13 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
     walkBounds: { minX: 18, maxX: 288, minY: 132, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
     defaultSpawn: { x: 42, y: 156 },
     renderBg: (ctx, state, time) => {
-      drawLabionJungleBackdrop(ctx, time, true);
-
-      // Concrete metallic landing pad
-      poly(ctx, [[74, 126], [308, 126], [320, 178], [52, 178]], '#384050');
-      poly(ctx, [[86, 130], [298, 130], [308, 170], [66, 170]], '#4e586c');
-      // Hazard markings
-      for (let x = 92; x < 292; x += 20) {
-        rect(ctx, x, 130, 10, 3, '#FFFF55');
+      if (!drawSceneImage(ctx, 'sq2_labion_pad')) {
+        ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#1e3038', '#142028');
       }
-
-      // Sleek silver-and-crimson Vohaul Orbital Shuttle!
-      poly(ctx, [[168, 134], [192, 74], [254, 70], [296, 108], [290, 138]], '#000000');
-      poly(ctx, [[172, 132], [194, 76], [252, 73], [292, 108], [286, 136]], '#909eb4');
-      poly(ctx, [[196, 80], [248, 78], [278, 104], [188, 104]], '#c8d4e4');
-      // Red villain racing stripe
-      poly(ctx, [[178, 114], [284, 114], [286, 124], [175, 124]], '#AA1830');
-      // Cockpit glass
-      poly(ctx, [[252, 82], [274, 98], [244, 98]], '#55FFFF');
-      // Boarding hatch
-      orect(ctx, 206, 98, 24, 34, '#242c3c');
-      rect(ctx, 234, 110, 5, 7, state.flags.sq2DroidDistracted ? '#55FF55' : '#FF5555');
-      // Landing struts
-      rect(ctx, 186, 136, 8, 10, '#283040');
-      rect(ctx, 268, 136, 8, 10, '#283040');
-
-      // Guard Droid V-900 standing in front of shuttle!
+      // Hatch LED indicator
+      rect(ctx, 236, 106, 5, 7, state.flags.sq2DroidDistracted ? '#55FF55' : '#FF5555');
+      // Guard Droid V-900
       drawVohaulDroid(ctx, state.flags.sq2DroidDistracted ? 132 : 176, 152, time, state.flags.sq2DroidDistracted);
-
       poly(ctx, [[16, 144], [5, 150], [16, 156]], '#FFFF55');
     },
     hotspots: [
