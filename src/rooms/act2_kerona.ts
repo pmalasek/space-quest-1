@@ -420,16 +420,9 @@ export const ACT2_ROOMS: RoomDef[] = [
         rect: { x: 152, y: 66, w: 46, h: 66 },
         walkTo: { x: 162, y: 144 },
         talkLabel: 'Promluvit se Stařešinou',
-        doLabel: (s) =>
-          s.inventory.includes('orat_tooth')
-            ? 'Ukázat Oratův zub'
-            : s.inventory.includes('cartridge') && !s.flags.cartridgeDecoded
-              ? 'Vložit Datovou kazetu'
-              : 'Promluvit se Stařešinou',
         onLook: (api) =>
-          api.say('Průsvitný modrý hologram prastarého keronianského Stařešiny. V jeho kamenném podstavci je čtečka datových kazet.'),
+          api.say('Průsvitný modrý hologram prastarého keronianského Stařešiny. V jeho kamenném podstavci je podivný vstupní slot na datová média.'),
         onTalk: (api) => talkToElder(api),
-        onDo: (api) => talkToElder(api),
         onUseItem: (api, item) => {
           if (item === 'cartridge') {
             decodeCartridgeAtElder(api);
@@ -448,12 +441,7 @@ export const ACT2_ROOMS: RoomDef[] = [
         aliases: ['laser', 'bariera', 'bariéra', 'paprsek', 'beam'],
         rect: { x: 242, y: 46, w: 20, h: 116 },
         walkTo: { x: 232, y: 148 },
-        doLabel: (s) =>
-          s.flags.laserDeflected
-            ? 'Zkontrolovat odražený laser'
-            : s.inventory.includes('glass')
-              ? 'Odrazit laser Střepem skla'
-              : 'Sáhnout na laser',
+        doLabel: (s) => (s.flags.laserDeflected ? 'Zkontrolovat laser' : 'Sáhnout na laser'),
         onLook: (api) =>
           api.say(
             api.state.flags.laserDeflected
@@ -465,16 +453,12 @@ export const ACT2_ROOMS: RoomDef[] = [
             api.say('Paprsek už je bezpečně odražen střepem skla.');
             return;
           }
-          if (api.hasItem('glass')) {
-            deflectLaser(api);
-          } else {
-            api.playSfx('laser');
-            api.die(
-              'ROZŘÍZNUT LASEREM VEJPŮL!',
-              'Zkusil jsi sáhnout do laserového paprsku holou rukou. Teď je z Rogera dvoudílná skládačka.',
-              'Tip: Potřebuješ reflexní Střep skla z havarovaného únikového modulu!'
-            );
-          }
+          api.playSfx('laser');
+          api.die(
+            'ROZŘÍZNUT LASEREM VEJPŮL!',
+            'Zkusil jsi sáhnout do laserového paprsku holou rukou. Teď je z Rogera dvoudílná skládačka.',
+            'Tip: Zkus na laser použít reflexní předmět z batohu!'
+          );
         },
         onUseItem: (api, item) => {
           if (item === 'glass') {
@@ -575,7 +559,7 @@ export const ACT2_ROOMS: RoomDef[] = [
         rect: { x: 186, y: 106, w: 82, h: 60 },
         walkTo: { x: 120, y: 154 },
         talkLabel: 'Zavolat na Orata',
-        doLabel: (s) => (s.inventory.includes('water_capsule') ? 'Hodit Kapsli dehydratované vody' : 'Zkusit zahnat Orata'),
+        doLabel: 'Zkusit zahnat Orata',
         visible: (s) => !s.flags.oratDead,
         onLook: (api) =>
           api.say(
@@ -583,11 +567,7 @@ export const ACT2_ROOMS: RoomDef[] = [
           ),
         onTalk: (api) => api.say('„Hodný Orat, sedni!“ Orat jen hlasitě zařval a pocákal tě slinami.'),
         onDo: (api) => {
-          if (api.hasItem('water_capsule')) {
-            throwWaterAtOrat(api);
-          } else {
-            api.say('Holýma rukama na tohle monstrum nepůjdeš! Potřebuješ něco ze Sady přežití, co mu v žaludku udělá rozruch.');
-          }
+          api.say('Holýma rukama na tohle monstrum nepůjdeš! Zkus na něj použít vhodný předmět z batohu.');
         },
         onSmell: (api) => api.say('Zápach z Oratovy tlamy by dokázal odbarvit i lodní trup.'),
         onUseItem: (api, item) => {
@@ -1010,19 +990,11 @@ function talkToElder(api: import('../types').GameAPI): void {
     );
     return;
   }
-  if (api.hasItem('orat_tooth')) {
-    giveOratToothToElder(api);
-    return;
-  }
-  if (api.hasItem('cartridge') && !api.state.flags.cartridgeDecoded) {
-    decodeCartridgeAtElder(api);
-    return;
-  }
   const extra = api.state.flags.cartridgeDecoded
     ? `\n\n(Kód k Hvězdnému generátoru: ${api.state.selfDestructCode})`
-    : '\n\n(Pokud máš z lodi Arcada Datovou kazetu, vlož ji do mého podstavce — rozluštím ji!)';
+    : '\n\n(„Máš-li u sebe jakýkoliv datový nosič z vesmírné lodi, zkus jej vložit do mého podstavce — naše čtečka ho dokáže rozluštit.“)';
   api.say(
-    `„Vítej, cizinče z hvězd! Jsem Stařešina z Kerony. Potřebuješ-li se dostat do kosmoportu Ulence Flats, věnuji ti naše pouštní vznášedlo — ale nejdřív nás zbav lidožravé příšery ORAT ve východním tunelu a přines důkaz její porážky!“${extra}`,
+    `„Vítej, cizinče z hvězd! Jsem Stařešina z Kerony. Potřebuješ-li se dostat do kosmoportu Ulence Flats, věnuji ti naše pouštní vznášedlo — ale nejdřív nás zbav lidožravé příšery ORAT ve východním tunelu a přines mi důkaz její porážky!“${extra}`,
     'Stařešina z Kerony',
     'elder'
   );

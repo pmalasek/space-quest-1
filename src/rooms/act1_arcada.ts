@@ -632,32 +632,20 @@ export const ACT1_ROOMS: RoomDef[] = [
         aliases: ['ctecku', 'čtečka', 'panel', 'zamek', 'zámek', 'karta', 'tlacitko', 'airlock'],
         rect: { x: 132, y: 70, w: 22, h: 42 },
         walkTo: { x: 142, y: 146 },
-        doLabel: (s) =>
-          s.flags.podBayUnlocked
-            ? 'Zkontrolovat čtečku'
-            : s.inventory.includes('keycard')
-              ? 'Odemknout Kartou přístupu'
-              : 'Použít čtečku',
+        doLabel: 'Zkontrolovat čtečku',
         onLook: (api) =>
           api.say(
             api.state.flags.podBayUnlocked
               ? 'Bezpečnostní bariéra únikového modulu je vypnutá. Cesta do modulu je volná!'
-              : 'Čtečka přístupových karet blokující laserovou mříž před únikovým modulem. Potřebuješ bezpečnostní Kartu přístupu.'
+              : 'Čtečka přístupových karet blokující laserovou mříž před únikovým modulem. Má štěrbinu na bezpečnostní kartu.'
           ),
         onDo: (api) => {
           if (api.state.flags.podBayUnlocked) {
             api.say('Hangár už je odemčený! Rychle nastup do únikového modulu!');
             return;
           }
-          if (api.hasItem('keycard')) {
-            api.playSfx('beep');
-            api.state.flags.podBayUnlocked = true;
-            api.addScore('unlock_podbay', 5, 'Odemkl jsi hangár únikového modulu (+5 bodů)');
-            api.say('Protáhl jsi Kartu přístupu čtečkou! Červená bezpečnostní bariéra se vypnula a vzduchový uzávěr zasyčel.');
-          } else {
-            api.playSfx('beep');
-            api.say('PÍP! „PŘÍSTUP ODEPŘEN. VYŽADOVÁNA BEZPEČNOSTNÍ KARTA.“ Možná ji má někdo z posádky na chodbě.');
-          }
+          api.playSfx('beep');
+          api.say('PÍP! „PŘÍSTUP ODEPŘEN. VLOŽTE BEZPEČNOSTNÍ KARTU.“');
         },
         onUseItem: (api, item) => {
           if (item === 'keycard') {

@@ -496,17 +496,12 @@ export class SpaceQuestEngine {
 
     // 2. Primary interaction (Take / Open / Search / Use)
     if (hs.onDo && hs.cursor !== 'exit') {
-      const isRangedAuto =
-        (hs.id === 'orat_monster' && s.inventory.includes('water_capsule')) ||
-        (hs.id === 'corridor_guard' && s.inventory.includes('pulseray')) ||
-        (hs.id === 'final_guard' && s.inventory.includes('pulseray')) ||
-        (hs.id === 'shield_emitter' && s.inventory.includes('grenade'));
       const label = resolveLabel(hs.doLabel, 'Použít / Sebrat');
       actions.push({
         id: 'do',
         icon: '✋',
         label,
-        walkFirst: !isRangedAuto,
+        walkFirst: true,
         run: (api) => hs.onDo!(api),
       });
     }
@@ -652,6 +647,11 @@ export class SpaceQuestEngine {
     this.runUseItemOnHotspot(hs, itemId);
   }
 
+  public useItemOnHotspot(hs: Hotspot, itemId: ItemId): void {
+    this.hooks.onContextMenu(null);
+    this.runUseItemOnHotspot(hs, itemId);
+  }
+
   private runUseItemOnHotspot(hs: Hotspot, itemId: ItemId): void {
     const isRanged = itemId === 'pulseray' || itemId === 'grenade' || itemId === 'water_capsule';
     const perform = () => {
@@ -744,8 +744,14 @@ export class SpaceQuestEngine {
     const actions = this.buildContextActions(hs);
     if (actions.length === 0) return;
 
-    // If there is only 1 logical action (e.g. scenic look-only object), run it directly!
-    if (actions.length === 1) {
+    // Only auto-run 1-action hotspots if it's a pure exit/ending/minigame or backpack is empty
+    const canShowItemPicker =
+      this.state.inventory.length > 0 &&
+      hs.cursor !== 'exit' &&
+      hs.id !== 'celebrate_click' &&
+      hs.id !== 'skip_skimmer';
+
+    if (actions.length === 1 && !canShowItemPicker) {
       this.executeHotspotAction(hs, actions[0]);
       return;
     }

@@ -305,19 +305,17 @@ export const ACT3_ROOMS: RoomDef[] = [
         aliases: ['zbrojnice', 'zbrojir', 'zbrojíř', 'droid', 'robot', 'zbrane', 'zbraně', 'blaster', 'quartermaster'],
         rect: { x: 64, y: 48, w: 94, h: 86 },
         walkTo: { x: 112, y: 146 },
-        talkLabel: 'Požádat o zbraně',
-        doLabel: (s) => (s.flags.armoryGearTaken ? 'Promluvit se zbrojířem' : 'Ukázat ID kartu a vyzvednout zbraně'),
+        talkLabel: 'Promluvit se zbrojířem',
         onLook: (api) =>
           api.say(
             api.state.flags.armoryGearTaken
               ? 'Zbrojířský droid už ti výbavu vydal. Pulzní blaster a Plazmový granát máš u sebe.'
               : 'Robotický zbrojíř vydává zbraně sárienským vojákům po předložení vojenské ID karty.'
           ),
-        onTalk: (api) => requestArmoryGear(api),
-        onDo: (api) => requestArmoryGear(api),
+        onTalk: (api) => talkToQuartermaster(api),
         onUseItem: (api, item) => {
           if (item === 'sarien_id') {
-            requestArmoryGear(api);
+            giveArmoryGear(api);
             return true;
           }
           return false;
@@ -330,7 +328,7 @@ export const ACT3_ROOMS: RoomDef[] = [
         rect: { x: 218, y: 110, w: 40, h: 50 },
         walkTo: { x: 158, y: 152 },
         talkLabel: 'Promluvit na hlídku',
-        doLabel: (s) => (s.inventory.includes('pulseray') ? 'Vystřelit z Pulzního blasteru!' : 'Zkusit projít kolem'),
+        doLabel: 'Zkusit zneškodnit holýma rukama',
         visible: (s) => !s.flags.corridorGuardDead,
         onLook: (api) => api.say('Ozbrojený sárienský strážný hlídá vstup k Hvězdnému generátoru. Podezřívavě si tě prohlíží a má ruku na spoušti!'),
         onTalk: (api) =>
@@ -340,11 +338,7 @@ export const ACT3_ROOMS: RoomDef[] = [
             'sarien'
           ),
         onDo: (api) => {
-          if (api.hasItem('pulseray')) {
-            shootCorridorGuard(api);
-          } else {
-            api.say('Holýma rukama proti ozbrojenému Sárienovi? Sežeň si nejdřív zbraň ve zbrojnici!');
-          }
+          api.say('Holýma rukama proti ozbrojenému Sárienovi? Zkus na něj použít něco účinnějšího z batohu!');
         },
         onUseItem: (api, item) => {
           if (item === 'pulseray') {
@@ -460,23 +454,19 @@ export const ACT3_ROOMS: RoomDef[] = [
         aliases: ['stit', 'štít', 'pole', 'silove pole', 'silové pole', 'rele', 'relé', 'bariera', 'shield'],
         rect: { x: 84, y: 46, w: 116, h: 78 },
         walkTo: { x: 116, y: 144 },
-        doLabel: (s) => (s.inventory.includes('grenade') ? 'Hodit Plazmový granát na štít!' : 'Sáhnout na silové pole'),
+        doLabel: 'Sáhnout na silové pole',
         visible: (s) => !s.flags.shieldDisabled,
         onLook: (api) =>
           api.say(
             'Hvězdný generátor je chráněn silným fialovým silovým polem, které napájí reléový sloupek vlevo! Obyčejný blaster na něj nestačí — chce to něco výbušnějšího!'
           ),
         onDo: (api) => {
-          if (api.hasItem('grenade')) {
-            throwGrenadeAtShield(api);
-          } else {
-            api.playSfx('laser');
-            api.die(
-              'USMAŽEN SILOVÝM POLEM!',
-              'Sáhl jsi přímo na aktivní fialové silové pole. Tvé vlasy pod helmou se vztyčily do galaktických výšin a pak jsi zhasl.',
-              'Tip: Znič napájecí relé silového pole Plazmovým granátem (z batohu)!'
-            );
-          }
+          api.playSfx('laser');
+          api.die(
+            'USMAŽEN SILOVÝM POLEM!',
+            'Sáhl jsi přímo na aktivní fialové silové pole. Tvé vlasy pod helmou se vztyčily do galaktických výšin a pak jsi zhasl.',
+            'Tip: Zkus na silové pole použít výbušný předmět z batohu!'
+          );
         },
         onUseItem: (api, item) => {
           if (item === 'grenade') {
@@ -600,16 +590,12 @@ export const ACT3_ROOMS: RoomDef[] = [
         rect: { x: 158, y: 108, w: 42, h: 52 },
         walkTo: { x: 110, y: 152 },
         talkLabel: 'Promluvit na velitele',
-        doLabel: (s) => (s.inventory.includes('pulseray') ? 'Zastřelit Pulzním blasterem!' : 'Zkusit projít'),
+        doLabel: 'Zkusit přemoci holýma rukama',
         visible: (s) => !s.flags.finalGuardDead,
         onLook: (api) => api.say('Poslední překážka! Sárienský velitel míří blasterem přímo na tebe a křičí: „Sabotér! Stůj!“'),
         onTalk: (api) => api.say('„Vy se vzdáváte, pane veliteli?“ Velitel jen cvakl pojistkou blasteru. Čas jednat!', 'Velitel Sárienů', 'sarien'),
         onDo: (api) => {
-          if (api.hasItem('pulseray')) {
-            shootFinalGuard(api);
-          } else {
-            api.say('Potřebuješ zbraň!');
-          }
+          api.say('Holýma rukama ho nepřemůžeš! Použij na něj zbraň z batohu!');
         },
         onUseItem: (api, item) => {
           if (item === 'pulseray') {
@@ -714,18 +700,22 @@ function enterDeltaurArmory(api: import('../types').GameAPI): void {
   api.goToRoom('deltaur_armory', { x: 44, y: 156 });
 }
 
-function requestArmoryGear(api: import('../types').GameAPI): void {
+function talkToQuartermaster(api: import('../types').GameAPI): void {
   if (api.state.flags.armoryGearTaken) {
     api.say('„Vojáku, standardní výzbroj jste již obdržel. Vraťte se na své stanoviště!“', 'Zbrojířský droid', 'quartermaster');
     return;
   }
-  if (!api.hasItem('sarien_id')) {
-    api.playSfx('beep');
-    api.say(
-      '„ZASTAVTE! Výdej zbraní vyžaduje platnou Sárienskou ID kartu!“ (Zkus se porozhlédnout v prádelně, jestli tam někdo nezapomněl průkaz.)',
-      'Zbrojířský droid',
-      'quartermaster'
-    );
+  api.playSfx('beep');
+  api.say(
+    '„ZASTAVTE! Výdej zbraní vyžaduje předložení platné Sárienské ID karty!“ (Použij ID kartu z batohu na zbrojíře.)',
+    'Zbrojířský droid',
+    'quartermaster'
+  );
+}
+
+function giveArmoryGear(api: import('../types').GameAPI): void {
+  if (api.state.flags.armoryGearTaken) {
+    api.say('„Vojáku, standardní výzbroj jste již obdržel.“', 'Zbrojířský droid', 'quartermaster');
     return;
   }
   api.playSfx('beep');

@@ -208,6 +208,18 @@ export function mountGameShell(root: HTMLElement): void {
     contextMenuEl.innerHTML = '';
   }
 
+  function positionContextMenu(clientX: number, clientY: number): void {
+    const fr = canvasFrame.getBoundingClientRect();
+    const mw = contextMenuEl.offsetWidth || 200;
+    const mh = contextMenuEl.offsetHeight || 130;
+    let left = clientX - fr.left + 8;
+    let top = clientY - fr.top + 8;
+    if (left + mw > fr.width - 8) left = Math.max(8, clientX - fr.left - mw - 8);
+    if (top + mh > fr.height - 8) top = Math.max(8, fr.height - mh - 8);
+    contextMenuEl.style.left = `${left}px`;
+    contextMenuEl.style.top = `${top}px`;
+  }
+
   function renderContextMenu(req: ContextMenuRequest | null): void {
     if (!req) {
       closeContextMenu();
@@ -216,42 +228,100 @@ export function mountGameShell(root: HTMLElement): void {
     contextMenuOpen = true;
     cursorTip.classList.add('hidden');
 
-    contextMenuEl.innerHTML = `
-      <div class="sq-ctx-header">${escapeHtml(req.title)}</div>
-      <div class="sq-ctx-list">
-        ${req.actions
-          .map(
-            (a, idx) => `
-          <button class="sq-ctx-btn" data-ctx-idx="${idx}">
-            <span class="sq-ctx-ico">${a.icon}</span>
-            <span>${escapeHtml(a.label)}</span>
-          </button>`
-          )
-          .join('')}
-      </div>
-    `;
-    contextMenuEl.classList.remove('hidden');
+    const inv = engine.state.inventory;
+    const allowUseItem =
+      inv.length > 0 &&
+      req.hotspot.cursor !== 'exit' &&
+      req.hotspot.id !== 'celebrate_click' &&
+      req.hotspot.id !== 'skip_skimmer';
 
-    // Position cleanly inside canvas frame without clipping edges!
-    const fr = canvasFrame.getBoundingClientRect();
-    const mw = contextMenuEl.offsetWidth || 195;
-    const mh = contextMenuEl.offsetHeight || 120;
-    let left = req.clientX - fr.left + 8;
-    let top = req.clientY - fr.top + 8;
-    if (left + mw > fr.width - 8) left = Math.max(8, req.clientX - fr.left - mw - 8);
-    if (top + mh > fr.height - 8) top = Math.max(8, fr.height - mh - 8);
-    contextMenuEl.style.left = `${left}px`;
-    contextMenuEl.style.top = `${top}px`;
+    const showMainActions = () => {
+      contextMenuEl.innerHTML = `
+        <div class="sq-ctx-header">${escapeHtml(req.title)}</div>
+        <div class="sq-ctx-list">
+          ${req.actions
+            .map(
+              (a, idx) => `
+            <button class="sq-ctx-btn" data-ctx-idx="${idx}">
+              <span class="sq-ctx-ico">${a.icon}</span>
+              <span>${escapeHtml(a.label)}</span>
+            </button>`
+            )
+            .join('')}
+          ${
+            allowUseItem
+              ? `<div class="sq-ctx-sep"></div>
+                 <button class="sq-ctx-btn sq-ctx-use-sub" id="btn-ctx-pick-item">
+                   <span class="sq-ctx-ico">🎒</span>
+                   <span class="sq-ctx-grow">Použít předmět...</span>
+                   <span class="sq-ctx-arrow">▸</span>
+                 </button>`
+              : ''
+          }
+        </div>
+      `;
+      contextMenuEl.classList.remove('hidden');
+      positionContextMenu(req.clientX, req.clientY);
 
-    contextMenuEl.querySelectorAll<HTMLButtonElement>('[data-ctx-idx]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const idx = Number(btn.dataset.ctxIdx);
-        const action = req.actions[idx];
-        closeContextMenu();
-        engine.executeHotspotAction(req.hotspot, action);
+      contextMenuEl.querySelectorAll<HTMLButtonElement>('[data-ctx-idx]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const idx = Number(btn.dataset.ctxIdx);
+          const action = req.actions[idx];
+          closeContextMenu();
+          engine.executeHotspotAction(req.hotspot, action);
+        });
       });
-    });
+
+      contextMenuEl.querySelector('#btn-ctx-pick-item')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        engine.playSfx('click');
+        showItemPicker();
+      });
+    };
+
+    const showItemPicker = () => {
+      contextMenuEl.innerHTML = `
+        <div class="sq-ctx-header sq-ctx-header-row">
+          <button class="sq-ctx-back" id="btn-ctx-back" title="Zpět">←</button>
+          <span>Použít na: ${escapeHtml(req.title)}</span>
+        </div>
+        <div class="sq-ctx-list sq-ctx-items-scroll">
+          ${inv
+            .map(
+              (id) => `
+            <button class="sq-ctx-btn" data-ctx-item="${id}">
+              <canvas class="sq-ctx-item-ico" data-ctx-ico="${id}" width="18" height="18"></canvas>
+              <span>${escapeHtml(ITEMS[id].name)}</span>
+            </button>`
+            )
+            .join('')}
+        </div>
+      `;
+      contextMenuEl.querySelectorAll<HTMLCanvasElement>('canvas[data-ctx-ico]').forEach((c) => {
+        const id = c.dataset.ctxIco as ItemId;
+        const ctx = c.getContext('2d');
+        if (ctx) drawItemIcon(ctx, id, 18);
+      });
+      positionContextMenu(req.clientX, req.clientY);
+
+      contextMenuEl.querySelector('#btn-ctx-back')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        engine.playSfx('click');
+        showMainActions();
+      });
+
+      contextMenuEl.querySelectorAll<HTMLButtonElement>('[data-ctx-item]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const itemId = btn.dataset.ctxItem as ItemId;
+          closeContextMenu();
+          engine.useItemOnHotspot(req.hotspot, itemId);
+        });
+      });
+    };
+
+    showMainActions();
   }
 
   function closeModal(resume = true): void {
