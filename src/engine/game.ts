@@ -159,14 +159,53 @@ export function createInitialFlags(): GameFlags {
     sq2VohaulDead: false,
     sq2Enlarged: false,
     sq2Escaped: false,
+
+    // Space Quest III
+    sq3PodExited: false,
+    sq3GemTaken: false,
+    sq3WireTaken: false,
+    sq3ConveyorStopped: false,
+    sq3RatDistracted: false,
+    sq3MotivatorGrabbed: false,
+    sq3ReactorTaken: false,
+    sq3ReactorInstalled: false,
+    sq3MotivatorInstalled: false,
+    sq3HangarDoorsBlasted: false,
+    sq3EscapedFreighter: false,
+    sq3MealBought: false,
+    sq3DecoderFound: false,
+    sq3AstroChickenWon: false,
+    sq3MessageDecoded: false,
+    sq3GemSold: false,
+    sq3ThermoBought: false,
+    sq3ThermoWorn: false,
+    sq3HatBought: false,
+    sq3OratStickBought: false,
+    sq3TerminatorMet: false,
+    sq3TerminatorDefeated: false,
+    sq3BeltTaken: false,
+    sq3BeltActive: false,
+    sq3TelescopeUsed: false,
+    sq3DetonatorTaken: false,
+    sq3LadderTaken: false,
+    sq3GeneratorDestroyed: false,
+    sq3GatePassed: false,
+    sq3CoverallWorn: false,
+    sq3VaporizerTaken: false,
+    sq3ElmoPhotoTaken: false,
+    sq3CopyPassMade: false,
+    sq3VaultUnlocked: false,
+    sq3GuysRescued: false,
+    sq3ArenaWon: false,
+    sq3SpaceBattleWon: false,
+    sq3GameWon: false,
   };
 }
 
 export function createInitialState(gameId: GameId = 'sq1'): GameState {
-  const isSq2 = gameId === 'sq2';
-  const startRoom: RoomId = isSq2 ? 'sq2_station_dock' : 'arcada_closet';
-  const spawnX = isSq2 ? 152 : 158;
-  const spawnY = isSq2 ? 156 : 158;
+  const startRoom: RoomId = EPISODES[gameId].startRoom;
+  const spawnX = gameId === 'sq3' ? 118 : gameId === 'sq2' ? 152 : 158;
+  const spawnY = gameId === 'sq3' ? 156 : gameId === 'sq2' ? 156 : 158;
   return {
     gameId,
     started: false,
@@ -195,6 +234,7 @@ export function createInitialState(gameId: GameId = 'sq1'): GameState {
     arcadaTimer: null,
     deltaurTimer: null,
     vohaulTimer: null,
+    ortegaTimer: null,
     desertThirst: 0,
     roomTime: 0,
     flags: createInitialFlags(),
@@ -216,6 +256,19 @@ export function createInitialState(gameId: GameId = 'sq1'): GameState {
       vohaulBotActive: false,
       shaftVacuumTimer: 0,
       shaftVacuumActive: false,
+      sq3GrabberX: 96,
+      sq3GrabberClawDown: false,
+      sq3TerminatorX: 270,
+      sq3TerminatorActive: false,
+      sq3PlayerMechHp: 100,
+      sq3ElmoMechHp: 100,
+      sq3MechCooldown: 0,
+      sq3FightersLeft: 4,
+      sq3ShipShields: 100,
+      sq3FighterX: 160,
+      sq3FighterY: 74,
+      sq3AstroScore: 0,
+      sq3CurrentPlanet: 'space',
     },
   };
 }
@@ -1139,6 +1192,20 @@ export class SpaceQuestEngine {
           'VOHAULŮV ASTEROID EXPLODOVAL!',
           'Nestihl jsi včas utéct k únikovým kapslím a celý Vohaulův asteroid se proměnil v kosmický prach!',
           'Tip: Po zvětšení heslem ENLARGE utíkej na západ přes Skleněnou šachtu a Hlavní chodbu do Sektoru únikových kapslí!'
+        );
+        return;
+      }
+    }
+
+    if (this.state.ortegaTimer !== null && this.state.gameId === 'sq3' && !this.state.flags.sq3GameWon) {
+      this.state.ortegaTimer -= dt;
+      if (this.state.ortegaTimer <= 0) {
+        this.state.ortegaTimer = 0;
+        this.playSfx('explosion');
+        this.api.die(
+          'SOPEČNÁ ERUPCE NA ORTEZE!',
+          'Nestihl jsi nastoupit do Aluminum Mallardu a celý kráter zalila rozžhavená láva!',
+          'Tip: Po zničení generátoru utíkej okamžitě doleva přes Lávový kaňon k lodi!'
         );
         return;
       }

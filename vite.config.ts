@@ -6,7 +6,7 @@ function episodeRoutesPlugin(): Plugin {
   const rewriteEpisodeUrl = (url?: string): string | undefined => {
     if (!url) return url;
     const clean = url.split('?')[0].replace(/\/+$/, '');
-    if (clean === '/sq1' || clean === '/sq2') {
+    if (clean === '/sq1' || clean === '/sq2' || clean === '/sq3') {
       return '/index.html';
     }
     return url;
@@ -30,7 +30,7 @@ function episodeRoutesPlugin(): Plugin {
       const distDir = path.resolve(process.cwd(), 'dist');
       const indexHtml = path.join(distDir, 'index.html');
       if (!fs.existsSync(indexHtml)) return;
-      for (const ep of ['sq1', 'sq2']) {
+      for (const ep of ['sq1', 'sq2', 'sq3']) {
         const epDir = path.join(distDir, ep);
         fs.mkdirSync(epDir, { recursive: true });
         fs.copyFileSync(indexHtml, path.join(epDir, 'index.html'));

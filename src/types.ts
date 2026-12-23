@@ -1,10 +1,10 @@
-export type GameId = 'sq1' | 'sq2';
+export type GameId = 'sq1' | 'sq2' | 'sq3';
 
 export type Verb = 'smart' | 'walk' | 'look' | 'do' | 'talk' | 'smell' | 'taste' | 'item';
 
 export type Direction = 'left' | 'right' | 'up' | 'down';
 
-export type RogerOutfit = 'janitor' | 'spacesuit' | 'sarien';
+export type RogerOutfit = 'janitor' | 'spacesuit' | 'sarien' | 'thermoweave' | 'scumsoft';
 
 export type ActNumber = 1 | 2 | 3;
 
@@ -73,7 +73,37 @@ export type RoomId =
   | 'sq2_vohaul_chamber'
   | 'sq2_vohaul_jar'
   | 'sq2_asteroid_escape'
-  | 'sq2_ending_cryo';
+  | 'sq2_ending_cryo'
+  // === SPACE QUEST III: THE PIRATES OF PESTULON (26 rooms!) ===
+  // Act I - Garbage Freighter & Aluminum Mallard (8 rooms)
+  | 'sq3_freighter_pod'
+  | 'sq3_freighter_scrap'
+  | 'sq3_freighter_conveyor'
+  | 'sq3_freighter_tunnel'
+  | 'sq3_freighter_grabber'
+  | 'sq3_freighter_reactor'
+  | 'sq3_mallard_hangar'
+  | 'sq3_mallard_cockpit'
+  // Act II - Monolith Burger, Phleebhut & Ortega (10 rooms)
+  | 'sq3_monolith_exterior'
+  | 'sq3_monolith_interior'
+  | 'sq3_phleebhut_landing'
+  | 'sq3_phleebhut_desert'
+  | 'sq3_phleebhut_wow'
+  | 'sq3_phleebhut_mog'
+  | 'sq3_ortega_landing'
+  | 'sq3_ortega_lava'
+  | 'sq3_ortega_telescope'
+  | 'sq3_ortega_generator'
+  // Act III - Pestulon, ScumSoft & Finale (8 rooms)
+  | 'sq3_pestulon_landing'
+  | 'sq3_scumsoft_lobby'
+  | 'sq3_scumsoft_corridor'
+  | 'sq3_scumsoft_office'
+  | 'sq3_scumsoft_vault'
+  | 'sq3_scumsoft_arena'
+  | 'sq3_space_battle'
+  | 'sq3_ending_earth';
 
 export type ItemId =
   // Space Quest I
@@ -114,7 +144,26 @@ export type ItemId =
   | 'sq2_fuse'
   | 'sq2_plunger'
   | 'sq2_oxygen_mask'
-  | 'sq2_manual';
+  | 'sq2_manual'
+  // Space Quest III (18 items!)
+  | 'sq3_glowing_gem'
+  | 'sq3_metal_wire'
+  | 'sq3_reactor'
+  | 'sq3_motivator'
+  | 'sq3_monolith_meal'
+  | 'sq3_decoder_ring'
+  | 'sq3_chicken_hat'
+  | 'sq3_orat_stick'
+  | 'sq3_thermoweave'
+  | 'sq3_invis_belt'
+  | 'sq3_thermal_detonator'
+  | 'sq3_ladder'
+  | 'sq3_scumsoft_coverall'
+  | 'sq3_keycard'
+  | 'sq3_elmo_photo'
+  | 'sq3_vaporizer'
+  | 'sq3_pole'
+  | 'sq3_copy_pass';
 
 export interface ItemDef {
   id: ItemId;
@@ -158,7 +207,13 @@ export interface DialogRequest {
     | 'boss'
     | 'droid'
     | 'salesman'
-    | 'siren';
+    | 'siren'
+    | 'terminator'
+    | 'fester'
+    | 'elmo'
+    | 'andromeda'
+    | 'cashier'
+    | 'rat';
   text: string;
   choices?: DialogChoice[];
   onClose?: () => void;
@@ -238,6 +293,12 @@ export type MusicTrack =
   | 'station'
   | 'labion'
   | 'vohaul'
+  | 'freighter'
+  | 'monolith'
+  | 'phleebhut'
+  | 'ortega'
+  | 'pestulon'
+  | 'arena'
   | 'none';
 
 export type SfxName =
@@ -354,6 +415,49 @@ export interface GameFlags {
   sq2VohaulDead: boolean;
   sq2Enlarged: boolean;
   sq2Escaped: boolean;
+
+  // === SPACE QUEST III FLAGS ===
+  // Act 1 - Garbage Freighter & Aluminum Mallard
+  sq3PodExited: boolean;
+  sq3GemTaken: boolean;
+  sq3WireTaken: boolean;
+  sq3ConveyorStopped: boolean;
+  sq3RatDistracted: boolean;
+  sq3MotivatorGrabbed: boolean;
+  sq3ReactorTaken: boolean;
+  sq3ReactorInstalled: boolean;
+  sq3MotivatorInstalled: boolean;
+  sq3HangarDoorsBlasted: boolean;
+  sq3EscapedFreighter: boolean;
+  // Act 2 - Monolith Burger, Phleebhut & Ortega
+  sq3MealBought: boolean;
+  sq3DecoderFound: boolean;
+  sq3AstroChickenWon: boolean;
+  sq3MessageDecoded: boolean;
+  sq3GemSold: boolean;
+  sq3ThermoBought: boolean;
+  sq3ThermoWorn: boolean;
+  sq3HatBought: boolean;
+  sq3OratStickBought: boolean;
+  sq3TerminatorMet: boolean;
+  sq3TerminatorDefeated: boolean;
+  sq3BeltTaken: boolean;
+  sq3BeltActive: boolean;
+  sq3TelescopeUsed: boolean;
+  sq3DetonatorTaken: boolean;
+  sq3LadderTaken: boolean;
+  sq3GeneratorDestroyed: boolean;
+  // Act 3 - Pestulon, ScumSoft & Finale
+  sq3GatePassed: boolean;
+  sq3CoverallWorn: boolean;
+  sq3VaporizerTaken: boolean;
+  sq3ElmoPhotoTaken: boolean;
+  sq3CopyPassMade: boolean;
+  sq3VaultUnlocked: boolean;
+  sq3GuysRescued: boolean;
+  sq3ArenaWon: boolean;
+  sq3SpaceBattleWon: boolean;
+  sq3GameWon: boolean;
 }
 
 export interface GameState {
@@ -384,6 +488,7 @@ export interface GameState {
   arcadaTimer: number | null;
   deltaurTimer: number | null;
   vohaulTimer: number | null;
+  ortegaTimer: number | null;
   desertThirst: number; // 0..100 thirst meter on Kerona surface!
   roomTime: number;
   flags: GameFlags;
@@ -405,6 +510,20 @@ export interface GameState {
     vohaulBotActive: boolean;
     shaftVacuumTimer: number;
     shaftVacuumActive: boolean;
+    // SQ3 dynamic states
+    sq3GrabberX: number;
+    sq3GrabberClawDown: boolean;
+    sq3TerminatorX: number;
+    sq3TerminatorActive: boolean;
+    sq3PlayerMechHp: number;
+    sq3ElmoMechHp: number;
+    sq3MechCooldown: number;
+    sq3FightersLeft: number;
+    sq3ShipShields: number;
+    sq3FighterX: number;
+    sq3FighterY: number;
+    sq3AstroScore: number;
+    sq3CurrentPlanet: 'space' | 'monolith' | 'phleebhut' | 'ortega' | 'pestulon';
   };
 }
 

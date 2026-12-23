@@ -58,9 +58,27 @@ export const EPISODES: Record<GameId, EpisodeMeta> = {
     savePrefix: 'sq2_vga_save_slot_',
     parserPlaceholder: 'Příkaz (např. rozhledni se, vezmi mop, potri se, zapiskej, pouzij zvon na stenu, napoveda)...',
   },
+  sq3: {
+    id: 'sq3',
+    episodeNumber: 'EPIZODA III',
+    shortTag: 'SQ3',
+    routePath: '/sq3',
+    icon: '🦆',
+    title: 'SPACE QUEST III',
+    subtitle: 'PIRÁTI Z PESTULONU',
+    pageTitle: 'Space Quest III: Piráti z Pestulonu — Epizoda III',
+    sierraTag: 'EPIZODA III • SIERRA VGA HI-RES REMAKE',
+    tagline: 'Únik z vesmírného smetiště na lodi Aluminum Mallard, Monolith Burger, Terminátor, sopečná Ortega a záchrana Dvou chlapíků z Andromedy ze spárů ScumSoftu!',
+    roadmap: 'Smetištní loď → Monolith Burger, Phleebhut & Ortega → Měsíc Pestulon & ScumSoft',
+    roomCount: 26,
+    maxScore: 400,
+    startRoom: 'sq3_freighter_pod',
+    savePrefix: 'sq3_vga_save_slot_',
+    parserPlaceholder: 'Příkaz (např. rozhledni se, vezmi drahokam, ovladej jerab, kup jidlo, hraj astro chicken, napoveda)...',
+  },
 };
 
-export const EPISODE_LIST: EpisodeMeta[] = [EPISODES.sq1, EPISODES.sq2];
+export const EPISODE_LIST: EpisodeMeta[] = [EPISODES.sq1, EPISODES.sq2, EPISODES.sq3];
 
 export function getRouteFromLocation(): AppRoute {
   const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
@@ -68,6 +86,9 @@ export function getRouteFromLocation(): AppRoute {
   const queryEp = (params.get('ep') ?? params.get('episode') ?? '').toLowerCase();
   const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
 
+  if (path.endsWith('/sq3') || path.endsWith('/sq3/index.html') || queryEp === 'sq3' || queryEp === '3' || hash === 'sq3') {
+    return 'sq3';
+  }
   if (path.endsWith('/sq2') || path.endsWith('/sq2/index.html') || queryEp === 'sq2' || queryEp === '2' || hash === 'sq2') {
     return 'sq2';
   }

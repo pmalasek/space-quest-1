@@ -689,19 +689,40 @@ export function drawRogerSprite(
 
   let sprite: HTMLCanvasElement;
 
-  if (outfit === 'janitor') {
+  if (outfit === 'janitor' || outfit === 'thermoweave' || outfit === 'scumsoft') {
+    const pal: Palette =
+      outfit === 'thermoweave'
+        ? {
+            ...ROGER_JANITOR_PAL,
+            R: '#55ffff',
+            r: '#20a8d8',
+            J: '#dce8f8',
+            j: '#a8c4e0',
+            g: '#7090b8',
+          }
+        : outfit === 'scumsoft'
+          ? {
+              ...ROGER_JANITOR_PAL,
+              R: '#d83040',
+              r: '#881828',
+              J: '#687488',
+              j: '#4c5668',
+              g: '#343c4c',
+            }
+          : ROGER_JANITOR_PAL;
+    const prefix = outfit === 'janitor' ? 'roger_j' : outfit === 'thermoweave' ? 'roger_tw' : 'roger_ss';
     if (dir === 'down') {
-      sprite = bakeSprite('roger_j_front', ROGER_JANITOR_FRONT, ROGER_JANITOR_PAL);
+      sprite = bakeSprite(`${prefix}_front`, ROGER_JANITOR_FRONT, pal);
     } else if (dir === 'up') {
-      sprite = bakeSprite('roger_j_back', ROGER_JANITOR_BACK, ROGER_JANITOR_PAL);
+      sprite = bakeSprite(`${prefix}_back`, ROGER_JANITOR_BACK, pal);
     } else {
       const flip = dir === 'left';
       if (!isWalking) {
-        sprite = bakeSprite('roger_j_s0', ROGER_JANITOR_SIDE_0, ROGER_JANITOR_PAL, flip);
+        sprite = bakeSprite(`${prefix}_s0`, ROGER_JANITOR_SIDE_0, pal, flip);
       } else if (stepPhase === 0 || stepPhase === 2) {
-        sprite = bakeSprite('roger_j_s1', ROGER_JANITOR_SIDE_1, ROGER_JANITOR_PAL, flip);
+        sprite = bakeSprite(`${prefix}_s1`, ROGER_JANITOR_SIDE_1, pal, flip);
       } else {
-        sprite = bakeSprite('roger_j_s2', ROGER_JANITOR_SIDE_2, ROGER_JANITOR_PAL, flip);
+        sprite = bakeSprite(`${prefix}_s2`, ROGER_JANITOR_SIDE_2, pal, flip);
       }
     }
   } else if (outfit === 'spacesuit') {
@@ -1073,6 +1094,240 @@ export function drawSkimmerSprite(
   const sprite = bakeSprite('skimmer_side', SKIMMER_SIDE, SKIMMER_PAL);
   drawSpriteAnchored(ctx, sprite, x, y + 2 + hover, 1.0, 1.32);
 }
+
+// =========================================================================
+// DROIDS-B-US SHOWROOM PARODY ROBOTS (Artie-D2, C-3P-NO, Robby-9000, NAV-201)
+// =========================================================================
+const ARTIE_PAL: Palette = {
+  o: '#141822',
+  W: '#eef2fa',
+  w: '#bcc8dc',
+  g: '#7e8ca4',
+  B: '#3668c4',
+  b: '#1e3e82',
+  R: '#e83842',
+  C: '#68e8ff',
+};
+
+const ARTIE_D2: string[] = [
+  '......oooooooo......',
+  '....ooWWWWWWWWoo....',
+  '...oWWwwBBBBwwWWo...',
+  '..oWWwBBbCCbBBwWWo..',
+  '..oWwBBbRbbBbBBwWo..',
+  '..oWWwwwwwwwwwwWWo..',
+  '..oooooooooooooooo..',
+  '.oWoWWwwwwwwwwWWoWo.',
+  '.oWoWWwBBBBBBwWWoWo.',
+  '.oWoWWwwwwwwwwWWoWo.',
+  '.oWoWWwwBBBBwwWWoWo.',
+  '.oWoWWwwggggwwWWoWo.',
+  '.oWoWWwwwwwwwwWWoWo.',
+  '.oWoWWwwggggwwWWoWo.',
+  '.oWoggggggggggggoWo.',
+  'oWWgo.oooooooo.ogWWo',
+  'oWWgo..........ogWWo',
+  'ooooo..........ooooo',
+];
+
+const C3PNO_PAL: Palette = {
+  o: '#181410',
+  G: '#f2d254',
+  g: '#c89e28',
+  d: '#866212',
+  W: '#fff8c0',
+  b: '#24201c',
+};
+
+const C3PNO_SPRITE: string[] = [
+  '......oooooo......',
+  '.....oGGGGGGoo....',
+  '....oGGggggGGGo...',
+  '....oGgWggWgGGo...',
+  '....oGggggggGGo...',
+  '.....oGgdodgGo....',
+  '......oogggoo.....',
+  '....oooGGGGGooo...',
+  '...oGGGgggggGGGo..',
+  '..oGGggGGGGGggGGo.',
+  '..oGggGggdggGggGo.',
+  '..oGggGobbbboGggGo',
+  '..oGgdGobbbboGdgGo',
+  '...oo.oGGGGGoo.oo.',
+  '......oGGgggGo....',
+  '......oGgogggo....',
+  '......oGgo.ogGo...',
+  '......oGgo.ogGo...',
+  '......ogdo.odgo...',
+  '......ogdo.odgo...',
+  '.....oGGdo.odGGo..',
+  '.....ooooo.ooooo..',
+];
+
+const ROBBY_PAL: Palette = {
+  o: '#12141c',
+  C: '#8ef0ff',
+  c: '#3c9ec4',
+  M: '#96a4b8',
+  m: '#626e82',
+  d: '#384050',
+  R: '#ff4c54',
+  Y: '#f2d450',
+};
+
+const ROBBY_9000: string[] = [
+  '.....oooooooo.....',
+  '...ooCCccccCCoo...',
+  '..oCCccMMMMccCCo..',
+  '..oCcMmddddmMcCo..',
+  '..oCccmmmmmmccCo..',
+  '...ooMMMMMMMMoo...',
+  '..oooMmmmmmmmMooo.',
+  '.oMMmmMMMMMMmmMMo.',
+  '.oMmMmRYYYYRmMmMo.',
+  '.oMmMmddddddmMmMo.',
+  '.oMdMmmmmmmmmMdMo.',
+  '..ooMMmmmmmmMMoo..',
+  '....oMmdoodmMo....',
+  '....oMmd..dmMo....',
+  '....oMmd..dmMo....',
+  '...oMMdd..ddMMo...',
+  '...ooooo..ooooo...',
+];
+
+const NAV201_PAL: Palette = {
+  o: '#121620',
+  C: '#78cce8',
+  c: '#4692b8',
+  d: '#285678',
+  M: '#8e9eb4',
+  m: '#546278',
+  R: '#ff4048',
+  Y: '#f8e058',
+  G: '#4cf088',
+};
+
+const NAV201_SPRITE: string[] = [
+  '.......oo.......',
+  '......oYYo......',
+  '.......oo.......',
+  '...oooooooooo...',
+  '..oCCCCCCCCCCo..',
+  '..oCCccccccCCo..',
+  '..oCcoRRRRocCo..',
+  '..oCcoRYYRocCo..',
+  '..oCCddddddCCo..',
+  '...ooMMMMMMoo...',
+  '..oMMmmmmmmMMo..',
+  '..oMmMGGGGMmMo..',
+  '..oMmMmmmmMmMo..',
+  '..oMMddddddMMo..',
+  '...oMMo..oMMo...',
+  '...oMmo..omMo...',
+  '..oMMmo..omMMo..',
+  '..ooooo..ooooo..',
+];
+
+export function drawShowroomDroidSprite(
+  ctx: CanvasRenderingContext2D,
+  kind: 'artie' | 'c3pno' | 'robby' | 'nav201',
+  x: number,
+  y: number,
+  time: number
+): void {
+  const bob = kind === 'nav201' ? Math.sin(time * 5) * 0.8 : 0;
+  let sprite: HTMLCanvasElement;
+  if (kind === 'artie') sprite = bakeSprite('droid_artie', ARTIE_D2, ARTIE_PAL);
+  else if (kind === 'c3pno') sprite = bakeSprite('droid_c3pno', C3PNO_SPRITE, C3PNO_PAL);
+  else if (kind === 'robby') sprite = bakeSprite('droid_robby', ROBBY_9000, ROBBY_PAL);
+  else sprite = bakeSprite('droid_nav201', NAV201_SPRITE, NAV201_PAL);
+
+  drawSpriteAnchored(ctx, sprite, x, y + bob, 1.0, 1.35);
+}
+
+// =========================================================================
+// TINY'S SHINY RED "SCAM" ROCKET & DELTAUR MOBILE LAUNDRY TRUNK
+// =========================================================================
+const SCAM_SHIP_PAL: Palette = {
+  o: '#14141c',
+  R: '#e84854',
+  r: '#b02430',
+  d: '#6c121c',
+  W: '#f4f8ff',
+  C: '#80e8ff',
+  c: '#3088c8',
+  M: '#8c98ac',
+  m: '#485264',
+};
+
+const SCAM_SHIP_SPRITE: string[] = [
+  '.............oo.............',
+  '............oWWo............',
+  '...........oRRRRo...........',
+  '..........oRRrrRRo..........',
+  '.........oRRrCCrRRo.........',
+  '........oRRrcCCcrRRo........',
+  '.......oRRrrccccrrRRo.......',
+  '......oRRRRrrrrrrRRRRo......',
+  '....ooRRrrrWWWWWrrrRRoo....',
+  '..ooRRrrrrrRRRRRrrrrrRRoo..',
+  '.oRRrrrrdddddddddddrrrrRRo.',
+  'oRRrrddoMMmmmmmmmMModdrrRRo',
+  'oRdddoo.oMmmmmmmmMo.oodddRo',
+  '.ooo.....ooooooooo.....ooo.',
+];
+
+export function drawScamShipSprite(ctx: CanvasRenderingContext2D, x: number, y: number, time: number): void {
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 1, 26, 5.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const sprite = bakeSprite('scam_ship', SCAM_SHIP_SPRITE, SCAM_SHIP_PAL);
+  drawSpriteAnchored(ctx, sprite, x, y + 2, 1.0, 1.75);
+  if (Math.sin(time * 8) > 0.35) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(Math.round(x - 2), Math.round(y - 21), 5, 1);
+    ctx.fillRect(Math.round(x), Math.round(y - 23), 1, 5);
+  }
+}
+
+const TRUNK_PAL: Palette = {
+  o: '#14161e',
+  M: '#96a4ba',
+  m: '#667288',
+  d: '#3e4658',
+  R: '#c8343c',
+  r: '#8a1c24',
+  Y: '#e8c448',
+  b: '#1e2028',
+};
+
+const LAUNDRY_TRUNK_SPRITE: string[] = [
+  '..oooooooooooooooooooooooo..',
+  '.oMMMMMMMMMMMMMMMMMMMMMMMMo.',
+  'oMMmmmmmmmmmmmmmmmmmmmmmmMMo',
+  'oMmmmmmmmmmmYYYYmmmmmmmmmmMo',
+  'oMmmmmmmmmmmYYYYmmmmmmmmmmMo',
+  'oMRRRRRRRRRRRRRRRRRRRRRRRRMo',
+  'oMrrrrrrrrrrrrrrrrrrrrrrrrMo',
+  'oMmmmmmmmmmmmmmmmmmmmmmmmmMo',
+  'oMmmmmmmmmmmmmmmmmmmmmmmmmMo',
+  'oMddddddddddddddddddddddddMo',
+  '.oooooooooooooooooooooooooo.',
+  '...obbbo............obbbo...',
+  '...obbbo............obbbo...',
+  '....ooo..............ooo....',
+];
+
+export function drawLaundryTrunkSprite(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 1, 25, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const sprite = bakeSprite('laundry_trunk', LAUNDRY_TRUNK_SPRITE, TRUNK_PAL);
+  drawSpriteAnchored(ctx, sprite, x, y + 1, 1.0, 1.85);
+}
+
 
 // =========================================================================
 // SPACE QUEST II HANDCRAFTED SCI0 PIXEL-ART SPRITES

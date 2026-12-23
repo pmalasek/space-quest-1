@@ -20,6 +20,12 @@ const PORTRAIT_ICONS: Record<string, string> = {
   droid: '🤖',
   salesman: '💼',
   siren: '👾',
+  terminator: '🕶️',
+  fester: '👽',
+  elmo: '😈',
+  andromeda: '👨‍💻',
+  cashier: '🍔',
+  rat: '🐀',
 };
 
 export function mountGameShell(root: HTMLElement): void {
@@ -974,30 +980,43 @@ export function mountGameShell(root: HTMLElement): void {
     modalOverlay.onclick = null;
     const s = engine.state;
     const isSq2 = s.gameId === 'sq2';
+    const isSq3 = s.gameId === 'sq3';
     const mins = Math.floor(s.playTimeSeconds / 60);
     const secs = Math.floor(s.playTimeSeconds % 60);
-    const rank = isSq2
-      ? s.score >= 280
-        ? '🏆 Legendární Přemožitel Vohaula'
+    const rank = isSq3
+      ? s.score >= 360
+        ? '🏆 Legendární Zachránce Andromedy & Pilot Mallardu'
+        : s.score >= 280
+          ? '⭐ Šampion Arény Nukem Dukem'
+          : '🦆 Statečný Vesmírný Dobrodruh'
+      : isSq2
+        ? s.score >= 280
+          ? '🏆 Legendární Přemožitel Vohaula'
+          : s.score >= 220
+            ? '⭐ Galaktický Mistr Plunžru'
+            : '🧹 Přeživší Džungle Labionu'
         : s.score >= 220
-          ? '⭐ Galaktický Mistr Plunžru'
-          : '🧹 Přeživší Džungle Labionu'
-      : s.score >= 220
-        ? '🏆 Legendární Zlatý Údržbář Galaxie'
-        : s.score >= 175
-          ? '⭐ Hrdina Planety Xenon'
-          : '🧹 Zdatný Vesmírný Metař';
+          ? '🏆 Legendární Zlatý Údržbář Galaxie'
+          : s.score >= 175
+            ? '⭐ Hrdina Planety Xenon'
+            : '🧹 Zdatný Vesmírný Metař';
 
     modalOverlay.innerHTML = `
       <div class="sq-modal sq-victory-modal">
-        <div class="sq-victory-trophy">${isSq2 ? '🏆🛸' : '🏆🧹'}</div>
+        <div class="sq-victory-trophy">${isSq3 ? '🏆🦆' : isSq2 ? '🏆🛸' : '🏆🧹'}</div>
         <h2 class="sq-victory-title">${
-          isSq2 ? 'VOHAUL PORAŽEN! XENON JE OPĚT V BEZPEČÍ!' : 'GRATULUJEME! ZACHRÁNIL JSI XENON!'
+          isSq3
+            ? 'SCUMSOFT PORAŽEN! DVA CHLAPÍCI Z ANDROMEDY JSOU DOMA!'
+            : isSq2
+              ? 'VOHAUL PORAŽEN! XENON JE OPĚT V BEZPEČÍ!'
+              : 'GRATULUJEME! ZACHRÁNIL JSI XENON!'
         }</h2>
         <p class="sq-modal-body">${
-          isSq2
-            ? 'Roger Wilco unikl z Orbitální stanice 4, přežil smrtící džungli Labionu, zastavil armádu pojišťovacích agentů, vyzrál na Sludga Vohaula i z pěti centimetrů a ulehl do kryospánku... Dobrou noc, Rogere! (Pokračování ve Space Quest III!)'
-            : 'Roger Wilco přežil sárienský nájezd na Arcadu, vyprahlou poušť Kerony, hrozivého Orata, podezřelý bazar v Ulence Flats i infiltraci bitevní lodi Deltaur!'
+          isSq3
+            ? 'Roger Wilco unikl ze smetištní lodi v legendární Aluminum Mallard, rozluštil tajnou zprávu v Astro Chicken, vyzrál na Terminátora Arnoida, přežil lávovou Ortegu, porazil CEO Elma Puga v aréně mechů a dopravil Marka a Scotta bezpečně domů do Sierry!'
+            : isSq2
+              ? 'Roger Wilco unikl z Orbitální stanice 4, přežil smrtící džungli Labionu, zastavil armádu pojišťovacích agentů, vyzrál na Sludga Vohaula i z pěti centimetrů a ulehl do kryospánku... Dobrou noc, Rogere! (Pokračování ve Space Quest III!)'
+              : 'Roger Wilco přežil sárienský nájezd na Arcadu, vyprahlou poušť Kerony, hrozivého Orata, podezřelý bazar v Ulence Flats i infiltraci bitevní lodi Deltaur!'
         }</p>
         <div class="sq-victory-stats">
           <div><span>Konečné skóre:</span><strong>${s.score} / ${s.maxScore} bodů</strong></div>
@@ -1007,11 +1026,14 @@ export function mountGameShell(root: HTMLElement): void {
         </div>
         <div class="sq-modal-actions">
           ${
-            isSq2
-              ? `<button class="sq-primary-btn" id="btn-vic-replay">🛸 Hrát Epizodu II znovu</button>
+            isSq3
+              ? `<button class="sq-primary-btn" id="btn-vic-replay">🦆 Hrát Epizodu III znovu</button>
                  <button class="sq-secondary-btn" id="btn-vic-switch">🚀 Otevřít Epizodu I (/sq1)</button>`
-              : `<button class="sq-primary-btn" id="btn-vic-switch">🛸 Pokračovat na Epizodu II (/sq2)</button>
-                 <button class="sq-secondary-btn" id="btn-vic-replay">🚀 Hrát Epizodu I znovu</button>`
+              : isSq2
+                ? `<button class="sq-primary-btn" id="btn-vic-switch">🦆 Pokračovat na Epizodu III (/sq3)</button>
+                   <button class="sq-secondary-btn" id="btn-vic-replay">🛸 Hrát Epizodu II znovu</button>`
+                : `<button class="sq-primary-btn" id="btn-vic-switch">🛸 Pokračovat na Epizodu II (/sq2)</button>
+                   <button class="sq-secondary-btn" id="btn-vic-replay">🚀 Hrát Epizodu I znovu</button>`
           }
           <button class="sq-secondary-btn" id="btn-vic-hub">📂 Rozcestník epizod</button>
           <button class="sq-secondary-btn" id="btn-vic-close">Zavřít</button>
@@ -1025,7 +1047,7 @@ export function mountGameShell(root: HTMLElement): void {
     });
     modalOverlay.querySelector('#btn-vic-switch')?.addEventListener('click', () => {
       closeModal(false);
-      openRoute(isSq2 ? 'sq1' : 'sq2', true);
+      openRoute(isSq3 ? 'sq1' : isSq2 ? 'sq3' : 'sq2', true);
     });
     modalOverlay.querySelector('#btn-vic-hub')?.addEventListener('click', () => {
       closeModal(false);
@@ -1050,6 +1072,9 @@ export function mountGameShell(root: HTMLElement): void {
   }
 
   function getActiveCountdown(state: GameState, room: RoomDef): number | null {
+    if (state.gameId === 'sq3') {
+      return state.ortegaTimer;
+    }
     if (state.gameId === 'sq2') {
       return state.vohaulTimer;
     }
@@ -1060,12 +1085,12 @@ export function mountGameShell(root: HTMLElement): void {
     appRoot.dataset.episode = route;
     btnHub.classList.toggle('hidden', route === 'hub');
     if (route === 'hub') {
-      document.title = 'Space Quest — Rozcestník epizod (SCI0 EGA)';
+      document.title = 'Space Quest — Rozcestník epizod (I–III)';
       brandIcon.textContent = '🌌';
       brandName.textContent = 'SPACE QUEST';
-      actBadge.textContent = 'EPIZODY';
+      actBadge.textContent = 'TRILOGIE';
       roomTitle.textContent = 'Výběr samostatné epizody';
-      roomSub.textContent = 'Epizoda I (/sq1) • Epizoda II (/sq2)';
+      roomSub.textContent = 'Epizoda I (/sq1) • Epizoda II (/sq2) • Epizoda III (/sq3)';
       return;
     }
     const ep = EPISODES[route];
@@ -1111,7 +1136,7 @@ export function mountGameShell(root: HTMLElement): void {
           <button class="sq-secondary-btn" id="btn-controls">❓ Ovládání</button>
         </div>
         <div class="sq-title-footer">
-          Každá epizoda má vlastní titulní obrazovku, vlastní sadu 4 ukládacích pozic a přímou adresu (/sq1 a /sq2)
+          Každá epizoda má vlastní titulní obrazovku, vlastní sadu 4 ukládacích pozic a přímou adresu (/sq1, /sq2 a /sq3)
         </div>
       </div>
     `;

@@ -298,6 +298,151 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     smell: 'Horký toner z padoušské kopírky.',
     taste: 'Suchá technická dokumentace — doslova.',
   },
+  // === SPACE QUEST III ITEMS ===
+  sq3_glowing_gem: {
+    id: 'sq3_glowing_gem',
+    name: 'Zářící drahokam Orrium',
+    aliases: ['drahokam', 'kamen', 'kámen', 'orrium', 'gem', 'krystal', 'sperk'],
+    description: 'Vzácný, fialově zářící kus čistého Orria nalezený v hromadě vesmírného šrotu. Sběratel nebo obchodník by za něj zaplatil celý majlant!',
+    smell: 'Lehký nádech kosmického ozónu a velké finanční příležitosti.',
+    taste: 'Tvrdé, chladné a pravděpodobně mírně radioaktivní. Nejez to.',
+  },
+  sq3_metal_wire: {
+    id: 'sq3_metal_wire',
+    name: 'Ocelový drát s hákem',
+    aliases: ['drat', 'drát', 'hak', 'hák', 'wire', 'kabel', 'tyc'],
+    description: 'Pevný kus ohnutého ocelového drátu ze smetiště. Skvěle poslouží k přitažení předmětů nebo k zaseknutí mechanismu.',
+    smell: 'Rez, strojní olej a zoufalá improvizace.',
+    taste: 'Chutná po tetanu. Raději ne.',
+  },
+  sq3_reactor: {
+    id: 'sq3_reactor',
+    name: 'Přenosný jaderný reaktor',
+    aliases: ['reaktor', 'jadro', 'jádro', 'reactor', 'motor', 'baterie', 'clanek'],
+    description: 'Kompaktní fúzní reaktor z nákladní lodi. Přesně ten typ zdroje energie, který potřebuje stará dobrá Aluminum Mallard!',
+    smell: 'Horký kov a jemné brnění v nosních dírkách.',
+    taste: 'Tvoje chuťové pohárky by se okamžitě proměnily v plazma.',
+  },
+  sq3_motivator: {
+    id: 'sq3_motivator',
+    name: 'Warpový motivátor',
+    aliases: ['motivator', 'motivátor', 'warp', 'pohon', 'jednotka', 'modul'],
+    description: 'Těžký warpový motivátor vytažený magnetickým jeřábem ze smetiště. Bez něj Aluminum Mallard neopustí hangár.',
+    smell: 'Spálená izolace a nadsvětelná rychlost.',
+    taste: 'Kovová pachuť hyperprostoru.',
+  },
+  sq3_monolith_meal: {
+    id: 'sq3_monolith_meal',
+    name: 'Monolith Fun Meal',
+    aliases: ['jidlo', 'jídlo', 'burger', 'meal', 'monolith', 'menu', 'krabicka', 'svacina'],
+    description: 'Galakticky proslulé menu Monolith Burgeru: syntetický burger, slané hranolky a tajemné překvapení uvnitř krabičky! Prozkoumej nebo sněz ho!',
+    smell: 'Mastnota z roku 2412 a lákavé umělé aroma.',
+    taste: 'Křupavé, podezřele žvýkavé... ale v krabičce něco cinká!',
+  },
+  sq3_decoder_ring: {
+    id: 'sq3_decoder_ring',
+    name: 'Tajný dekodérový prsten',
+    aliases: ['prsten', 'dekoder', 'dekodér', 'ring', 'decoder', 'krouzek'],
+    description: 'Plastový dekodérový prsten z Monolith Fun Mealu! Dokáže rozluštit zašifrované zprávy v automatu Astro Chicken.',
+    smell: 'Voní po hranolkách a tajných šifrách.',
+    taste: 'Levný plast s příchutí kečupu.',
+  },
+  sq3_chicken_hat: {
+    id: 'sq3_chicken_hat',
+    name: 'Klobouk Astro Chicken',
+    aliases: ['klobouk', 'cepice', 'čepice', 'hat', 'chicken', 'kure', 'kuře'],
+    description: 'Neuvěřitelně trapný plyšový klobouk ve tvaru vesmírného kuřete z obchodu World o\' Wonders. Suvenýr k nezaplacení!',
+    smell: 'Nový polyester a ztracená důstojnost.',
+    taste: 'Syntetické peří lechtá na jazyku.',
+  },
+  sq3_orat_stick: {
+    id: 'sq3_orat_stick',
+    name: 'Orat na špejli (Orat-on-a-Stick)',
+    aliases: ['orat', 'spejle', 'špejle', 'stick', 'tycka', 'hracka', 'pamlsek'],
+    description: 'Oblíbený suvenýr z World o\' Wonders — sušená miniatura příšery Orat na tyčce. Voní (nebo spíš páchne) přesně tak, jak to mají rádi tvorové v temnotě.',
+    smell: 'Intenzivní odér pouštní bestie a levného grilovacího koření.',
+    taste: 'Raději to nenechávej přiblížit ke svým ústům.',
+  },
+  sq3_thermoweave: {
+    id: 'sq3_thermoweave',
+    name: 'Termální prádlo ThermoWeave',
+    aliases: ['pradlo', 'prádlo', 'thermoweave', 'termalni', 'termální', 'oblek', 'underwear', 'suit'],
+    description: 'Špičkové stříbrné termoregulační spodní prádlo ThermoWeave™. Udrží tě v pohodě i na rozpálené sopečné planetě Ortega!',
+    smell: 'Čerstvá kosmická bavlna s nádechem tekutého dusíku.',
+    taste: 'Chladivé a hebké, ale opravdu to nemusíš žvýkat.',
+  },
+  sq3_invis_belt: {
+    id: 'sq3_invis_belt',
+    name: 'Terminátorův neviditelný pás',
+    aliases: ['pas', 'pás', 'opasek', 'belt', 'neviditelny', 'neviditelný', 'maskovani'],
+    description: 'Špičkový optický maskovací pás ukořistěný z poraženého Terminátora Arnoida! Po aktivaci tě skryje před bezpečnostními skenery.',
+    smell: 'Spálená kybernetika a neviditelný ozón.',
+    taste: 'Nechutná po ničem — skoro jako by tam ani nebyl.',
+  },
+  sq3_thermal_detonator: {
+    id: 'sq3_thermal_detonator',
+    name: 'Termální detonátor',
+    aliases: ['detonator', 'detonátor', 'bomba', 'granat', 'granát', 'naloz', 'nálož', 'explosive'],
+    description: 'Vojenský termální detonátor z tábora ScumSoftu na Orteze. Jediný kus dokáže zničit celý generátor silového pole!',
+    smell: 'Nebezpečně nestabilní plazma.',
+    taste: 'V žádném případě na to nesahej jazykem, Rogere!',
+  },
+  sq3_ladder: {
+    id: 'sq3_ladder',
+    name: 'Skládací hliníkový žebřík',
+    aliases: ['zebrik', 'žebřík', 'ladder', 'stupatko', 'schudky'],
+    description: 'Lehký teleskopický žebřík z tábora na Orteze. Pomůže ti překonat hluboké trhliny nebo dosáhnout vysoko.',
+    smell: 'Sopečný prach a eloxovaný hliník.',
+    taste: 'Chutná jako kovová trubka.',
+  },
+  sq3_scumsoft_coverall: {
+    id: 'sq3_scumsoft_coverall',
+    name: 'Údržbářská kombinéza ScumSoftu',
+    aliases: ['kombineza', 'kombinéza', 'uniforma', 'oblek', 'prevlek', 'převlek', 'coverall'],
+    description: 'Šedá pracovní kombinéza údržbáře korporace ScumSoft. V tomhle tě v kancelářských kójích nikdo nezastaví!',
+    smell: 'Pot vyčerpaných programátorů a levný prací prášek.',
+    taste: 'Kousavá korporátní bavlna.',
+  },
+  sq3_keycard: {
+    id: 'sq3_keycard',
+    name: 'Bezpečnostní karta ScumSoftu',
+    aliases: ['karta', 'kartu', 'keycard', 'pristup', 'čip', 'cip'],
+    description: 'Magnetická vstupní karta do výkonného patra korporace ScumSoft.',
+    smell: 'Nový plast a korporátní arogance.',
+    taste: 'Křupavé PVC.',
+  },
+  sq3_elmo_photo: {
+    id: 'sq3_elmo_photo',
+    name: 'Portrét CEO Elma Puga',
+    aliases: ['fotka', 'foto', 'portret', 'portrét', 'obraz', 'elmo', 'photo', 'picture'],
+    description: 'Samolibý portrét ředitele ScumSoftu Elma Puga. Na fotokopírce z něj můžeš vyrobit perfektní průkaz pro skener obličeje!',
+    smell: 'Olejová barva a obří ego.',
+    taste: 'Chutná po zlém korporátním šéfovi.',
+  },
+  sq3_copy_pass: {
+    id: 'sq3_copy_pass',
+    name: 'Kopie obličeje Elma Puga',
+    aliases: ['kopie', 'prukaz', 'průkaz', 'maska', 'sken', 'pass', 'copy'],
+    description: 'Dokonalá xeroxová kopie obličeje Elma Puga v měřítku 1:1. Oklame biometrický skener u žaláře Dvou chlapíků z Andromedy!',
+    smell: 'Horký toner ze scumsotfské kopírky.',
+    taste: 'Papír a práškový uhlík.',
+  },
+  sq3_vaporizer: {
+    id: 'sq3_vaporizer',
+    name: 'Jello-Vaporizér (Rozpouštěč želé)',
+    aliases: ['vaporizer', 'vaporizér', 'rozpoustec', 'rozpouštěč', 'zbran', 'zbraň', 'laser', 'jello'],
+    description: 'Speciální experimentální zařízení ScumSoftu určené k okamžitému rozpuštění stázového želé!',
+    smell: 'Sladký závan limetkového želé a vysokého napětí.',
+    taste: 'Neochutnávej hlaveň experimentálního vaporizéru!',
+  },
+  sq3_pole: {
+    id: 'sq3_pole',
+    name: 'Kovová tyč',
+    aliases: ['tyc', 'tyč', 'pole', 'trubka', 'paka', 'páka'],
+    description: 'Pevná kovová tyč ze skládky. Dobrá na páčení zrezivělých mechanismů.',
+    smell: 'Starý kov.',
+    taste: 'Železitá příchuť.',
+  },
 };
 
 export function drawItemIcon(ctx: CanvasRenderingContext2D, id: ItemId, size = 32): void {
@@ -580,6 +725,131 @@ export function drawItemIcon(ctx: CanvasRenderingContext2D, id: ItemId, size = 3
       px(5, 5, 6, 2, '#ffff55');
       px(5, 8, 6, 1, '#ffffff');
       px(5, 10, 4, 1, '#ffffff');
+      break;
+    // === SPACE QUEST III ICONS ===
+    case 'sq3_glowing_gem':
+      px(6, 1, 4, 2, '#ff88ff');
+      px(4, 3, 8, 4, '#cc44ff');
+      px(3, 7, 10, 4, '#8822dd');
+      px(5, 11, 6, 3, '#551199');
+      px(6, 4, 2, 4, '#ffffff');
+      break;
+    case 'sq3_metal_wire':
+      px(3, 11, 10, 2, '#a8b8c8');
+      px(11, 5, 2, 7, '#c8d8e8');
+      px(7, 3, 5, 2, '#e8f4ff');
+      px(7, 4, 2, 3, '#98a8b8');
+      break;
+    case 'sq3_reactor':
+      px(4, 2, 8, 12, '#405064');
+      px(5, 3, 6, 10, '#203040');
+      px(6, 4, 4, 8, '#38f098');
+      px(7, 5, 2, 6, '#b8ffd8');
+      px(3, 2, 10, 2, '#98a8b8');
+      px(3, 12, 10, 2, '#98a8b8');
+      break;
+    case 'sq3_motivator':
+      px(3, 3, 10, 10, '#606c7c');
+      px(4, 4, 8, 8, '#384454');
+      px(5, 5, 6, 6, '#ff8828');
+      px(6, 6, 4, 4, '#ffe060');
+      px(2, 6, 2, 4, '#c0ccd8');
+      px(12, 6, 2, 4, '#c0ccd8');
+      break;
+    case 'sq3_monolith_meal':
+      px(3, 4, 10, 9, '#d83048');
+      px(4, 2, 8, 3, '#f0c030');
+      px(5, 6, 6, 4, '#ffe868');
+      px(6, 7, 4, 2, '#a83020');
+      break;
+    case 'sq3_decoder_ring':
+      px(4, 4, 8, 8, '#f0c830');
+      px(6, 6, 4, 4, '#182030');
+      px(5, 2, 6, 3, '#40c8ff');
+      px(7, 3, 2, 1, '#ffffff');
+      break;
+    case 'sq3_chicken_hat':
+      px(4, 6, 8, 6, '#f8e048');
+      px(6, 3, 4, 3, '#f03030');
+      px(11, 8, 3, 2, '#ff8820');
+      px(6, 8, 2, 2, '#101018');
+      px(3, 12, 10, 2, '#d8b020');
+      break;
+    case 'sq3_orat_stick':
+      px(7, 8, 2, 7, '#c89854');
+      px(4, 2, 8, 6, '#589848');
+      px(5, 3, 2, 2, '#ff4040');
+      px(9, 3, 2, 2, '#ff4040');
+      px(5, 6, 6, 2, '#ffffff');
+      break;
+    case 'sq3_thermoweave':
+      px(4, 2, 8, 6, '#c8d8e8');
+      px(2, 3, 3, 4, '#98b4d0');
+      px(11, 3, 3, 4, '#98b4d0');
+      px(5, 8, 3, 6, '#b0c8e0');
+      px(8, 8, 3, 6, '#b0c8e0');
+      px(6, 4, 4, 2, '#55ffff');
+      break;
+    case 'sq3_invis_belt':
+      px(2, 6, 12, 4, '#405068');
+      px(6, 5, 4, 6, '#55ffff');
+      px(7, 6, 2, 4, '#ffffff');
+      px(3, 7, 2, 2, '#ff4080');
+      px(11, 7, 2, 2, '#ff4080');
+      break;
+    case 'sq3_thermal_detonator':
+      px(4, 3, 8, 10, '#707c8c');
+      px(3, 5, 10, 6, '#909cac');
+      px(6, 6, 4, 4, '#ff3030');
+      px(7, 7, 2, 2, '#ffff60');
+      break;
+    case 'sq3_ladder':
+      px(4, 1, 2, 14, '#c0d0e0');
+      px(10, 1, 2, 14, '#c0d0e0');
+      px(5, 3, 6, 1, '#e8f4ff');
+      px(5, 6, 6, 1, '#e8f4ff');
+      px(5, 9, 6, 1, '#e8f4ff');
+      px(5, 12, 6, 1, '#e8f4ff');
+      break;
+    case 'sq3_scumsoft_coverall':
+      px(4, 2, 8, 7, '#687488');
+      px(2, 3, 2, 5, '#505c6e');
+      px(12, 3, 2, 5, '#505c6e');
+      px(5, 9, 3, 6, '#505c6e');
+      px(8, 9, 3, 6, '#505c6e');
+      px(6, 4, 4, 2, '#d83838');
+      break;
+    case 'sq3_keycard':
+      px(2, 4, 12, 8, '#303848');
+      px(3, 5, 10, 2, '#ff4040');
+      px(4, 8, 4, 3, '#55ff88');
+      px(9, 8, 3, 2, '#f0d040');
+      break;
+    case 'sq3_elmo_photo':
+      px(3, 2, 10, 12, '#d8a838');
+      px(4, 3, 8, 10, '#283850');
+      px(6, 4, 4, 4, '#f0c098');
+      px(6, 4, 4, 1, '#302018');
+      px(5, 8, 6, 4, '#882030');
+      break;
+    case 'sq3_copy_pass':
+      px(3, 2, 10, 12, '#e8edf4');
+      px(5, 4, 6, 5, '#9098a8');
+      px(6, 5, 1, 1, '#182028');
+      px(9, 5, 1, 1, '#182028');
+      px(6, 7, 4, 1, '#182028');
+      px(4, 10, 8, 2, '#404858');
+      break;
+    case 'sq3_vaporizer':
+      px(2, 5, 10, 4, '#386858');
+      px(10, 4, 4, 6, '#55ff88');
+      px(12, 6, 2, 2, '#ffffff');
+      px(4, 9, 3, 5, '#283848');
+      px(6, 6, 3, 2, '#ffff55');
+      break;
+    case 'sq3_pole':
+      px(7, 1, 2, 14, '#9aa8b8');
+      px(8, 2, 1, 12, '#d8e6f4');
       break;
   }
 }
