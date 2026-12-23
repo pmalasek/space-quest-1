@@ -171,6 +171,7 @@ export class SpaceQuestEngine {
   private pendingAction: { x: number; y: number; run: () => void } | null = null;
   private checkpointJson: string | null = null;
   private stepSoundCooldown = 0;
+  private edgeExitCooldown = 0;
   private mouseDownX: number | null = null;
 
   private clickMarker: { x: number; y: number; ttl: number } | null = null;
@@ -455,6 +456,7 @@ export class SpaceQuestEngine {
     this.pendingAction = null;
     this.hoveredHotspotId = null;
     this.clickMarker = null;
+    this.edgeExitCooldown = 0.45;
     this.hooks.onContextMenu(null);
 
     const room = ROOM_MAP[roomId];
@@ -913,6 +915,7 @@ export class SpaceQuestEngine {
 
     this.state.playTimeSeconds += dt;
     this.state.roomTime += dt;
+    if (this.edgeExitCooldown > 0) this.edgeExitCooldown = Math.max(0, this.edgeExitCooldown - dt);
 
     if (this.state.arcadaTimer !== null && this.currentRoom.act === 1) {
       this.state.arcadaTimer -= dt;
@@ -986,6 +989,11 @@ export class SpaceQuestEngine {
           this.state.roger.dir = ky < 0 ? 'up' : 'down';
         }
         this.playStepSound(dt);
+
+        // Classic Sierra keyboard screen-edge & open-doorway auto-transitions!
+        if (this.edgeExitCooldown <= 0 && this.tryKeyboardExitTransition(kx, ky)) {
+          return;
+        }
       } else if (this.state.roger.walking) {
         const dx = this.state.roger.targetX - this.state.roger.x;
         const dy = this.state.roger.targetY - this.state.roger.y;
@@ -1017,6 +1025,63 @@ export class SpaceQuestEngine {
     if (room.onUpdate) {
       room.onUpdate(this.api, dt, this.state.roomTime);
     }
+  }
+
+  private tryKeyboardExitTransition(kx: number, ky: number): boolean {
+    const room = this.currentRoom;
+    const b = room.walkBounds;
+    const rx = this.state.roger.x;
+    const ry = this.state.roger.y;
+
+    const exits = room.hotspots.filter(
+      (h) => h.cursor === 'exit' && (!h.visible || h.visible(this.state)) && h.rect.w > 0 && h.rect.h > 0
+    );
+
+    const trigger = (h: Hotspot): boolean => {
+      this.edgeExitCooldown = 0.5;
+      this.state.roger.walking = false;
+      if (h.onWalk) h.onWalk(this.api);
+      else if (h.onDo) h.onDo(this.api);
+      return true;
+    };
+
+    // 1. Left screen edge exit (walking LEFT into minX)
+    if (kx < 0 && rx <= b.minX + 3) {
+      const leftExit = exits.find((h) => h.rect.x <= 26);
+      if (leftExit) return trigger(leftExit);
+    }
+
+    // 2. Right screen edge exit (walking RIGHT into maxX)
+    if (kx > 0 && rx >= b.maxX - 3) {
+      const rightExit = exits.find((h) => h.rect.x + h.rect.w >= VIEW_W - 26);
+      if (rightExit) return trigger(rightExit);
+    }
+
+    // 3. Bottom screen edge exit (walking DOWN into maxY within exit X span)
+    if (ky > 0 && ry >= b.maxY - 2) {
+      const bottomExit = exits.find(
+        (h) => h.rect.y + h.rect.h >= VIEW_H - 12 && rx >= h.rect.x - 4 && rx <= h.rect.x + h.rect.w + 4
+      );
+      if (bottomExit) return trigger(bottomExit);
+    }
+
+    // 4. Back-wall doors & arches (walking UP into minY directly in front of a doorway)
+    if (ky < 0 && ry <= b.minY + 3) {
+      const backDoor = exits.find(
+        (h) => h.rect.y + h.rect.h < VIEW_H - 12 && rx >= h.rect.x + 2 && rx <= h.rect.x + h.rect.w - 2
+      );
+      if (backDoor) {
+        // Don't auto-open the locked broom closet door just by bumping it — require opening it first!
+        if (backDoor.id === 'closet_door' && !this.state.flags.closetDoorOpen) {
+          this.edgeExitCooldown = 0.8;
+          this.api.say('Dveře jsou zavřené! Nejdřív je otevři tlačítkem nebo kliknutím.');
+          return true;
+        }
+        return trigger(backDoor);
+      }
+    }
+
+    return false;
   }
 
   private playStepSound(dt: number): void {
