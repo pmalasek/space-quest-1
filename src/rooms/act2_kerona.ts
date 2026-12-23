@@ -4,41 +4,49 @@ import {
   VIEW_W,
   circle,
   ditherRect,
+  drawAlienBand,
   drawAlienBartender,
   drawElderHologram,
-  drawEscapePod,
-  drawGradientBands,
   drawOrat,
+  drawShadyTrader,
   drawSkimmer,
   drawSpiderDroid,
   drawTinySalesman,
-  drawUsedSpaceship,
   ellipse,
   line,
+  orect,
   poly,
   rect,
   strokeRect,
 } from '../engine/pixel';
+import { drawSceneImage } from '../engine/scenes';
 
-function drawKeronaSky(ctx: CanvasRenderingContext2D, time: number): void {
-  drawGradientBands(ctx, 0, 0, VIEW_W, 82, ['#581c38', '#8a3038', '#be4e30', '#e07a38', '#f0a850']);
-  // Twin Kerona suns!
-  circle(ctx, 232, 34, 15, '#ffe880');
-  circle(ctx, 232, 34, 11, '#fff8c8');
-  circle(ctx, 266, 22, 8, '#ffd068');
-  circle(ctx, 266, 22, 5, '#fff0b0');
-  // Distant red rock mesas
-  poly(ctx, [[0, 82], [28, 56], [76, 56], [98, 82]], '#782c24');
-  poly(ctx, [[120, 82], [148, 48], [190, 48], [216, 82]], '#8a3428');
-  poly(ctx, [[244, 82], [268, 60], [320, 60], [320, 82]], '#702820');
-  // Sand horizon
-  ditherRect(ctx, 0, 82, VIEW_W, VIEW_H - 82, '#d88240', '#c46e32');
-  // Desert dunes shimmer
-  ellipse(ctx, 80, 126, 70, 12, '#e4924c');
-  ellipse(ctx, 240, 146, 90, 16, '#c87234');
-  // Heat wave speck
-  const dust = Math.floor(time * 25) % VIEW_W;
-  rect(ctx, dust, 94, 4, 1, 'rgba(255,220,160,0.45)');
+function drawDetailedKeronaSky(ctx: CanvasRenderingContext2D, time: number): void {
+  // Rich SCI0 EGA dithered desert sunset sky matching kerona_crash.jpg!
+  ditherRect(ctx, 0, 0, VIEW_W, 14, '#0000AA', '#AA00AA');
+  ditherRect(ctx, 0, 14, VIEW_W, 16, '#AA00AA', '#AA0000');
+  ditherRect(ctx, 0, 30, VIEW_W, 16, '#AA0000', '#FF5555');
+  ditherRect(ctx, 0, 46, VIEW_W, 16, '#AA5500', '#FF5555');
+  ditherRect(ctx, 0, 62, VIEW_W, 18, '#AA5500', '#FFFF55');
+  // Twin glowing suns
+  circle(ctx, 212, 28, 15, 'rgba(255,255,85,0.35)');
+  circle(ctx, 212, 28, 10, '#FFFF55');
+  circle(ctx, 212, 28, 6, '#FFFFFF');
+  circle(ctx, 248, 44, 10, 'rgba(255,255,85,0.35)');
+  circle(ctx, 248, 44, 6, '#FFFF55');
+  circle(ctx, 248, 44, 3, '#FFFFFF');
+  // Jagged black-outlined canyon mesas
+  poly(ctx, [[0, 82], [0, 56], [26, 52], [44, 72], [72, 68], [94, 82]], '#000000');
+  poly(ctx, [[0, 81], [0, 58], [25, 54], [43, 73], [71, 69], [91, 81]], '#AA5500');
+  poly(ctx, [[110, 82], [132, 60], [168, 58], [186, 74], [204, 82]], '#000000');
+  poly(ctx, [[112, 81], [133, 62], [167, 60], [184, 75], [200, 81]], '#882818');
+  // Sand floor with EGA checkerboard dithering
+  ditherRect(ctx, 0, 80, VIEW_W, VIEW_H - 80, '#AA5500', '#D87830');
+  for (let y = 96; y < VIEW_H; y += 22) {
+    line(ctx, 0, y, VIEW_W, y + 6, '#6E2A14', 1);
+  }
+  const dust = Math.floor(time * 28) % VIEW_W;
+  rect(ctx, dust, 94, 5, 1, '#FFFF55');
 }
 
 export const ACT2_ROOMS: RoomDef[] = [
@@ -49,8 +57,8 @@ export const ACT2_ROOMS: RoomDef[] = [
     title: 'Kerona – Místo havárie',
     subtitle: 'Vyprahlá poušť dvou sluncí',
     music: 'kerona',
-    walkBounds: { minX: 16, maxX: 306, minY: 112, maxY: 172, scaleMin: 0.78, scaleMax: 1.08 },
-    defaultSpawn: { x: 112, y: 156 },
+    walkBounds: { minX: 16, maxX: 306, minY: 132, maxY: 174, scaleMin: 0.82, scaleMax: 1.08 },
+    defaultSpawn: { x: 166, y: 160 },
     onEnter: (api, from) => {
       if (from === 'arcada_hangar') {
         api.say(
@@ -61,39 +69,44 @@ export const ACT2_ROOMS: RoomDef[] = [
       }
     },
     renderBg: (ctx, state, time) => {
-      drawKeronaSky(ctx, time);
-      // Crashed escape pod
-      drawEscapePod(ctx, 114, 126, true, time);
-      // Glinting piece of glass near windshield if not taken
-      if (!state.flags.glassTaken) {
-        const glint = Math.sin(time * 8) > 0.2 ? '#ffffff' : '#80e8ff';
-        poly(ctx, [[122, 128], [130, 124], [128, 134]], glint);
+      if (!drawSceneImage(ctx, 'kerona_crash')) {
+        drawDetailedKeronaSky(ctx, time);
       }
-      // Red survival kit box peeking out if not taken
+      // Subtle animated smoke rising from crashed pod
+      for (let i = 0; i < 3; i++) {
+        const sy = 62 - ((time * 12 + i * 14) % 34);
+        const sx = 122 + Math.sin(time * 2 + i) * 5;
+        circle(ctx, sx, sy, 3 + (i % 2), 'rgba(60,50,55,0.45)');
+      }
+      // Red Survival Kit peeking beside pod if not yet searched!
       if (!state.flags.podSearched) {
-        rect(ctx, 82, 132, 12, 8, '#d83030');
-        rect(ctx, 87, 134, 2, 4, '#ffffff');
-        rect(ctx, 85, 135, 6, 2, '#ffffff');
+        orect(ctx, 64, 126, 15, 10, '#AA0000');
+        rect(ctx, 70, 128, 3, 6, '#FFFFFF');
+        rect(ctx, 68, 129, 7, 2, '#FFFFFF');
       }
-      // Desert rocks & cacti
-      ellipse(ctx, 36, 152, 14, 7, '#8c3c24');
-      ellipse(ctx, 272, 118, 16, 8, '#964228');
-      // East exit signpost / trail arrow
-      rect(ctx, 294, 136, 20, 4, '#ffe898');
-      poly(ctx, [[310, 132], [318, 138], [310, 144]], '#ffe898');
+      // Glinting reflective glass shard on cracked windshield if not yet taken!
+      if (!state.flags.glassTaken) {
+        const glint = Math.sin(time * 8) > 0 ? '#FFFFFF' : '#55FFFF';
+        poly(ctx, [[122, 104], [131, 99], [129, 110]], '#000000');
+        poly(ctx, [[123, 104], [130, 101], [128, 109]], glint);
+      }
+      // Subtle east arrow sign in sand
+      poly(ctx, [[304, 142], [315, 148], [304, 154]], '#000000');
+      poly(ctx, [[305, 144], [313, 148], [305, 152]], '#FFFF55');
     },
     hotspots: [
       {
         id: 'survival_kit',
         name: 'Vrak modulu a sada přežití',
         aliases: ['vrak', 'modul', 'sada', 'sadu', 'preziti', 'přežití', 'kit', 'pod'],
-        rect: { x: 74, y: 102, w: 46, h: 40 },
-        walkTo: { x: 96, y: 146 },
+        rect: { x: 52, y: 84, w: 66, h: 58 },
+        walkTo: { x: 94, y: 152 },
+        doLabel: (s) => (s.flags.podSearched ? 'Prohledat vrak' : 'Vzít Sadu přežití'),
         onLook: (api) =>
           api.say(
             api.state.flags.podSearched
-              ? 'Z kdysi elegantního únikového modulu zbyla jen hromada kouřícího šrotu. Už jsi z něj vybral sadu přežití.'
-              : 'Z pootevřeného boku havarovaného modulu vykukuje červená Sada přežití! Mohla by se hodit.'
+              ? 'Z kdysi elegantního únikového modulu zbyla jen hromada kouřícího šrotu. Sadu přežití už jsi vybral.'
+              : 'Vedle pootevřeného boku havarovaného modulu leží červená Sada přežití! Mohla by se hodit.'
           ),
         onDo: (api) => {
           if (api.state.flags.podSearched) {
@@ -114,8 +127,9 @@ export const ACT2_ROOMS: RoomDef[] = [
         id: 'broken_glass',
         name: 'Střep čelního skla',
         aliases: ['sklo', 'strep', 'střep', 'okno', 'glass'],
-        rect: { x: 118, y: 114, w: 28, h: 26 },
-        walkTo: { x: 134, y: 144 },
+        rect: { x: 112, y: 92, w: 34, h: 32 },
+        walkTo: { x: 136, y: 150 },
+        doLabel: 'Vylomit střep skla',
         visible: (s) => !s.flags.glassTaken,
         onLook: (api) => api.say('Z prasklého průzoru modulu trčí velký, dokonale zrcadlový střep skla. Krásně odráží světlo.'),
         onDo: (api) => {
@@ -129,8 +143,9 @@ export const ACT2_ROOMS: RoomDef[] = [
         id: 'west_desert_death',
         name: 'Nekonečná západní poušť',
         aliases: ['zapad', 'západ', 'poust', 'poušť', 'west'],
-        rect: { x: 0, y: 110, w: 22, h: 66 },
-        walkTo: { x: 18, y: 144 },
+        rect: { x: 0, y: 122, w: 22, h: 60 },
+        walkTo: { x: 18, y: 154 },
+        walkLabel: 'Jít na západ do pouště',
         onLook: (api) => api.say('Tímhle směrem jsou jen stovky kilometrů smrtící pouště bez jediné známky života.'),
         onWalk: (api) => {
           api.die(
@@ -142,44 +157,44 @@ export const ACT2_ROOMS: RoomDef[] = [
       },
       {
         id: 'east_desert',
-        name: 'Cesta na východ do kaňonu',
+        name: 'Stezka na východ do kaňonu',
         aliases: ['vychod', 'východ', 'kanon', 'kaňon', 'doprava', 'east'],
-        rect: { x: 282, y: 108, w: 38, h: 68 },
-        walkTo: { x: 300, y: 144 },
+        rect: { x: 282, y: 120, w: 38, h: 62 },
+        walkTo: { x: 300, y: 152 },
         cursor: 'exit',
+        walkLabel: 'Vyrazit na východ do kaňonu',
         onLook: (api) => api.say('Písečná stezka vede na východ k obří kostře a skalním jeskyním.'),
-        onWalk: (api) => api.goToRoom('kerona_desert', { x: 32, y: 146 }),
-        onDo: (api) => api.goToRoom('kerona_desert', { x: 32, y: 146 }),
+        onWalk: (api) => api.goToRoom('kerona_desert', { x: 32, y: 152 }),
+        onDo: (api) => api.goToRoom('kerona_desert', { x: 32, y: 152 }),
       },
     ],
     hint: (s) => {
-      if (!s.flags.podSearched) return 'Prohledej červenou Sadu přežití u vraku modulu (ikona Ruka).';
-      if (!s.flags.glassTaken) return 'Vezmi lesklý Střep skla z prasklého okna modulu!';
+      if (!s.flags.podSearched) return 'Klikni na vrak modulu a vezmi červenou Sadu přežití.';
+      if (!s.flags.glassTaken) return 'Vylom lesklý Střep skla z prasklého průzoru modulu!';
       return 'Vyraz doprava (na východ) směrem do pouštního kaňonu.';
     },
   },
 
-  // 7. KERONA DESERT & SKELETON (SPIDER DROID HAZARD!)
+  // 7. KERONA DESERT & SKELETON (Detailed SCI0 EGA Pixel Art!)
   {
     id: 'kerona_desert',
     act: 2,
     title: 'Kerona – Údolí kostry',
     subtitle: 'Kaňon před jeskyněmi',
     music: 'kerona',
-    walkBounds: { minX: 16, maxX: 304, minY: 112, maxY: 172, scaleMin: 0.78, scaleMax: 1.08 },
-    defaultSpawn: { x: 32, y: 146 },
+    walkBounds: { minX: 16, maxX: 304, minY: 122, maxY: 174, scaleMin: 0.8, scaleMax: 1.08 },
+    defaultSpawn: { x: 32, y: 152 },
     onEnter: (api) => {
       api.state.hazard.spiderX = 290;
-      api.state.hazard.spiderY = 122;
+      api.state.hazard.spiderY = 126;
     },
     onUpdate: (api, dt, elapsed) => {
-      // Spider droid patrols and slowly homes in on Roger!
-      if (elapsed > 1.5) {
+      if (elapsed > 1.8) {
         const dx = api.state.roger.x - api.state.hazard.spiderX;
         const dy = api.state.roger.y - api.state.hazard.spiderY;
         const dist = Math.hypot(dx, dy);
         if (dist > 1) {
-          const speed = 15; // Slow enough to easily grab magnet and escape!
+          const speed = 15;
           api.state.hazard.spiderX += (dx / dist) * speed * dt;
           api.state.hazard.spiderY += (dy / dist) * speed * dt;
         }
@@ -188,37 +203,43 @@ export const ACT2_ROOMS: RoomDef[] = [
           api.die(
             'ZNIČEN PAVOUČÍM DROIDEM!',
             'Sárienský lovecký pavoučí droid tě dostihl a provedl na tobě rychlou autodestrukční objímku.',
-            'Tip: Nezůstávej stát na jednom místě! Rychle seber magnet z vraku robota u kostry a zmiz do jeskyně vpravo!'
+            'Tip: Rychle seber magnet z vraku robota u kostry a zmiz do jeskyně vpravo!'
           );
         }
       }
     },
     renderBg: (ctx, state, time) => {
-      drawKeronaSky(ctx, time);
-      // Cave entrance cliffs on right
-      poly(ctx, [[236, 152], [248, 66], [320, 62], [320, 158]], '#6e2e20');
-      poly(ctx, [[252, 150], [262, 74], [320, 74], [320, 152]], '#582218');
+      drawDetailedKeronaSky(ctx, time);
+
+      // Jagged black-outlined cliff wall with dark cave mouth on right!
+      poly(ctx, [[226, 156], [238, 66], [268, 52], [320, 48], [320, 162]], '#000000');
+      poly(ctx, [[228, 155], [240, 68], [269, 54], [320, 50], [320, 160]], '#7C2C1A');
+      poly(ctx, [[244, 155], [254, 74], [320, 68], [320, 156]], '#581E12');
       // Dark cave mouth
-      ellipse(ctx, 286, 128, 22, 26, '#140c14');
-      ellipse(ctx, 286, 134, 18, 18, '#0a060a');
+      ellipse(ctx, 286, 128, 25, 29, '#000000');
+      ellipse(ctx, 286, 134, 18, 20, '#0E0812');
 
-      // Giant alien ribcage skeleton!
+      // Massive black-outlined sun-bleached alien ribcage skeleton!
+      ellipse(ctx, 146, 138, 56, 10, 'rgba(0,0,0,0.32)');
       for (let i = 0; i < 5; i++) {
-        const rx = 104 + i * 16;
-        line(ctx, rx, 136, rx - 4, 100, '#efe6cc', 3);
-        line(ctx, rx - 4, 100, rx + 8, 96, '#d8ccaa', 3);
+        const rx = 98 + i * 16;
+        line(ctx, rx, 138, rx - 5, 98, '#000000', 5);
+        line(ctx, rx - 5, 98, rx + 9, 93, '#000000', 5);
+        line(ctx, rx, 137, rx - 5, 99, '#FFFFFF', 3);
+        line(ctx, rx - 5, 99, rx + 8, 94, '#E8DEC0', 3);
       }
-      ellipse(ctx, 182, 126, 14, 10, '#e8dec0'); // skull
-      circle(ctx, 185, 124, 3, '#381c18');
+      ellipse(ctx, 184, 124, 16, 12, '#000000');
+      ellipse(ctx, 184, 124, 14, 10, '#F0E6CC');
+      circle(ctx, 187, 122, 3, '#000000');
 
-      // Wrecked probe droid near skeleton holding the Strong Magnet!
-      ellipse(ctx, 136, 154, 14, 6, '#505868');
-      rect(ctx, 128, 145, 16, 8, '#707c90');
+      // Wrecked metallic probe droid in foreground holding the Strong Magnet!
+      ellipse(ctx, 136, 158, 17, 7, '#000000');
+      ellipse(ctx, 136, 158, 15, 5, '#555555');
+      orect(ctx, 127, 147, 18, 9, '#AAAAAA');
       if (!state.flags.magnetTaken) {
-        // Red U-magnet glinting!
-        rect(ctx, 132, 144, 8, 6, '#e82828');
-        rect(ctx, 132, 144, 3, 2, '#e0e8f0');
-        rect(ctx, 137, 144, 3, 2, '#e0e8f0');
+        orect(ctx, 131, 144, 10, 7, '#FF5555');
+        rect(ctx, 131, 144, 3, 3, '#FFFFFF');
+        rect(ctx, 138, 144, 3, 3, '#FFFFFF');
       }
     },
     renderFg: (ctx, state, time) => {
@@ -229,16 +250,17 @@ export const ACT2_ROOMS: RoomDef[] = [
         id: 'skeleton',
         name: 'Obří mimozemská kostra',
         aliases: ['kostra', 'kostru', 'kosti', 'lebka', 'skeleton'],
-        rect: { x: 98, y: 92, w: 96, h: 48 },
-        walkTo: { x: 146, y: 142 },
+        rect: { x: 92, y: 90, w: 108, h: 50 },
+        walkTo: { x: 146, y: 146 },
         onLook: (api) => api.say('Ostatky obřího pouštního tvora. Doufejme, že jeho bráškové dnes nemají hlad.'),
       },
       {
         id: 'wrecked_droid',
-        name: 'Vrak průzkumného droida (Magnet)',
+        name: 'Vrak průzkumného droida',
         aliases: ['magnet', 'vrak', 'droid', 'robot', 'trosky'],
-        rect: { x: 120, y: 140, w: 34, h: 22 },
-        walkTo: { x: 136, y: 158 },
+        rect: { x: 118, y: 140, w: 38, h: 24 },
+        walkTo: { x: 136, y: 162 },
+        doLabel: (s) => (s.flags.magnetTaken ? 'Prohledat vrak' : 'Vymontovat Silný magnet'),
         onLook: (api) =>
           api.say(
             api.state.flags.magnetTaken
@@ -253,7 +275,7 @@ export const ACT2_ROOMS: RoomDef[] = [
           api.state.flags.magnetTaken = true;
           api.giveItem('magnet');
           api.addScore('take_magnet', 5, 'Získal jsi Silný magnet (+5 bodů)');
-          api.say('Rychle jsi vypáčil Silný magnet z rozbitého droida! Ten se bude určitě hodit v nějaké civilizaci... teď ale zdrhej před tím pavoučím droidem!');
+          api.say('Rychle jsi vypáčil Silný magnet z rozbitého droida! Ten se bude určitě hodit v civilizaci... teď ale zdrhej před tím pavoučím droidem!');
         },
         onUseItem: (api, item) => {
           if (item === 'knife' && !api.state.flags.magnetTaken) {
@@ -267,137 +289,145 @@ export const ACT2_ROOMS: RoomDef[] = [
         },
       },
       {
-        id: 'spider_droid',
-        name: 'Sárienský pavoučí droid',
-        aliases: ['pavouk', 'pavouci droid', 'pavoučí droid', 'spider'],
-        rect: { x: 0, y: 0, w: 0, h: 0 }, // dynamic hint via parser
-        visible: () => false,
-        onLook: (api) => api.say('Sárienský lovecký pavoučí droid! Sleduje tě po písku — rozhodně se k němu nepřibližuj!'),
-      },
-      {
         id: 'cave_entrance',
         name: 'Vchod do podzemních jeskyní',
         aliases: ['jeskyne', 'jeskyně', 'jeskyni', 'vchod', 'dolu', 'cave'],
-        rect: { x: 260, y: 98, w: 54, h: 58 },
-        walkTo: { x: 278, y: 146 },
+        rect: { x: 256, y: 96, w: 58, h: 64 },
+        walkTo: { x: 278, y: 150 },
         cursor: 'exit',
+        walkLabel: 'Vejít do jeskyně',
         onLook: (api) => api.say('Tmavý vchod do hlubokých podzemních jeskyní Kerony. Tam tě pavoučí droid nenásleduje.'),
-        onWalk: (api) => api.goToRoom('kerona_cave', { x: 40, y: 152 }),
-        onDo: (api) => api.goToRoom('kerona_cave', { x: 40, y: 152 }),
+        onWalk: (api) => api.goToRoom('kerona_cave', { x: 40, y: 156 }),
+        onDo: (api) => api.goToRoom('kerona_cave', { x: 40, y: 156 }),
       },
       {
         id: 'west_crash',
         name: 'Zpět k místu havárie',
         aliases: ['zpet', 'zpět', 'havarie', 'vrak modulu', 'zapad', 'west'],
-        rect: { x: 0, y: 112, w: 22, h: 66 },
-        walkTo: { x: 18, y: 148 },
+        rect: { x: 0, y: 118, w: 24, h: 64 },
+        walkTo: { x: 18, y: 152 },
         cursor: 'exit',
-        onWalk: (api) => api.goToRoom('kerona_crash', { x: 292, y: 146 }),
-        onDo: (api) => api.goToRoom('kerona_crash', { x: 292, y: 146 }),
+        walkLabel: 'Vrátit se k vraku modulu',
+        onWalk: (api) => api.goToRoom('kerona_crash', { x: 290, y: 152 }),
+        onDo: (api) => api.goToRoom('kerona_crash', { x: 290, y: 152 }),
       },
     ],
     hint: (s) =>
       !s.flags.magnetTaken
-        ? 'Rychle seber Silný magnet z rozbitého droida u kostry a utíkej do jeskyně vpravo, než tě chytí pavoučí droid!'
+        ? 'Rychle klikni na vrak droida u kostry, vymontuj Silný magnet a uteč do jeskyně vpravo!'
         : 'Utíkej vpravo do vchodu jeskyně!',
   },
 
-  // 8. KERONA UNDERGROUND CAVE (ACID, LASER, ELDER HOLOGRAM & SKIMMER BAY)
+  // 8. KERONA UNDERGROUND CAVE (Detailed SCI0 EGA Cavern!)
   {
     id: 'kerona_cave',
     act: 2,
     title: 'Kerona – Jeskyně Stařešiny',
     subtitle: 'Kyselinové krápníky & Prastarý hologram',
     music: 'kerona',
-    walkBounds: { minX: 16, maxX: 304, minY: 120, maxY: 170, scaleMin: 0.82, scaleMax: 1.06 },
-    defaultSpawn: { x: 40, y: 152 },
+    walkBounds: { minX: 16, maxX: 304, minY: 126, maxY: 174, scaleMin: 0.84, scaleMax: 1.08 },
+    defaultSpawn: { x: 40, y: 156 },
     onUpdate: (api, dt) => {
-      // Dripping green acid drop at x = 96!
       api.state.hazard.acidDropY += dt * 42;
-      if (api.state.hazard.acidDropY > 152) {
-        api.state.hazard.acidDropY = 46;
+      if (api.state.hazard.acidDropY > 156) {
+        api.state.hazard.acidDropY = 48;
       }
-      // Acid splash check (generous safe timing!)
       if (
-        Math.abs(api.state.roger.x - 96) < 10 &&
-        api.state.hazard.acidDropY > 124 &&
-        api.state.hazard.acidDropY < 146
+        Math.abs(api.state.roger.x - 96) < 9 &&
+        api.state.hazard.acidDropY > 128 &&
+        api.state.hazard.acidDropY < 150
       ) {
         api.playSfx('acid');
         api.die(
           'ROZPUŠTĚN JESKYNNÍ KYSELINOU!',
           'Kapka žíravé keronianské kyseliny ti přistála přesně na temeni. Za dvě sekundy z tebe zbyla jen bublající loužička s blonďatou patkou.',
-          'Tip: Počkej, až zelená kapka spadne na zem u x=96, a pak rychle přeběhni dál!'
+          'Tip: Počkej, až zelená kapka spadne na zem, a pak rychle přeběhni dál!'
         );
       }
     },
     renderBg: (ctx, state, time) => {
-      // Dark rocky alien cavern
-      rect(ctx, 0, 0, VIEW_W, VIEW_H, '#1a1220');
-      ditherRect(ctx, 0, 18, VIEW_W, 104, '#362438', '#2a1c2e');
-      // Glowing cyan mineral crystals
-      poly(ctx, [[120, 96], [126, 74], [134, 96]], '#38b8d8');
-      poly(ctx, [[128, 96], [135, 80], [140, 96]], '#68e8ff');
-      poly(ctx, [[222, 92], [228, 72], [234, 92]], '#38b8d8');
-      // Stalactites on ceiling
-      for (let sx = 24; sx < VIEW_W; sx += 36) {
-        poly(ctx, [[sx, 0], [sx + 10, 44 + (sx % 12)], [sx + 20, 0]], '#241828');
+      ditherRect(ctx, 0, 0, VIEW_W, 122, '#281834', '#181022');
+      // Layered jagged black-outlined cave stalactites!
+      for (let sx = 0; sx < VIEW_W; sx += 30) {
+        const h = 34 + ((sx * 7) % 24);
+        poly(ctx, [[sx, 0], [sx + 12, h], [sx + 26, 0]], '#000000');
+        poly(ctx, [[sx + 2, 0], [sx + 12, h - 3], [sx + 23, 0]], '#3E284A');
       }
-      // Cave floor
-      ditherRect(ctx, 0, 118, VIEW_W, VIEW_H - 118, '#4a323e', '#3c2632');
+      // Glowing cyan alien crystal clusters
+      poly(ctx, [[118, 118], [126, 84], [136, 118]], '#000000');
+      poly(ctx, [[120, 118], [126, 88], [133, 118]], '#00AAAA');
+      poly(ctx, [[127, 118], [134, 94], [140, 118]], '#55FFFF');
 
-      // Acid puddle & dripping stalactite at x = 96
-      poly(ctx, [[88, 0], [96, 48], [104, 0]], '#324828');
-      ellipse(ctx, 96, 152, 10, 3, '#58e848');
-      circle(ctx, 96, state.hazard.acidDropY, 3, '#88ff68');
+      // Rocky dithered cavern floor
+      ditherRect(ctx, 0, 122, VIEW_W, VIEW_H - 122, '#4E323C', '#38222C');
+      rect(ctx, 0, 122, VIEW_W, 2, '#000000');
 
-      // Ancient laser barrier blocking the eastern tunnel (at x = 250)
-      rect(ctx, 244, 42, 12, 8, '#586878');
-      rect(ctx, 244, 154, 12, 6, '#586878');
-      if (!state.flags.laserDeflected) {
-        rect(ctx, 249, 50, 3, 104, '#ff2838');
-        rect(ctx, 248, 50, 5, 104, 'rgba(255,40,56,0.28)');
-      } else {
-        // Deflected laser hitting rock safely via glass shard!
-        line(ctx, 250, 50, 250, 126, '#ff2838', 2);
-        line(ctx, 250, 126, 224, 92, '#ff6868', 2);
-        poly(ctx, [[246, 124], [254, 122], [252, 130]], '#98f0ff');
-      }
+      // Glowing green acid stalactite & puddle at x=96
+      poly(ctx, [[86, 0], [96, 52], [106, 0]], '#000000');
+      poly(ctx, [[89, 0], [96, 48], [103, 0]], '#00AA00');
+      ellipse(ctx, 96, 156, 12, 4, '#000000');
+      ellipse(ctx, 96, 156, 10, 3, '#55FF55');
+      circle(ctx, 96, state.hazard.acidDropY, 4, '#000000');
+      circle(ctx, 96, state.hazard.acidDropY, 3, '#55FF55');
 
-      // Elder Hologram pedestal in center!
-      drawElderHologram(ctx, 174, 118, time);
+      // Stone Elder Pedestal + Animated Hologram!
+      orect(ctx, 158, 118, 32, 12, '#686078');
+      orect(ctx, 162, 114, 24, 5, '#8A829C');
+      orect(ctx, 168, 112, 12, 3, '#55FFFF');
+      drawElderHologram(ctx, 174, 114, time);
 
-      // Hidden Skimmer bay door at back-left-center (opens after Orat!)
+      // Hidden Skimmer bay opens after Orat!
       if (state.flags.skimmerUnlocked) {
-        rect(ctx, 198, 66, 42, 52, '#121824');
-        strokeRect(ctx, 198, 66, 42, 52, '#48e8ff');
-        drawSkimmer(ctx, 219, 104, time, false);
+        orect(ctx, 198, 66, 44, 54, '#0C121E');
+        strokeRect(ctx, 198, 66, 44, 54, '#55FFFF');
+        drawSkimmer(ctx, 220, 106, time, false);
       }
 
-      // East tunnel to Orat's Lair
-      ellipse(ctx, 304, 136, 16, 24, '#0c0810');
-      // West exit back to desert
-      ellipse(ctx, 12, 136, 14, 24, '#8a3c28');
+      // Laser barrier emitters at x=252
+      orect(ctx, 246, 42, 12, 8, '#AAAAAA');
+      orect(ctx, 246, 158, 12, 6, '#AAAAAA');
+      if (!state.flags.laserDeflected) {
+        rect(ctx, 250, 50, 4, 108, '#FF5555');
+        rect(ctx, 251, 50, 2, 108, '#FFFFFF');
+      } else {
+        line(ctx, 252, 50, 252, 130, '#FF5555', 2);
+        line(ctx, 252, 130, 226, 94, '#FF5555', 2);
+        poly(ctx, [[247, 127], [257, 125], [254, 134]], '#000000');
+        poly(ctx, [[248, 128], [255, 127], [253, 133]], '#55FFFF');
+      }
+
+      // West daylight exit & East Orat tunnel
+      ellipse(ctx, 10, 140, 14, 26, '#000000');
+      ellipse(ctx, 9, 140, 11, 22, '#AA5500');
+      ellipse(ctx, 306, 140, 16, 26, '#000000');
     },
     hotspots: [
       {
         id: 'exit_desert',
         name: 'Východ zpět do pouště',
         aliases: ['ven', 'poust', 'poušť', 'zpet', 'zpět', 'zapad', 'west'],
-        rect: { x: 0, y: 108, w: 26, h: 60 },
-        walkTo: { x: 20, y: 148 },
+        rect: { x: 0, y: 112, w: 26, h: 62 },
+        walkTo: { x: 20, y: 152 },
         cursor: 'exit',
-        onWalk: (api) => api.goToRoom('kerona_desert', { x: 268, y: 148 }),
-        onDo: (api) => api.goToRoom('kerona_desert', { x: 268, y: 148 }),
+        walkLabel: 'Vyjít zpět do pouště',
+        onWalk: (api) => api.goToRoom('kerona_desert', { x: 268, y: 152 }),
+        onDo: (api) => api.goToRoom('kerona_desert', { x: 268, y: 152 }),
       },
       {
         id: 'elder_hologram',
         name: 'Hologram Stařešiny z Kerony',
         aliases: ['staresina', 'stařešina', 'hologram', 'hlava', 'elder', 'ctecku', 'podstavec'],
         rect: { x: 152, y: 66, w: 46, h: 66 },
-        walkTo: { x: 162, y: 140 },
+        walkTo: { x: 162, y: 144 },
+        talkLabel: 'Promluvit se Stařešinou',
+        doLabel: (s) =>
+          s.inventory.includes('orat_tooth')
+            ? 'Ukázat Oratův zub'
+            : s.inventory.includes('cartridge') && !s.flags.cartridgeDecoded
+              ? 'Vložit Datovou kazetu'
+              : 'Promluvit se Stařešinou',
         onLook: (api) =>
-          api.say('Průsvitný modrý hologram prastarého keronianského Stařešiny. V jeho kamenném podstavci je dokonce čtečka datových kazet!'),
+          api.say('Průsvitný modrý hologram prastarého keronianského Stařešiny. V jeho kamenném podstavci je čtečka datových kazet.'),
         onTalk: (api) => talkToElder(api),
         onDo: (api) => talkToElder(api),
         onUseItem: (api, item) => {
@@ -416,8 +446,14 @@ export const ACT2_ROOMS: RoomDef[] = [
         id: 'laser_barrier',
         name: 'Laserová bariéra v tunelu',
         aliases: ['laser', 'bariera', 'bariéra', 'paprsek', 'beam'],
-        rect: { x: 240, y: 46, w: 20, h: 112 },
-        walkTo: { x: 232, y: 144 },
+        rect: { x: 242, y: 46, w: 20, h: 116 },
+        walkTo: { x: 232, y: 148 },
+        doLabel: (s) =>
+          s.flags.laserDeflected
+            ? 'Zkontrolovat odražený laser'
+            : s.inventory.includes('glass')
+              ? 'Odrazit laser Střepem skla'
+              : 'Sáhnout na laser',
         onLook: (api) =>
           api.say(
             api.state.flags.laserDeflected
@@ -452,8 +488,9 @@ export const ACT2_ROOMS: RoomDef[] = [
         id: 'skimmer_bay',
         name: 'Keronianské vznášedlo (Skimmer)',
         aliases: ['vznasedlo', 'vznášedlo', 'skimmer', 'vozidlo'],
-        rect: { x: 196, y: 66, w: 46, h: 56 },
-        walkTo: { x: 218, y: 128 },
+        rect: { x: 196, y: 66, w: 48, h: 56 },
+        walkTo: { x: 218, y: 134 },
+        doLabel: 'Nasednout a vyrazit do Ulence Flats',
         visible: (s) => s.flags.skimmerUnlocked,
         onLook: (api) => api.say('Nablýskané pouštní vznášedlo! Doveze tě přes kaňon až do kosmoportu Ulence Flats.'),
         onDo: (api) => launchSkimmerRide(api),
@@ -463,9 +500,10 @@ export const ACT2_ROOMS: RoomDef[] = [
         id: 'to_orat',
         name: 'Tunel do Oratova doupěte',
         aliases: ['tunel', 'orat', 'doupe', 'doupě', 'vychod', 'východ', 'east'],
-        rect: { x: 274, y: 106, w: 46, h: 60 },
-        walkTo: { x: 288, y: 146 },
+        rect: { x: 274, y: 108, w: 46, h: 62 },
+        walkTo: { x: 288, y: 150 },
         cursor: 'exit',
+        walkLabel: 'Vejít do Oratova doupěte',
         onLook: (api) => api.say('Z temného tunelu na východě se ozývá hrozivé vrčení a mlaskání.'),
         onWalk: (api) => enterOratTunnel(api),
         onDo: (api) => enterOratTunnel(api),
@@ -473,18 +511,18 @@ export const ACT2_ROOMS: RoomDef[] = [
     ],
     hint: (s) => {
       if (!s.flags.cartridgeDecoded && s.inventory.includes('cartridge')) {
-        return 'Použij Datovou kazetu na Hologram Stařešiny (nebo si s ním promluv), abys zjistil autodestrukční kód!';
+        return 'Klikni na Hologram Stařešiny a vlož Datovou kazetu (nebo ji na něj přetáhni z batohu).';
       }
       if (!s.flags.laserDeflected) {
-        return 'Použij Střep skla na červenou laserovou bariéru vpravo, ať projdeš k Oratovi!';
+        return 'Použij Střep skla na červenou laserovou bariéru vpravo!';
       }
       if (!s.flags.oratDead) {
         return 'Projdi tunelem vpravo do Oratova doupěte a zbav se příšery!';
       }
       if (!s.flags.skimmerUnlocked) {
-        return 'Ukaž (použij) Oratův zub na Hologram Stařešiny — odemkne ti vznášedlo!';
+        return 'Ukaž Oratův zub Hologramu Stařešiny — odemkne ti vznášedlo!';
       }
-      return 'Nasedni do vznášedla (Skimmer) v zadní výklenku a vyraz do Ulence Flats!';
+      return 'Nasedni do vznášedla (Skimmer) v zadním výklenku a vyraz do Ulence Flats!';
     },
   },
 
@@ -495,33 +533,27 @@ export const ACT2_ROOMS: RoomDef[] = [
     title: 'Kerona – Oratovo doupě',
     subtitle: 'Hluboká jeskyně pod pouští',
     music: 'kerona',
-    walkBounds: { minX: 20, maxX: 260, minY: 122, maxY: 170, scaleMin: 0.85, scaleMax: 1.08 },
-    defaultSpawn: { x: 46, y: 152 },
+    walkBounds: { minX: 20, maxX: 262, minY: 132, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
+    defaultSpawn: { x: 46, y: 158 },
     onUpdate: (api) => {
-      // If Roger walks right into living Orat's jaws -> eaten!
       if (!api.state.flags.oratDead && api.state.roger.x > 176) {
         api.playSfx('death');
         api.die(
           'SEŽRÁN PŘÍŠEROU ORAT!',
           'Přišel jsi k hladovému Oratovi na dosah tlamy. Chutnal jsi jako kuře v údržbářské kombinéze.',
-          'Tip: Drž se v bezpečné vzdálenosti a hoď do Oratovy tlamy něco z tvé Sady přežití (co prudce expanduje ve vlhku!).'
+          'Tip: Drž se v bezpečné vzdálenosti a použij na Orata Kapsli dehydratované vody z batohu!'
         );
       }
     },
     renderBg: (ctx, state, time) => {
-      rect(ctx, 0, 0, VIEW_W, VIEW_H, '#16101a');
-      ditherRect(ctx, 0, 12, VIEW_W, 110, '#302030', '#241826');
-      ditherRect(ctx, 0, 118, VIEW_W, VIEW_H - 118, '#422c34', '#34222a');
-      // Bones scattered on floor
-      line(ctx, 132, 158, 146, 154, '#e8e0c8', 2);
-      line(ctx, 158, 162, 170, 166, '#d8d0b8', 2);
-      // Exit tunnel left
-      ellipse(ctx, 14, 136, 16, 26, '#0c0810');
-      // ORAT!
-      drawOrat(ctx, 224, 144, time, state.flags.oratDead);
-      // Giant gleaming Orat Tooth left behind after explosion!
+      if (!drawSceneImage(ctx, 'kerona_orat')) {
+        ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#261828', '#140c16');
+      }
+      // Animated SQ3 Black-Outlined ORAT monster!
+      drawOrat(ctx, 228, 148, time, state.flags.oratDead);
       if (state.flags.oratDead && !state.flags.oratToothTaken) {
-        poly(ctx, [[214, 142], [222, 138], [220, 152]], '#fff4d0');
+        poly(ctx, [[216, 144], [226, 139], [223, 155]], '#000000');
+        poly(ctx, [[217, 145], [224, 141], [222, 153]], '#FFFFFF');
       }
     },
     hotspots: [
@@ -529,35 +561,38 @@ export const ACT2_ROOMS: RoomDef[] = [
         id: 'exit_cave',
         name: 'Zpět do jeskyně Stařešiny',
         aliases: ['zpet', 'zpět', 'jeskyne', 'jeskyně', 'vlevo', 'west'],
-        rect: { x: 0, y: 106, w: 30, h: 66 },
-        walkTo: { x: 26, y: 148 },
+        rect: { x: 0, y: 100, w: 38, h: 72 },
+        walkTo: { x: 26, y: 152 },
         cursor: 'exit',
-        onWalk: (api) => api.goToRoom('kerona_cave', { x: 274, y: 146 }),
-        onDo: (api) => api.goToRoom('kerona_cave', { x: 274, y: 146 }),
+        walkLabel: 'Vrátit se do jeskyně Stařešiny',
+        onWalk: (api) => api.goToRoom('kerona_cave', { x: 274, y: 150 }),
+        onDo: (api) => api.goToRoom('kerona_cave', { x: 274, y: 150 }),
       },
       {
         id: 'orat_monster',
         name: 'Příšera Orat',
         aliases: ['orat', 'orata', 'prisera', 'příšera', 'monstrum', 'tlamu', 'monster'],
-        rect: { x: 184, y: 104, w: 78, h: 58 },
-        walkTo: { x: 124, y: 150 },
+        rect: { x: 186, y: 106, w: 82, h: 60 },
+        walkTo: { x: 120, y: 154 },
+        talkLabel: 'Zavolat na Orata',
+        doLabel: (s) => (s.inventory.includes('water_capsule') ? 'Hodit Kapsli dehydratované vody' : 'Zkusit zahnat Orata'),
         visible: (s) => !s.flags.oratDead,
         onLook: (api) =>
           api.say(
             'Obrovská, odporná a neustále slintající příšera Orat! Její obří tlama je plná slin a zhltne všechno, co do ní hodíš.'
           ),
         onTalk: (api) => api.say('„Hodný Orat, sedni!“ Orat jen hlasitě zařval a pocákal tě slinami.'),
-        onDo: (api) => api.say('Holýma rukama na tohle monstrum nepůjdeš! Zkus do jeho slintající tlamy něco hodit z inventáře.'),
+        onDo: (api) => {
+          if (api.hasItem('water_capsule')) {
+            throwWaterAtOrat(api);
+          } else {
+            api.say('Holýma rukama na tohle monstrum nepůjdeš! Potřebuješ něco ze Sady přežití, co mu v žaludku udělá rozruch.');
+          }
+        },
         onSmell: (api) => api.say('Zápach z Oratovy tlamy by dokázal odbarvit i lodní trup.'),
         onUseItem: (api, item) => {
           if (item === 'water_capsule') {
-            api.playSfx('explosion');
-            api.removeItem('water_capsule');
-            api.state.flags.oratDead = true;
-            api.addScore('kill_orat', 15, 'Zneškodnil jsi Orata! (+15 bodů)');
-            api.say(
-              'Hodil jsi Kapsli dehydratované vody přímo do Oratovy slintající tlamy!\n\nOrat ji chňapl... na vteřinu ztuhl... nafoukl se jako obří zelený balón... a PRÁSK! V gejzíru vody a zeleného slizu z Orata zbyl jen obří zub na podlaze!'
-            );
+            throwWaterAtOrat(api);
             return true;
           }
           if (item === 'knife') {
@@ -571,8 +606,9 @@ export const ACT2_ROOMS: RoomDef[] = [
         id: 'orat_tooth',
         name: 'Oratův zub',
         aliases: ['zub', 'tesak', 'tesák', 'trofej', 'tooth', 'oratuv zub'],
-        rect: { x: 204, y: 132, w: 32, h: 28 },
-        walkTo: { x: 204, y: 152 },
+        rect: { x: 208, y: 134, w: 32, h: 28 },
+        walkTo: { x: 204, y: 156 },
+        doLabel: 'Sebrat Oratův zub',
         visible: (s) => s.flags.oratDead && !s.flags.oratToothTaken,
         onLook: (api) => api.say('Obrovský tesák, který zůstal z Orata. Perfektní důkaz pro Stařešinu!'),
         onDo: (api) => {
@@ -584,17 +620,13 @@ export const ACT2_ROOMS: RoomDef[] = [
       },
     ],
     hint: (s) => {
-      if (!s.flags.oratDead) {
-        return 'Použij Kapsli dehydratované vody (z inventáře) na příšeru Orat!';
-      }
-      if (!s.flags.oratToothTaken) {
-        return 'Seber Oratův zub z podlahy!';
-      }
+      if (!s.flags.oratDead) return 'Hoď na Orata Kapsli dehydratované vody (klikni na něj nebo přetáhni vodu z batohu)!';
+      if (!s.flags.oratToothTaken) return 'Seber Oratův zub z podlahy!';
       return 'Vrať se vlevo do jeskyně Stařešiny a ukaž mu Oratův zub!';
     },
   },
 
-  // 10. SKIMMER DESERT RIDE MINI-GAME!
+  // 10. SKIMMER DESERT RIDE MINI-GAME
   {
     id: 'kerona_skimmer',
     act: 2,
@@ -618,7 +650,7 @@ export const ACT2_ROOMS: RoomDef[] = [
     },
     onUpdate: (api, dt) => {
       const h = api.state.hazard;
-      h.skimmerProgress += dt * 6.5; // ~15 seconds ride!
+      h.skimmerProgress += dt * 6.5;
       const speed = 95;
       for (const rock of h.skimmerRocks) {
         rock.y += speed * dt;
@@ -627,7 +659,6 @@ export const ACT2_ROOMS: RoomDef[] = [
           rock.x = 34 + Math.random() * (VIEW_W - 68);
           rock.r = 9 + Math.random() * 6;
         }
-        // Collision check
         const dist = Math.hypot(rock.x - h.skimmerX, rock.y - 144);
         if (dist < rock.r + 10) {
           rock.y = -40;
@@ -637,7 +668,7 @@ export const ACT2_ROOMS: RoomDef[] = [
             api.die(
               'HAVÁRIE VZNÁŠEDLA!',
               'Narazil jsi v plné rychlosti do pouštního balvanu. Tvoje vznášedlo se rozletělo na milion součástek.',
-              'Tip: Můžeš klikat na levý/pravý okraj, používat šipky ←/→, nebo stisknout „Autopilot“ v rohu.'
+              'Tip: Můžeš klikat na levý/pravý okraj, používat šipky ←/→, nebo stisknout „AUTOPILOT“ v rohu.'
             );
             return;
           } else {
@@ -650,51 +681,46 @@ export const ACT2_ROOMS: RoomDef[] = [
       }
     },
     renderBg: (ctx, state, time) => {
-      // Top-down scrolling orange desert!
-      ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#d88240', '#c87234');
-      // Scrolling sand tracks
+      ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#AA5500', '#D87830');
       const scroll = Math.floor(time * 130) % 24;
       for (let y = -24; y < VIEW_H + 24; y += 24) {
-        rect(ctx, 18, y + scroll, 4, 12, '#a85224');
-        rect(ctx, 298, y + scroll, 4, 12, '#a85224');
-        rect(ctx, 110, y + scroll, 2, 8, '#e89c58');
-        rect(ctx, 210, y + scroll, 2, 8, '#e89c58');
+        orect(ctx, 14, y + scroll, 5, 12, '#782818');
+        orect(ctx, 300, y + scroll, 5, 12, '#782818');
+        rect(ctx, 110, y + scroll, 2, 8, '#FFFF55');
+        rect(ctx, 210, y + scroll, 2, 8, '#FFFF55');
       }
-      // Rocks
       for (const rock of state.hazard.skimmerRocks) {
-        ellipse(ctx, rock.x + 2, rock.y + 3, rock.r, rock.r * 0.75, 'rgba(0,0,0,0.3)');
-        ellipse(ctx, rock.x, rock.y, rock.r, rock.r * 0.78, '#783420');
-        ellipse(ctx, rock.x - 2, rock.y - 2, rock.r * 0.65, rock.r * 0.48, '#9a482c');
+        ellipse(ctx, rock.x + 2, rock.y + 3, rock.r, rock.r * 0.75, 'rgba(0,0,0,0.4)');
+        ellipse(ctx, rock.x, rock.y, rock.r + 1, rock.r * 0.78 + 1, '#000000');
+        ellipse(ctx, rock.x, rock.y, rock.r, rock.r * 0.75, '#782C18');
+        ellipse(ctx, rock.x - 2, rock.y - 2, rock.r * 0.6, rock.r * 0.45, '#AA5500');
       }
-      // Player Skimmer!
       drawSkimmer(ctx, state.hazard.skimmerX, 144, time, true);
 
-      // HUD progress bar & shields
-      rect(ctx, 8, 6, 120, 14, 'rgba(16,20,30,0.8)');
-      strokeRect(ctx, 8, 6, 120, 14, '#f0c848');
-      rect(ctx, 12, 10, Math.min(112, (state.hazard.skimmerProgress / 100) * 112), 6, '#48e880');
-      // Shield hearts/bars
+      orect(ctx, 8, 6, 120, 14, '#101420');
+      strokeRect(ctx, 8, 6, 120, 14, '#FFFF55');
+      rect(ctx, 12, 10, Math.min(112, (state.hazard.skimmerProgress / 100) * 112), 6, '#55FF55');
       for (let i = 0; i < 3; i++) {
-        rect(ctx, 136 + i * 14, 8, 10, 10, i < state.hazard.skimmerHp ? '#38c8ff' : '#303848');
+        orect(ctx, 136 + i * 14, 8, 10, 10, i < state.hazard.skimmerHp ? '#55FFFF' : '#333848');
       }
-      // Autopilot / Skip button rendered in top-right!
-      rect(ctx, 232, 6, 80, 15, '#283858');
-      strokeRect(ctx, 232, 6, 80, 15, '#98e0ff');
-      ctx.fillStyle = '#ffffff';
+      orect(ctx, 232, 6, 80, 15, '#0000AA');
+      strokeRect(ctx, 232, 6, 80, 15, '#55FFFF');
+      ctx.fillStyle = '#FFFFFF';
       ctx.font = 'bold 8px monospace';
       ctx.fillText('AUTOPILOT >>', 240, 16);
     },
     hotspots: [
       {
         id: 'skip_skimmer',
-        name: 'Zapnout Autopilot (přeskočit jízdu)',
+        name: 'Zapnout Autopilot',
         aliases: ['autopilot', 'preskocit', 'přeskočit', 'skip'],
         rect: { x: 230, y: 4, w: 84, h: 19 },
+        doLabel: 'Přeskočit jízdu (Autopilot)',
         onDo: (api) => completeSkimmerRide(api),
         onWalk: (api) => completeSkimmerRide(api),
       },
     ],
-    hint: () => 'Řiď vznášedlo šipkami ← / → (nebo klikáním vlevo/vpravo), případně klikni na „AUTOPILOT >>“ v pravém horním rohu.',
+    hint: () => 'Řiď vznášedlo šipkami ← / → (nebo kliknutím vlevo/vpravo), případně klikni na „AUTOPILOT >>“ v pravém horním rohu.',
   },
 
   // 11. ULENCE FLATS – STREET
@@ -704,58 +730,24 @@ export const ACT2_ROOMS: RoomDef[] = [
     title: 'Ulence Flats – Hlavní ulice',
     subtitle: 'Pouštní kosmoport na Keroně',
     music: 'kerona',
-    walkBounds: { minX: 16, maxX: 304, minY: 120, maxY: 172, scaleMin: 0.82, scaleMax: 1.08 },
-    defaultSpawn: { x: 64, y: 152 },
+    walkBounds: { minX: 16, maxX: 304, minY: 128, maxY: 174, scaleMin: 0.84, scaleMax: 1.08 },
+    defaultSpawn: { x: 64, y: 158 },
     onEnter: (api, from) => {
       if (from === 'kerona_skimmer') {
         api.say(
-          'Dorazil jsi do zaprášeného kosmoportu Ulence Flats! Tady najdeš vesmírný bar a bazar s ojetými loděmi. Na ulici postává podezřelý překupník, který obdivně pokukuje po tvém zaparkovaném vznášedle.',
+          'Dorazil jsi do zaprášeného kosmoportu Ulence Flats! Vlevo je vesmírný bar, vpravo Tinyho bazar vesmírných lodí. Uprostřed ulice postává podezřelý překupník, který obdivně pokukuje po tvém vznášedle.',
           'Vypravěč',
           'narrator'
         );
       }
     },
     renderBg: (ctx, state, time) => {
-      drawKeronaSky(ctx, time);
-      // Left building: Alien Cantina ("BAR")
-      rect(ctx, 18, 42, 108, 78, '#7a4838');
-      strokeRect(ctx, 18, 42, 108, 78, '#4a2820');
-      // Glowing neon sign
-      const neon = Math.sin(time * 6) > -0.6 ? '#ff48c8' : '#782058';
-      rect(ctx, 34, 48, 76, 16, '#181420');
-      strokeRect(ctx, 34, 48, 76, 16, neon);
-      ctx.fillStyle = neon;
-      ctx.font = 'bold 10px monospace';
-      ctx.fillText('BAR U DROIDU', 38, 60);
-      // Bar doorway
-      rect(ctx, 56, 76, 32, 44, '#1a1018');
-      strokeRect(ctx, 56, 76, 32, 44, '#c88048');
-
-      // Right building: Tiny's Used Spaceships
-      rect(ctx, 182, 46, 122, 74, '#586078');
-      strokeRect(ctx, 182, 46, 122, 74, '#2c3244');
-      rect(ctx, 192, 52, 102, 16, '#142030');
-      strokeRect(ctx, 192, 52, 102, 16, '#48e8ff');
-      ctx.fillStyle = '#ffe848';
-      ctx.font = 'bold 9px monospace';
-      ctx.fillText('TINYHO BAZAR', 206, 63);
-      // Entrance arch
-      rect(ctx, 224, 78, 40, 42, '#282028');
-      strokeRect(ctx, 224, 78, 40, 42, '#ffe848');
-
-      // Parked skimmer (if not yet sold)
-      if (!state.flags.skimmerSold) {
-        drawSkimmer(ctx, 152, 114, time, false);
+      if (!drawSceneImage(ctx, 'ulence_street')) {
+        drawDetailedKeronaSky(ctx, time);
       }
-
-      // Shady alien trader standing near middle
       if (!state.flags.skimmerSold) {
-        // Long trenchcoat alien
-        ellipse(ctx, 152, 140, 8, 3, 'rgba(0,0,0,0.4)');
-        rect(ctx, 146, 116, 12, 24, '#483858');
-        ellipse(ctx, 152, 111, 5, 6, '#90b870');
-        rect(ctx, 147, 107, 10, 3, '#282034'); // hat brim
-        rect(ctx, 149, 103, 6, 4, '#282034');
+        drawSkimmer(ctx, 154, 126, time, false);
+        drawShadyTrader(ctx, 154, 148);
       }
     },
     hotspots: [
@@ -763,30 +755,33 @@ export const ACT2_ROOMS: RoomDef[] = [
         id: 'to_bar',
         name: 'Vesmírný bar „U Droidů“',
         aliases: ['bar', 'kantina', 'hospoda', 'cantina', 'dvere'],
-        rect: { x: 46, y: 66, w: 50, h: 56 },
-        walkTo: { x: 72, y: 126 },
+        rect: { x: 34, y: 66, w: 72, h: 66 },
+        walkTo: { x: 70, y: 138 },
         cursor: 'exit',
+        walkLabel: 'Vejít do Baru U Droidů',
         onLook: (api) => api.say('Z baru zní živá mimozemská hudba a cinkání výherních automatů.'),
-        onWalk: (api) => api.goToRoom('ulence_bar', { x: 44, y: 152 }),
-        onDo: (api) => api.goToRoom('ulence_bar', { x: 44, y: 152 }),
+        onWalk: (api) => api.goToRoom('ulence_bar', { x: 48, y: 156 }),
+        onDo: (api) => api.goToRoom('ulence_bar', { x: 48, y: 156 }),
       },
       {
         id: 'to_shop',
         name: 'Tinyho bazar vesmírných lodí',
         aliases: ['bazar', 'obchod', 'tiny', 'lode', 'lodě', 'shop', 'droids'],
-        rect: { x: 210, y: 70, w: 64, h: 52 },
-        walkTo: { x: 244, y: 126 },
+        rect: { x: 204, y: 66, w: 80, h: 66 },
+        walkTo: { x: 244, y: 138 },
         cursor: 'exit',
+        walkLabel: 'Vejít do Tinyho bazaru',
         onLook: (api) => api.say('„Tinyho bazar ojetých vesmírných lodí & Droids-B-Us – záruka až za práh kosmoportu!“'),
-        onWalk: (api) => api.goToRoom('ulence_shop', { x: 42, y: 152 }),
-        onDo: (api) => api.goToRoom('ulence_shop', { x: 42, y: 152 }),
+        onWalk: (api) => api.goToRoom('ulence_shop', { x: 42, y: 156 }),
+        onDo: (api) => api.goToRoom('ulence_shop', { x: 42, y: 156 }),
       },
       {
         id: 'shady_trader',
         name: 'Podezřelý překupník',
         aliases: ['prekupnik', 'překupník', 'obchodnik', 'obchodník', 'muz', 'muž', 'trader', 'vznasedlo', 'skimmer'],
-        rect: { x: 138, y: 98, w: 30, h: 46 },
-        walkTo: { x: 132, y: 146 },
+        rect: { x: 132, y: 102, w: 46, h: 52 },
+        walkTo: { x: 134, y: 154 },
+        talkLabel: 'Domluvit prodej vznášedla',
         visible: (s) => !s.flags.skimmerSold,
         onLook: (api) => api.say('Chlápek v plášti si mlsně prohlíží tvoje zaparkované vznášedlo.'),
         onTalk: (api) => offerSkimmerSale(api),
@@ -803,7 +798,7 @@ export const ACT2_ROOMS: RoomDef[] = [
     hint: (s) => {
       if (!s.flags.skimmerSold) return 'Promluv si s překupníkem uprostřed ulice a prodej mu vznášedlo za Buckazoidy a Jetpack!';
       if (s.buckazoids < 250 && !s.flags.shipBought) {
-        return 'Zajdi do Baru vlevo a zkus vyhrát Buckazoidy na hracím automatu (použij na něj Silný magnet!).';
+        return 'Zajdi do Baru vlevo a vyhraj Buckazoidy na hracím automatu (použij na něj Silný magnet!).';
       }
       return 'Jdi vpravo do Tinyho bazaru koupit navigačního droida a vesmírnou loď!';
     },
@@ -816,57 +811,21 @@ export const ACT2_ROOMS: RoomDef[] = [
     title: 'Ulence Flats – Bar „U Droidů“',
     subtitle: 'Mimozemská hudba, keronianské pivo & automat',
     music: 'cantina',
-    walkBounds: { minX: 20, maxX: 296, minY: 120, maxY: 170, scaleMin: 0.84, scaleMax: 1.08 },
-    defaultSpawn: { x: 44, y: 152 },
+    walkBounds: { minX: 28, maxX: 286, minY: 132, maxY: 174, scaleMin: 0.86, scaleMax: 1.08 },
+    defaultSpawn: { x: 54, y: 156 },
     renderBg: (ctx, state, time) => {
-      rect(ctx, 0, 0, VIEW_W, VIEW_H, '#1c1224');
-      ditherRect(ctx, 0, 14, VIEW_W, 104, '#36223e', '#2c1a34');
-      // Floor
-      ditherRect(ctx, 0, 118, VIEW_W, VIEW_H - 118, '#462c38', '#38222c');
-
-      // Exit door on far left
-      rect(ctx, 10, 56, 28, 62, '#281820');
-      strokeRect(ctx, 10, 56, 28, 62, '#c87840');
-
-      // Bar counter in center-left
-      rect(ctx, 56, 86, 114, 34, '#6e3a28');
-      rect(ctx, 52, 82, 122, 6, '#9c5838');
-      // Glowing alien bottles behind bar
-      for (let i = 0; i < 6; i++) {
-        rect(ctx, 64 + i * 16, 48, 8, 16, ['#40f0a0', '#ff50a0', '#48b8ff', '#ffe040', '#c060ff', '#ff7030'][i]);
+      if (!drawSceneImage(ctx, 'ulence_bar')) {
+        ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#2c1834', '#180c20');
       }
-      // 3-eyed Bartender!
-      drawAlienBartender(ctx, 112, 84, time);
-
-      // Alien Cantina Band on stage (back right-center)
-      rect(ctx, 180, 62, 56, 48, '#241430');
-      strokeRect(ctx, 180, 62, 56, 48, '#ff48c8');
-      const bob = Math.sin(time * 9) * 2;
-      // Musician 1 (blue sax)
-      ellipse(ctx, 198, 80 + bob, 6, 7, '#4898e8');
-      rect(ctx, 194, 86 + bob, 8, 14, '#284888');
-      rect(ctx, 202, 84 + bob, 6, 8, '#f0c830');
-      // Musician 2 (pink drummer)
-      ellipse(ctx, 222, 82 - bob, 6, 7, '#e85898');
-      rect(ctx, 218, 88 - bob, 8, 12, '#782858');
-
-      // SLOTS-O-DEATH Machine on far right!
-      rect(ctx, 254, 52, 46, 68, '#b82838');
-      strokeRect(ctx, 254, 52, 46, 68, '#ffe048');
-      rect(ctx, 260, 60, 34, 18, '#141824');
-      // 3 reels
-      const colors = ['#ffe040', '#48e8ff', '#ff48c8'];
-      for (let r = 0; r < 3; r++) {
-        rect(ctx, 263 + r * 10, 63, 8, 12, '#f8f8f0');
-        rect(ctx, 265 + r * 10, 67, 4, 4, colors[(r + Math.floor(time * 2)) % 3]);
-      }
-      // Pull lever
-      rect(ctx, 300, 68, 4, 20, '#c0cad8');
-      circle(ctx, 302, 66, 4, '#ff3030');
-      // Magnet stuck to side if rigged!
+      // Animated 3-eyed Bartender behind the bar!
+      drawAlienBartender(ctx, 114, 102, time);
+      // Animated Alien Cantina Band on the neon stage!
+      drawAlienBand(ctx, 224, 108, time);
+      // Magnet stuck to the side of Slots-O-Death if rigged!
       if (state.flags.slotRigged) {
-        rect(ctx, 250, 86, 6, 8, '#e82828');
-        rect(ctx, 250, 86, 2, 3, '#e0e8f0');
+        orect(ctx, 265, 112, 8, 9, '#FF5555');
+        rect(ctx, 265, 112, 3, 3, '#FFFFFF');
+        rect(ctx, 270, 112, 3, 3, '#FFFFFF');
       }
     },
     hotspots: [
@@ -874,18 +833,20 @@ export const ACT2_ROOMS: RoomDef[] = [
         id: 'exit_street',
         name: 'Dveře na ulici Ulence Flats',
         aliases: ['ven', 'ulice', 'dvere', 'dveře', 'zpet', 'zpět', 'exit'],
-        rect: { x: 8, y: 54, w: 32, h: 68 },
-        walkTo: { x: 26, y: 132 },
+        rect: { x: 8, y: 46, w: 40, h: 108 },
+        walkTo: { x: 40, y: 152 },
         cursor: 'exit',
-        onWalk: (api) => api.goToRoom('ulence_street', { x: 72, y: 134 }),
-        onDo: (api) => api.goToRoom('ulence_street', { x: 72, y: 134 }),
+        walkLabel: 'Vyjít na ulici',
+        onWalk: (api) => api.goToRoom('ulence_street', { x: 70, y: 146 }),
+        onDo: (api) => api.goToRoom('ulence_street', { x: 70, y: 146 }),
       },
       {
         id: 'bartender',
         name: 'Tříoký barman',
         aliases: ['barman', 'bar', 'pivo', 'ale', 'bartender', 'obsluha'],
-        rect: { x: 88, y: 54, w: 48, h: 66 },
-        walkTo: { x: 112, y: 130 },
+        rect: { x: 72, y: 66, w: 80, h: 66 },
+        walkTo: { x: 114, y: 142 },
+        talkLabel: 'Promluvit s barmanem',
         onLook: (api) => api.say('Tříoký mimozemský barman zručně leští sklenice chapadlem.'),
         onTalk: (api) => talkToBarman(api),
         onDo: (api) => talkToBarman(api),
@@ -894,8 +855,9 @@ export const ACT2_ROOMS: RoomDef[] = [
         id: 'band',
         name: 'Mimozemská kapela',
         aliases: ['kapela', 'hudba', 'hudebnici', 'band'],
-        rect: { x: 180, y: 62, w: 56, h: 50 },
-        walkTo: { x: 204, y: 128 },
+        rect: { x: 184, y: 58, w: 76, h: 60 },
+        walkTo: { x: 214, y: 138 },
+        talkLabel: 'Pochválit kapelu',
         onLook: (api) => api.say('Tihle chlapíci hrají ten nejlepší chiptune jazz v celém sektoru! Podezřele připomínají jednu slavnou kapelu z předaleké galaxie...'),
         onTalk: (api) => api.say('„Zahrajte něco od Sierry!“ Kapela jen pokývla tykadly a zrychlila tempo.'),
       },
@@ -903,8 +865,9 @@ export const ACT2_ROOMS: RoomDef[] = [
         id: 'slot_machine',
         name: 'Hrací automat Slots-O-Death',
         aliases: ['automat', 'slots', 'hraci automat', 'hrací automat', 'bedna', 'slot'],
-        rect: { x: 248, y: 50, w: 58, h: 74 },
-        walkTo: { x: 266, y: 130 },
+        rect: { x: 266, y: 58, w: 50, h: 98 },
+        walkTo: { x: 260, y: 154 },
+        doLabel: (s) => (s.flags.slotRigged ? 'Roztočit cinknutý automat!' : 'Hrát na automatu (5 BZ)'),
         onLook: (api) =>
           api.say(
             api.state.flags.slotRigged
@@ -930,10 +893,10 @@ export const ACT2_ROOMS: RoomDef[] = [
     ],
     hint: (s) => {
       if (!s.flags.slotRigged && s.inventory.includes('magnet')) {
-        return 'Použij Silný magnet (z inventáře) na hrací automat vpravo — pak zaručeně vyhraješ Buckazoidy!';
+        return 'Použij Silný magnet z batohu (klikni nebo přetáhni) na hrací automat vpravo!';
       }
       if (!s.flags.slotWon) {
-        return 'Klikni rukou na hrací automat vpravo a roztoč válce pro výhru 250 Buckazoidů!';
+        return 'Klikni na hrací automat vpravo a vyhraj 250 Buckazoidů!';
       }
       return 'Máš dost Buckazoidů! Vrať se na ulici a zajdi do Tinyho bazaru vpravo.';
     },
@@ -946,60 +909,44 @@ export const ACT2_ROOMS: RoomDef[] = [
     title: 'Ulence Flats – Tinyho bazar & Droids-B-Us',
     subtitle: 'Ojeté lodě & navigační droidi',
     music: 'kerona',
-    walkBounds: { minX: 16, maxX: 300, minY: 120, maxY: 170, scaleMin: 0.82, scaleMax: 1.08 },
-    defaultSpawn: { x: 42, y: 152 },
+    walkBounds: { minX: 16, maxX: 300, minY: 132, maxY: 174, scaleMin: 0.84, scaleMax: 1.08 },
+    defaultSpawn: { x: 42, y: 158 },
     renderBg: (ctx, state, time) => {
-      drawKeronaSky(ctx, time);
-      // Pennant flags strung across lot!
-      line(ctx, 20, 44, 300, 48, '#303848');
-      for (let fx = 30; fx < 295; fx += 24) {
-        poly(
-          ctx,
-          [[fx, 45], [fx + 10, 46], [fx + 5, 58]],
-          ['#ff3848', '#ffe840', '#40e8ff', '#58f078'][(fx / 24) % 4]
-        );
+      if (!drawSceneImage(ctx, 'ulence_shop')) {
+        drawDetailedKeronaSky(ctx, time);
       }
-
-      // Droids-B-Us booth on left-center
-      rect(ctx, 44, 62, 68, 56, '#384c68');
-      strokeRect(ctx, 44, 62, 68, 56, '#90c8f0');
-      ctx.fillStyle = '#80f0ff';
-      ctx.font = 'bold 8px monospace';
-      ctx.fillText('DROIDS-B-US', 50, 74);
-      // Display NAV-201 droid if not yet bought
+      // Display NAV-201 droid in booth window if not yet bought!
       if (!state.flags.droidBought) {
-        rect(ctx, 68, 86, 18, 22, '#60a8c8');
-        rect(ctx, 72, 91, 10, 4, '#ff3838');
-        rect(ctx, 71, 100, 12, 4, '#40f080');
+        orect(ctx, 68, 92, 16, 20, '#55FFFF');
+        orect(ctx, 71, 96, 10, 4, '#FF5555');
+        rect(ctx, 71, 104, 10, 4, '#55FF55');
       }
-
-      // Tiny the salesman!
-      drawTinySalesman(ctx, 150, 128, time);
-
-      // Used Spaceship on right!
-      drawUsedSpaceship(ctx, 240, 118, time);
+      // Animated Tiny the salesman!
+      drawTinySalesman(ctx, 152, 138, time);
     },
     hotspots: [
       {
         id: 'exit_street',
         name: 'Zpět na ulici Ulence Flats',
         aliases: ['ven', 'ulice', 'zpet', 'zpět', 'zapad', 'west'],
-        rect: { x: 0, y: 114, w: 28, h: 64 },
-        walkTo: { x: 20, y: 148 },
+        rect: { x: 0, y: 118, w: 28, h: 64 },
+        walkTo: { x: 20, y: 154 },
         cursor: 'exit',
-        onWalk: (api) => api.goToRoom('ulence_street', { x: 244, y: 134 }),
-        onDo: (api) => api.goToRoom('ulence_street', { x: 244, y: 134 }),
+        walkLabel: 'Vrátit se na ulici',
+        onWalk: (api) => api.goToRoom('ulence_street', { x: 244, y: 146 }),
+        onDo: (api) => api.goToRoom('ulence_street', { x: 244, y: 146 }),
       },
       {
         id: 'droid_booth',
         name: 'Stánek Droids-B-Us (NAV-201)',
         aliases: ['droid', 'robot', 'nav', 'nav-201', 'stanek', 'stánek', 'droids'],
-        rect: { x: 44, y: 62, w: 68, h: 60 },
-        walkTo: { x: 78, y: 132 },
+        rect: { x: 40, y: 60, w: 74, h: 68 },
+        walkTo: { x: 78, y: 142 },
+        doLabel: (s) => (s.flags.droidBought ? 'Prohlédnout stánek' : 'Koupit droida NAV-201 (50 BZ)'),
         onLook: (api) =>
           api.say(
             api.state.flags.droidBought
-              ? 'Navigačního droida NAV-201 už máš v inventáři.'
+              ? 'Navigačního droida NAV-201 už máš v batohu.'
               : 'Ve výloze stojí spolehlivý navigační droid NAV-201 za pouhých 50 Buckazoidů! Bez navigačního droida bys k lodi Deltaur nikdy netrefil.'
           ),
         onTalk: (api) => buyNavDroid(api),
@@ -1009,8 +956,9 @@ export const ACT2_ROOMS: RoomDef[] = [
         id: 'tiny_npc',
         name: 'Obchodník Tiny',
         aliases: ['tiny', 'obchodnik', 'obchodník', 'prodavac', 'prodavač', 'salesman'],
-        rect: { x: 134, y: 84, w: 32, h: 48 },
-        walkTo: { x: 144, y: 138 },
+        rect: { x: 134, y: 90, w: 36, h: 52 },
+        walkTo: { x: 144, y: 148 },
+        talkLabel: 'Promluvit s Tinym',
         onLook: (api) => api.say('Tiny ve svém legendárním kostkovaném saku. Z jeho úsměvu doslova kape poctivost... nebo spíš vyjetý olej.'),
         onTalk: (api) => talkToTiny(api),
         onDo: (api) => talkToTiny(api),
@@ -1019,8 +967,9 @@ export const ACT2_ROOMS: RoomDef[] = [
         id: 'used_ship',
         name: 'Ojetá vesmírná loď',
         aliases: ['lod', 'loď', 'raketa', 'ship', 'spaceship', 'kocabka'],
-        rect: { x: 192, y: 86, w: 96, h: 54 },
-        walkTo: { x: 220, y: 142 },
+        rect: { x: 186, y: 76, w: 112, h: 66 },
+        walkTo: { x: 224, y: 150 },
+        doLabel: (s) => (s.flags.shipBought ? 'Nastoupit a letět k Deltauru!' : 'Prohlédnout loď'),
         onLook: (api) =>
           api.say(
             api.state.flags.shipBought
@@ -1033,13 +982,23 @@ export const ACT2_ROOMS: RoomDef[] = [
     ],
     hint: (s) => {
       if (!s.flags.droidBought) return 'Kup si navigačního droida NAV-201 ve stánku vlevo (50 Buckazoidů).';
-      if (!s.flags.shipBought) return 'Promluv si s Tinym a kup si vesmírnou loď (200 Buckazoidů). Pokud nemáš peníze, vyhraj je v Baru na automatu s magnetem!';
+      if (!s.flags.shipBought) return 'Promluv si s Tinym a kup si vesmírnou loď (200 Buckazoidů). Peníze vyhraješ v Baru na automatu s magnetem!';
       return 'Nastup do své vesmírné lodi vpravo a vyraz k sárienskému křižníku Deltaur!';
     },
   },
 ];
 
-// --- ACT II HELPER INTERACTIONS ---
+// --- ACT II HELPERS ---
+
+function throwWaterAtOrat(api: import('../types').GameAPI): void {
+  api.playSfx('explosion');
+  api.removeItem('water_capsule');
+  api.state.flags.oratDead = true;
+  api.addScore('kill_orat', 15, 'Zneškodnil jsi Orata! (+15 bodů)');
+  api.say(
+    'Hodil jsi Kapsli dehydratované vody přímo do Oratovy slintající tlamy!\n\nOrat ji chňapl... na vteřinu ztuhl... nafoukl se jako obří zelený balón... a PRÁSK! V gejzíru vody a zeleného slizu z Orata zbyl jen obří zub na podlaze!'
+  );
+}
 
 function talkToElder(api: import('../types').GameAPI): void {
   api.state.flags.elderMet = true;
@@ -1061,7 +1020,7 @@ function talkToElder(api: import('../types').GameAPI): void {
   }
   const extra = api.state.flags.cartridgeDecoded
     ? `\n\n(Kód k Hvězdnému generátoru: ${api.state.selfDestructCode})`
-    : '\n\n(Pokud máš z lodi Arcada Datovou kazetu, použij ji na můj podstavec — rozluštím ji!)';
+    : '\n\n(Pokud máš z lodi Arcada Datovou kazetu, vlož ji do mého podstavce — rozluštím ji!)';
   api.say(
     `„Vítej, cizinče z hvězd! Jsem Stařešina z Kerony. Potřebuješ-li se dostat do kosmoportu Ulence Flats, věnuji ti naše pouštní vznášedlo — ale nejdřív nás zbav lidožravé příšery ORAT ve východním tunelu a přines důkaz její porážky!“${extra}`,
     'Stařešina z Kerony',
@@ -1074,7 +1033,7 @@ function decodeCartridgeAtElder(api: import('../types').GameAPI): void {
   api.state.flags.cartridgeDecoded = true;
   api.addScore('decode_cartridge', 10, 'Rozluštil jsi Datovou kazetu (+10 bodů)');
   api.say(
-    `Vložil jsi Datovou kazetu do prastaré čtečky Stařešiny! Hologram ožil schématem Hvězdného generátoru:\n\n„POZOR! Sárieni odvezli Hvězdný generátor na válečnou loď DELTAUR. Jediný způsob, jak zabránit zničení planety Xenon, je zadat do generátoru nouzový AUTODESTRUKČNÍ KÓD: ${api.state.selfDestructCode}! Zapiš si ho dobře!“`,
+    `Vložil jsi Datovou kazetu do prastaré čtečky Stařešiny! Hologram ožil schématem Hvězdného generátoru:\n\n„POZOR! Sárieni odvezli Hvězdný generátor na válečnou loď DELTAUR. Jediný způsob, jak zabránit zničení planety Xenon, je zadat do generátoru nouzový AUTODESTRUKČNÍ KÓD: ${api.state.selfDestructCode}! Zapsal jsem ti ho do Deníku.“`,
     'Stařešina z Kerony',
     'elder'
   );
@@ -1117,7 +1076,7 @@ function enterOratTunnel(api: import('../types').GameAPI): void {
     );
     return;
   }
-  api.goToRoom('kerona_orat', { x: 46, y: 152 });
+  api.goToRoom('kerona_orat', { x: 46, y: 158 });
 }
 
 function launchSkimmerRide(api: import('../types').GameAPI): void {
@@ -1129,7 +1088,7 @@ function completeSkimmerRide(api: import('../types').GameAPI): void {
   if (api.state.flags.skimmerCompleted) return;
   api.state.flags.skimmerCompleted = true;
   api.addScore('finish_skimmer', 5, 'Dojel jsi do Ulence Flats (+5 bodů)');
-  api.goToRoom('ulence_street', { x: 64, y: 152 });
+  api.goToRoom('ulence_street', { x: 64, y: 158 });
 }
 
 function offerSkimmerSale(api: import('../types').GameAPI): void {
@@ -1313,7 +1272,7 @@ function boardSpaceship(api: import('../types').GameAPI): void {
     'narrator',
     () => {
       api.state.roger.outfit = 'spacesuit';
-      api.goToRoom('deltaur_hull', { x: 46, y: 132 });
+      api.goToRoom('deltaur_hull', { x: 48, y: 146 });
     }
   );
 }

@@ -1,6 +1,7 @@
 import { ITEMS } from '../data/items';
 import { ROOM_MAP } from '../rooms';
 import {
+  ContextAction,
   DeathInfo,
   DialogRequest,
   GameAPI,
@@ -12,11 +13,11 @@ import {
   RoomDef,
   RoomId,
   SfxName,
-  Verb,
 } from '../types';
 import { audio } from './audio';
 import { executeParserCommand } from './parser';
 import { VIEW_H, VIEW_W, drawRoger, rect, strokeRect } from './pixel';
+import { preloadAllScenes } from './scenes';
 
 const SAVE_PREFIX = 'sq1_vga_save_slot_';
 
@@ -29,10 +30,18 @@ export interface SaveSlotSummary {
 }
 
 export interface HoverInfo {
-  primary: string;
-  secondary?: string;
+  title: string;
+  subtitle?: string;
   isHotspot: boolean;
   isExit: boolean;
+}
+
+export interface ContextMenuRequest {
+  title: string;
+  actions: ContextAction[];
+  clientX: number;
+  clientY: number;
+  hotspot: Hotspot;
 }
 
 export interface UIHooks {
@@ -41,6 +50,7 @@ export interface UIHooks {
   onDeath: (info: DeathInfo | null) => void;
   onKeypad: (cfg: { title: string; expectedCode: string; onSuccess: () => void; onFail: () => void } | null) => void;
   onSlotMachine: () => void;
+  onContextMenu: (req: ContextMenuRequest | null) => void;
   onToast: (text: string) => void;
   onHoverChange: (info: HoverInfo | null) => void;
   onVictory: () => void;
@@ -96,10 +106,10 @@ export function createInitialState(): GameState {
     roomId: 'arcada_closet',
     previousRoomId: null,
     roger: {
-      x: 156,
-      y: 152,
-      targetX: 156,
-      targetY: 152,
+      x: 158,
+      y: 158,
+      targetX: 158,
+      targetY: 158,
       dir: 'down',
       walking: false,
       walkFrame: 0,
@@ -124,7 +134,7 @@ export function createInitialState(): GameState {
       sarienActive: false,
       spiderX: 290,
       spiderY: 120,
-      acidDropY: 46,
+      acidDropY: 48,
       skimmerX: 160,
       skimmerProgress: 0,
       skimmerHp: 3,
@@ -149,7 +159,6 @@ export class SpaceQuestEngine {
   private stepSoundCooldown = 0;
   private mouseDownX: number | null = null;
 
-  // Ergonomic visual feedback state
   private clickMarker: { x: number; y: number; ttl: number } | null = null;
   private hoveredHotspotId: string | null = null;
   public showHotspotsPinned = false;
@@ -168,21 +177,26 @@ export class SpaceQuestEngine {
     this.ctx.imageSmoothingEnabled = false;
     this.hooks = hooks;
 
+    preloadAllScenes();
+
     this.api = {
       state: this.state,
       say: (text, speaker, portrait, onClose) => {
         this.paused = true;
+        this.hooks.onContextMenu(null);
         this.playSfx('talk');
         this.hooks.onDialog({ text, speaker, portrait, onClose });
       },
       ask: (req) => {
         this.paused = true;
+        this.hooks.onContextMenu(null);
         this.playSfx('talk');
         this.hooks.onDialog(req);
       },
       die: (title, message, quips) => {
         this.paused = true;
         this.pendingAction = null;
+        this.hooks.onContextMenu(null);
         this.state.deaths += 1;
         this.playSfx('death');
         this.hooks.onDeath({ title, message, quips });
@@ -216,10 +230,12 @@ export class SpaceQuestEngine {
       playSfx: (sfx) => this.playSfx(sfx),
       openKeypad: (title, expectedCode, onSuccess, onFail) => {
         this.paused = true;
+        this.hooks.onContextMenu(null);
         this.hooks.onKeypad({ title, expectedCode, onSuccess, onFail });
       },
       openSlotMachine: () => {
         this.paused = true;
+        this.hooks.onContextMenu(null);
         this.hooks.onSlotMachine();
       },
       showToast: (text) => this.hooks.onToast(text),
@@ -227,6 +243,7 @@ export class SpaceQuestEngine {
       saveCheckpoint: () => this.saveCheckpoint(),
       triggerVictory: () => {
         this.paused = true;
+        this.hooks.onContextMenu(null);
         this.hooks.onVictory();
       },
     };
@@ -266,6 +283,7 @@ export class SpaceQuestEngine {
     this.hooks.onDeath(null);
     this.hooks.onDialog(null);
     this.hooks.onKeypad(null);
+    this.hooks.onContextMenu(null);
     this.enterRoom('arcada_closet', ROOM_MAP.arcada_closet.defaultSpawn, true);
   }
 
@@ -273,15 +291,18 @@ export class SpaceQuestEngine {
     this.paused = p;
   }
 
-  public setVerb(verb: Verb, item?: ItemId): void {
-    // Clicking the already-selected item again un-equips it back to Smart mode!
-    if (verb === 'item' && item && this.state.selectedVerb === 'item' && this.state.selectedItem === item) {
-      this.state.selectedVerb = 'smart';
+  public selectItem(item: ItemId | null): void {
+    if (item && this.state.selectedItem === item) {
       this.state.selectedItem = null;
+      this.state.selectedVerb = 'smart';
+    } else if (item) {
+      this.state.selectedItem = item;
+      this.state.selectedVerb = 'item';
     } else {
-      this.state.selectedVerb = verb;
-      this.state.selectedItem = verb === 'item' ? item ?? null : null;
+      this.state.selectedItem = null;
+      this.state.selectedVerb = 'smart';
     }
+    this.hooks.onContextMenu(null);
     this.playSfx('click');
     this.notifyUI();
   }
@@ -313,8 +334,8 @@ export class SpaceQuestEngine {
       restored.hazard.sarienActive = false;
       restored.hazard.sarienX = 335;
       restored.hazard.spiderX = 292;
-      restored.hazard.spiderY = 120;
-      restored.hazard.acidDropY = 46;
+      restored.hazard.spiderY = 126;
+      restored.hazard.acidDropY = 48;
       if (restored.roomId === 'kerona_skimmer') {
         restored.hazard.skimmerX = 160;
         restored.hazard.skimmerProgress = 0;
@@ -331,6 +352,7 @@ export class SpaceQuestEngine {
       this.pendingAction = null;
       this.hooks.onDeath(null);
       this.hooks.onDialog(null);
+      this.hooks.onContextMenu(null);
       audio.playMusic(this.currentRoom.music);
       this.notifyUI();
       return true;
@@ -357,7 +379,8 @@ export class SpaceQuestEngine {
     try {
       const parsed = JSON.parse(raw) as { state: GameState };
       this.state = parsed.state;
-      if (!this.state.selectedVerb) this.state.selectedVerb = 'smart';
+      this.state.selectedVerb = 'smart';
+      this.state.selectedItem = null;
       this.state.started = true;
       this.api.state = this.state;
       this.paused = false;
@@ -365,6 +388,7 @@ export class SpaceQuestEngine {
       this.hooks.onDeath(null);
       this.hooks.onDialog(null);
       this.hooks.onKeypad(null);
+      this.hooks.onContextMenu(null);
       audio.unlock();
       audio.playMusic(this.currentRoom.music);
       this.saveCheckpoint();
@@ -412,6 +436,7 @@ export class SpaceQuestEngine {
     this.pendingAction = null;
     this.hoveredHotspotId = null;
     this.clickMarker = null;
+    this.hooks.onContextMenu(null);
 
     const room = ROOM_MAP[roomId];
     const pt = spawn ?? room.defaultSpawn;
@@ -439,27 +464,127 @@ export class SpaceQuestEngine {
     this.keysPressed.delete(key.toLowerCase());
   }
 
-  private getSmartActionPrefix(hs: Hotspot): string {
-    if (hs.cursor === 'exit') return '🚪 Jít';
-    if (hs.onTalk && !hs.onWalk && (hs.id.includes('npc') || hs.id.includes('elder') || hs.id.includes('barman') || hs.id.includes('bartender') || hs.id.includes('trader') || hs.id.includes('quartermaster') || hs.id.includes('band'))) {
-      return '💬 Mluvit';
+  // Build ONLY the concrete, logical actions for a clicked hotspot!
+  public buildContextActions(hs: Hotspot): ContextAction[] {
+    const actions: ContextAction[] = [];
+    const s = this.state;
+    const resolveLabel = (l: string | ((st: GameState) => string) | undefined, fallback: string) =>
+      typeof l === 'function' ? l(s) : l ?? fallback;
+
+    // 1. Exit / Walk action
+    if (hs.cursor === 'exit' && (hs.onWalk || hs.onDo)) {
+      const label = resolveLabel(hs.walkLabel, `Jít: ${hs.name}`);
+      actions.push({
+        id: 'walk',
+        icon: '🚪',
+        label,
+        walkFirst: true,
+        run: (api) => {
+          if (hs.onWalk) hs.onWalk(api);
+          else if (hs.onDo) hs.onDo(api);
+        },
+      });
+    } else if (hs.onWalk && !hs.onDo) {
+      actions.push({
+        id: 'walk',
+        icon: '🚶',
+        label: resolveLabel(hs.walkLabel, 'Jít tam'),
+        walkFirst: true,
+        run: (api) => hs.onWalk!(api),
+      });
     }
-    if (hs.onDo) return '✋ Použít';
-    if (hs.onTalk) return '💬 Mluvit';
-    return '👁️ Prozkoumat';
+
+    // 2. Primary interaction (Take / Open / Search / Use)
+    if (hs.onDo && hs.cursor !== 'exit') {
+      const isRangedAuto =
+        (hs.id === 'orat_monster' && s.inventory.includes('water_capsule')) ||
+        (hs.id === 'corridor_guard' && s.inventory.includes('pulseray')) ||
+        (hs.id === 'final_guard' && s.inventory.includes('pulseray')) ||
+        (hs.id === 'shield_emitter' && s.inventory.includes('grenade'));
+      const label = resolveLabel(hs.doLabel, 'Použít / Sebrat');
+      actions.push({
+        id: 'do',
+        icon: '✋',
+        label,
+        walkFirst: !isRangedAuto,
+        run: (api) => hs.onDo!(api),
+      });
+    }
+
+    // 3. Talk action (only if distinct from onDo or explicitly labeled)
+    if (hs.onTalk) {
+      const tLabel = hs.talkLabel ?? 'Promluvit';
+      const alreadyHasSame = actions.some((a) => a.label === tLabel);
+      if (!alreadyHasSame) {
+        actions.push({
+          id: 'talk',
+          icon: '💬',
+          label: tLabel,
+          walkFirst: false,
+          run: (api) => hs.onTalk!(api),
+        });
+      }
+    }
+
+    // 4. Look / Examine
+    if (hs.onLook) {
+      actions.push({
+        id: 'look',
+        icon: '👁️',
+        label: 'Prozkoumat',
+        walkFirst: false,
+        run: (api) => hs.onLook!(api),
+      });
+    }
+
+    // 5. Classic Sierra humor actions (only where custom-written!)
+    if (hs.onSmell) {
+      actions.push({
+        id: 'smell',
+        icon: '👃',
+        label: 'Přičichnout',
+        walkFirst: false,
+        run: (api) => hs.onSmell!(api),
+      });
+    }
+    if (hs.onTaste) {
+      actions.push({
+        id: 'taste',
+        icon: '👅',
+        label: 'Ochutnat',
+        walkFirst: false,
+        run: (api) => hs.onTaste!(api),
+      });
+    }
+
+    return actions;
+  }
+
+  public executeHotspotAction(hs: Hotspot, action: ContextAction): void {
+    this.hooks.onContextMenu(null);
+    if (!action.walkFirst || !hs.walkTo || this.currentRoom.hideRoger) {
+      action.run(this.api);
+      return;
+    }
+    const dist = Math.hypot(hs.walkTo.x - this.state.roger.x, hs.walkTo.y - this.state.roger.y);
+    if (dist < 18) {
+      action.run(this.api);
+    } else {
+      this.clickMarker = { x: hs.walkTo.x, y: hs.walkTo.y, ttl: 0.45 };
+      this.walkTo(hs.walkTo.x, hs.walkTo.y, () => action.run(this.api));
+    }
   }
 
   public describeHover(canvasX: number, canvasY: number, overrideItem?: ItemId): HoverInfo | null {
     if (!this.state.started || this.paused) return null;
     const hs = this.findHotspotAt(canvasX, canvasY);
+    const activeItem = overrideItem ?? this.state.selectedItem;
+
     if (!hs) {
-      if (overrideItem) {
-        return { primary: `🎒 Přetáhni „${ITEMS[overrideItem].name}“ na objekt ve scéně`, isHotspot: false, isExit: false };
-      }
-      if (this.state.selectedVerb === 'item' && this.state.selectedItem) {
+      if (activeItem) {
         return {
-          primary: `✋ Použít ${ITEMS[this.state.selectedItem].name} na...`,
-          secondary: 'P. klik: Zrušit',
+          title: `✋ Použít „${ITEMS[activeItem].name}“ na...`,
+          subtitle: overrideItem ? 'Přetáhni na objekt' : 'P. klik: odložit',
           isHotspot: false,
           isExit: false,
         };
@@ -467,40 +592,26 @@ export class SpaceQuestEngine {
       return null;
     }
 
-    const activeItem = overrideItem ?? (this.state.selectedVerb === 'item' ? this.state.selectedItem : null);
     if (activeItem) {
       return {
-        primary: `✋ Použít ${ITEMS[activeItem].name} → ${hs.name}`,
-        secondary: overrideItem ? 'Pusť pro použití' : 'P. klik: Zrušit předmět',
+        title: `✋ ${ITEMS[activeItem].name} → ${hs.name}`,
+        subtitle: overrideItem ? 'Pusť pro použití' : 'Klik: použít • P. klik: odložit',
         isHotspot: true,
         isExit: false,
       };
     }
 
-    const verb = this.state.selectedVerb;
-    if (verb === 'smart') {
-      const prefix = this.getSmartActionPrefix(hs);
-      const sec = hs.onLook && prefix !== '👁️ Prozkoumat' ? 'P. klik: Prozkoumat' : undefined;
-      return {
-        primary: `${prefix}: ${hs.name}`,
-        secondary: sec,
-        isHotspot: true,
-        isExit: hs.cursor === 'exit',
-      };
-    }
+    const actions = this.buildContextActions(hs);
+    const subtitle =
+      actions.length === 1
+        ? `Klik: ${actions[0].label}`
+        : hs.cursor === 'exit'
+          ? 'Klik: menu • 2× klik: projít • P. klik: prozkoumat'
+          : 'Klik: akce • P. klik: prozkoumat';
 
-    const verbPrefix: Record<Exclude<Verb, 'smart' | 'item'>, string> = {
-      walk: '🚶 Jít k',
-      look: '👁️ Prozkoumat',
-      do: '✋ Použít',
-      talk: '💬 Mluvit',
-      smell: '👃 Čichat',
-      taste: '👅 Ochutnat',
-    };
-    const label = verb === 'item' ? '✋ Použít' : verbPrefix[verb];
     return {
-      primary: `${label}: ${hs.name}`,
-      secondary: 'P. klik: Prozkoumat / Zpět',
+      title: hs.name,
+      subtitle,
       isHotspot: true,
       isExit: hs.cursor === 'exit',
     };
@@ -521,6 +632,7 @@ export class SpaceQuestEngine {
     if (!this.state.started || this.paused || this.currentRoom.isMinigame) return;
     const hs = this.findHotspotAt(canvasX, canvasY);
     if (hs && hs.cursor === 'exit') {
+      this.hooks.onContextMenu(null);
       this.pendingAction = null;
       this.state.roger.walking = false;
       if (hs.onWalk) hs.onWalk(this.api);
@@ -531,41 +643,65 @@ export class SpaceQuestEngine {
   public useItemAt(itemId: ItemId, canvasX: number, canvasY: number): void {
     if (!this.state.started || this.paused) return;
     audio.unlock();
+    this.hooks.onContextMenu(null);
     const hs = this.findHotspotAt(canvasX, canvasY);
     if (!hs) {
       this.hooks.onToast(`Přetáhni „${ITEMS[itemId].name}“ přímo na nějaký objekt ve scéně.`);
       return;
     }
-    const prevVerb = this.state.selectedVerb;
-    const prevItem = this.state.selectedItem;
-    this.state.selectedVerb = 'item';
-    this.state.selectedItem = itemId;
-    this.interactWithHotspot(hs, () => {
-      // Return cleanly to smart mode after drag-drop use!
-      if (this.state.selectedItem === itemId) {
-        this.state.selectedVerb = prevVerb === 'item' ? 'smart' : prevVerb;
-        this.state.selectedItem = prevVerb === 'item' ? null : prevItem;
-        this.notifyUI();
-      }
-    });
+    this.runUseItemOnHotspot(hs, itemId);
   }
 
-  public handlePointerDown(canvasX: number, canvasY: number, button: number): void {
+  private runUseItemOnHotspot(hs: Hotspot, itemId: ItemId): void {
+    const isRanged = itemId === 'pulseray' || itemId === 'grenade' || itemId === 'water_capsule';
+    const perform = () => {
+      let handled: boolean | void = false;
+      if (hs.onUseItem) {
+        handled = hs.onUseItem(this.api, itemId);
+      }
+      if (handled === false) {
+        this.api.say(`Použít „${ITEMS[itemId].name}“ na „${hs.name}“ nijak nepomohlo.`);
+      }
+      // Cleanly put held item back after using it!
+      if (this.state.selectedItem === itemId) {
+        this.state.selectedItem = null;
+        this.state.selectedVerb = 'smart';
+        this.notifyUI();
+      }
+    };
+
+    if (isRanged || !hs.walkTo || this.currentRoom.hideRoger) {
+      perform();
+    } else {
+      const dist = Math.hypot(hs.walkTo.x - this.state.roger.x, hs.walkTo.y - this.state.roger.y);
+      if (dist < 18) {
+        perform();
+      } else {
+        this.clickMarker = { x: hs.walkTo.x, y: hs.walkTo.y, ttl: 0.45 };
+        this.walkTo(hs.walkTo.x, hs.walkTo.y, perform);
+      }
+    }
+  }
+
+  public handlePointerDown(
+    canvasX: number,
+    canvasY: number,
+    button: number,
+    clientX: number,
+    clientY: number
+  ): void {
     audio.unlock();
     if (!this.state.started || this.paused) return;
 
     const room = this.currentRoom;
 
-    // Comfortable Right-Click:
-    // 1. If holding an inventory item -> put it away cleanly back to Smart mode!
-    // 2. Else if hovering a hotspot -> immediately LOOK at it!
-    // 3. Else if on a specific verb -> reset back to Smart mode!
+    // Right-Click:
+    // 1) If holding an item -> put it back cleanly!
+    // 2) Else if over a hotspot -> instant Look!
     if (button === 2) {
-      if (this.state.selectedVerb === 'item') {
-        this.state.selectedVerb = 'smart';
-        this.state.selectedItem = null;
-        this.playSfx('click');
-        this.notifyUI();
+      this.hooks.onContextMenu(null);
+      if (this.state.selectedItem) {
+        this.selectItem(null);
         return;
       }
       const hs = this.findHotspotAt(canvasX, canvasY);
@@ -573,12 +709,6 @@ export class SpaceQuestEngine {
         this.playSfx('click');
         if (hs.onLook) hs.onLook(this.api);
         else this.api.say(`Prohlížíš si: ${hs.name}.`);
-        return;
-      }
-      if (this.state.selectedVerb !== 'smart') {
-        this.state.selectedVerb = 'smart';
-        this.playSfx('click');
-        this.notifyUI();
       }
       return;
     }
@@ -595,29 +725,40 @@ export class SpaceQuestEngine {
     }
 
     const hs = this.findHotspotAt(canvasX, canvasY);
-    if (hs) {
-      this.interactWithHotspot(hs);
+
+    // Clicked empty floor -> close context menu and walk Roger there!
+    if (!hs) {
+      this.hooks.onContextMenu(null);
+      this.clickMarker = { x: canvasX, y: canvasY, ttl: 0.45 };
+      this.walkTo(canvasX, canvasY);
       return;
     }
 
-    // Clicked empty floor -> walk there in Smart or Walk mode!
-    if (this.state.selectedVerb === 'smart' || this.state.selectedVerb === 'walk') {
-      this.clickMarker = { x: canvasX, y: canvasY, ttl: 0.45 };
-      this.walkTo(canvasX, canvasY);
-    } else if (this.state.selectedVerb === 'look') {
-      this.api.say(`${room.title} — ${room.subtitle}. Nic zvláštního přesně tady nevidíš.`);
-    } else if (this.state.selectedVerb === 'smell') {
-      this.api.say('Přičichl jsi ke vzduchu. Voní po dobrodružství a troše spálených obvodů.');
-    } else if (this.state.selectedVerb === 'taste') {
-      this.api.say('Olizovat podlahy cizích lodí a planet nepatří do tvé pracovní náplně!');
-    } else if (this.state.selectedVerb === 'item') {
-      // Clicking floor while holding an item gently walks there without losing item
-      this.clickMarker = { x: canvasX, y: canvasY, ttl: 0.45 };
-      this.walkTo(canvasX, canvasY);
-    } else {
-      this.clickMarker = { x: canvasX, y: canvasY, ttl: 0.45 };
-      this.walkTo(canvasX, canvasY);
+    // If holding an item from the backpack -> use it immediately on this hotspot!
+    if (this.state.selectedItem) {
+      this.runUseItemOnHotspot(hs, this.state.selectedItem);
+      return;
     }
+
+    // Build concrete logical actions for this hotspot!
+    const actions = this.buildContextActions(hs);
+    if (actions.length === 0) return;
+
+    // If there is only 1 logical action (e.g. scenic look-only object), run it directly!
+    if (actions.length === 1) {
+      this.executeHotspotAction(hs, actions[0]);
+      return;
+    }
+
+    // Open sleek Context Action Menu right beside the clicked object!
+    this.playSfx('click');
+    this.hooks.onContextMenu({
+      title: hs.name,
+      actions,
+      clientX,
+      clientY,
+      hotspot: hs,
+    });
   }
 
   public handlePointerUp(): void {
@@ -627,6 +768,7 @@ export class SpaceQuestEngine {
   public runParser(command: string): void {
     if (!this.state.started || this.paused) return;
     audio.unlock();
+    this.hooks.onContextMenu(null);
     executeParserCommand(command, this.currentRoom, this.api, {
       openInventory: this.hooks.openInventory,
       openSaveLoad: this.hooks.openSaveLoad,
@@ -661,82 +803,6 @@ export class SpaceQuestEngine {
     this.state.roger.targetY = clamped.y;
     this.state.roger.walking = true;
     this.pendingAction = onArrive ? { x: clamped.x, y: clamped.y, run: onArrive } : null;
-  }
-
-  private interactWithHotspot(hs: Hotspot, afterExecute?: () => void): void {
-    const verb = this.state.selectedVerb;
-    const selectedItem = this.state.selectedItem;
-
-    const execute = () => {
-      if (verb === 'smart') {
-        if (hs.cursor === 'exit') {
-          if (hs.onWalk) hs.onWalk(this.api);
-          else if (hs.onDo) hs.onDo(this.api);
-        } else if (hs.onDo) {
-          hs.onDo(this.api);
-        } else if (hs.onTalk) {
-          hs.onTalk(this.api);
-        } else if (hs.onWalk) {
-          hs.onWalk(this.api);
-        } else if (hs.onLook) {
-          hs.onLook(this.api);
-        }
-      } else if (verb === 'look') {
-        if (hs.onLook) hs.onLook(this.api);
-        else this.api.say(`Prohlížíš si: ${hs.name}.`);
-      } else if (verb === 'do') {
-        if (hs.onDo) hs.onDo(this.api);
-        else if (hs.onWalk) hs.onWalk(this.api);
-        else this.api.say(`S „${hs.name}“ teď nic neuděláš.`);
-      } else if (verb === 'talk') {
-        if (hs.onTalk) hs.onTalk(this.api);
-        else this.api.say(`Mluvit na „${hs.name}“? Roger si chvíli povídal sám se sebou, ale odpovědi se nedočkal.`);
-      } else if (verb === 'smell') {
-        if (hs.onSmell) hs.onSmell(this.api);
-        else this.api.say(`Přičichl jsi k „${hs.name}“. Nic podezřelého.`);
-      } else if (verb === 'taste') {
-        if (hs.onTaste) hs.onTaste(this.api);
-        else this.api.say(`Opravdu nechceš olizovat „${hs.name}“!`);
-      } else if (verb === 'walk') {
-        if (hs.onWalk) hs.onWalk(this.api);
-        else if (hs.cursor === 'exit' && hs.onDo) hs.onDo(this.api);
-        else if (hs.onLook) hs.onLook(this.api);
-      } else if (verb === 'item' && selectedItem) {
-        let handled: boolean | void = false;
-        if (hs.onUseItem) {
-          handled = hs.onUseItem(this.api, selectedItem);
-        }
-        if (handled === false) {
-          this.api.say(`Použít „${ITEMS[selectedItem].name}“ na „${hs.name}“ nijak nepomohlo.`);
-        }
-      }
-      if (afterExecute) afterExecute();
-    };
-
-    const isRangedItem =
-      verb === 'item' &&
-      (selectedItem === 'pulseray' || selectedItem === 'grenade' || selectedItem === 'water_capsule');
-
-    const isInstantSmartLook = verb === 'smart' && !hs.onDo && !hs.onWalk && !hs.onTalk;
-
-    if (
-      verb === 'look' ||
-      verb === 'talk' ||
-      isRangedItem ||
-      isInstantSmartLook ||
-      !hs.walkTo ||
-      this.currentRoom.hideRoger
-    ) {
-      execute();
-    } else {
-      const dist = Math.hypot(hs.walkTo.x - this.state.roger.x, hs.walkTo.y - this.state.roger.y);
-      if (dist < 16) {
-        execute();
-      } else {
-        this.clickMarker = { x: hs.walkTo.x, y: hs.walkTo.y, ttl: 0.45 };
-        this.walkTo(hs.walkTo.x, hs.walkTo.y, execute);
-      }
-    }
   }
 
   private update(dt: number): void {
@@ -797,9 +863,10 @@ export class SpaceQuestEngine {
       if (this.keysPressed.has('arrowup') || this.keysPressed.has('w')) ky -= 1;
       if (this.keysPressed.has('arrowdown') || this.keysPressed.has('s')) ky += 1;
 
-      const speed = 112;
+      const speed = 115;
       if (kx !== 0 || ky !== 0) {
         this.pendingAction = null;
+        this.hooks.onContextMenu(null);
         const len = Math.hypot(kx, ky);
         const next = this.clampToWalkBounds(
           this.state.roger.x + (kx / len) * speed * dt,
@@ -865,17 +932,15 @@ export class SpaceQuestEngine {
 
     room.renderBg(ctx, this.state, this.totalTime);
 
-    // Subtle click-to-walk target pulse on floor
     if (this.clickMarker && this.state.started) {
       const m = this.clickMarker;
       const alpha = Math.max(0, m.ttl / 0.45);
       const r = 2 + (1 - alpha) * 5;
-      ctx.strokeStyle = `rgba(72, 232, 255, ${alpha})`;
+      ctx.strokeStyle = `rgba(85, 255, 255, ${alpha})`;
       ctx.lineWidth = 1;
       ctx.strokeRect(Math.round(m.x - r), Math.round(m.y - r * 0.5), Math.round(r * 2), Math.round(r));
     }
 
-    // Roger Wilco with perspective depth scaling
     if (!room.hideRoger && this.state.started) {
       const b = room.walkBounds;
       const sMin = b.scaleMin ?? 0.85;
@@ -899,11 +964,10 @@ export class SpaceQuestEngine {
       room.renderFg(ctx, this.state, this.totalTime);
     }
 
-    // Subtle highlight for currently hovered hotspot when dragging or holding an item,
-    // OR full hotspot highlight overlay when Alt is held or "Objekty" toggle is on!
+    // Highlight active objects when Alt held, 🔍 Objekty toggled, or dragging/holding an item
     if (this.state.started && !room.isMinigame) {
       const showAll = this.showHotspotsPinned || this.showHotspotsHold;
-      const highlightHovered = this.isDraggingItem || this.state.selectedVerb === 'item';
+      const highlightHovered = this.isDraggingItem || this.state.selectedItem !== null;
 
       for (const h of room.hotspots) {
         if (h.visible && !h.visible(this.state)) continue;
@@ -912,8 +976,8 @@ export class SpaceQuestEngine {
         if (!showAll && !(highlightHovered && isHov)) continue;
 
         const { x, y, w, h: rh } = h.rect;
-        const color = isHov ? '#ffe848' : h.cursor === 'exit' ? '#48ff98' : '#48e8ff';
-        const c = 4; // corner bracket length
+        const color = isHov ? '#FFFF55' : h.cursor === 'exit' ? '#55FF55' : '#55FFFF';
+        const c = 4;
         rect(ctx, x, y, c, 1, color);
         rect(ctx, x, y, 1, c, color);
         rect(ctx, x + w - c, y, c, 1, color);
@@ -924,7 +988,7 @@ export class SpaceQuestEngine {
         rect(ctx, x + w - 1, y + rh - c, 1, c, color);
 
         if (isHov) {
-          strokeRect(ctx, x, y, w, rh, 'rgba(255, 232, 72, 0.55)');
+          strokeRect(ctx, x, y, w, rh, 'rgba(255, 255, 85, 0.65)');
         }
       }
     }

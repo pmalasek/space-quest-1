@@ -3,6 +3,26 @@ import { Direction, RogerOutfit } from '../types';
 export const VIEW_W = 320;
 export const VIEW_H = 184;
 
+// Authentic Space Quest III (1989 SCI0) 16-Color EGA Palette
+export const EGA = {
+  black: '#000000',
+  blue: '#0000AA',
+  green: '#00AA00',
+  cyan: '#00AAAA',
+  red: '#AA0000',
+  magenta: '#AA00AA',
+  brown: '#AA5500',
+  lightGray: '#AAAAAA',
+  darkGray: '#555555',
+  brightBlue: '#5555FF',
+  brightGreen: '#55FF55',
+  brightCyan: '#55FFFF',
+  brightRed: '#FF5555',
+  brightMagenta: '#FF55FF',
+  yellow: '#FFFF55',
+  white: '#FFFFFF',
+};
+
 export function rect(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -32,6 +52,26 @@ export function strokeRect(
   ctx.fillRect(rx, ry + rh - 1, rw, 1);
   ctx.fillRect(rx, ry, 1, rh);
   ctx.fillRect(rx + rw - 1, ry, 1, rh);
+}
+
+// Helper for crisp black-ink outlined pixel rectangles (classic SCI0 look!)
+export function orect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  fill: string,
+  outline = '#000000'
+): void {
+  const rx = Math.round(x);
+  const ry = Math.round(y);
+  const rw = Math.max(1, Math.round(w));
+  const rh = Math.max(1, Math.round(h));
+  ctx.fillStyle = outline;
+  ctx.fillRect(rx - 1, ry - 1, rw + 2, rh + 2);
+  ctx.fillStyle = fill;
+  ctx.fillRect(rx, ry, rw, rh);
 }
 
 export function ditherRect(
@@ -139,65 +179,9 @@ export function line(
   }
 }
 
-export function drawGradientBands(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  colors: string[]
-): void {
-  const bandH = h / colors.length;
-  for (let i = 0; i < colors.length; i++) {
-    rect(ctx, x, y + i * bandH, w, Math.ceil(bandH) + 1, colors[i]);
-  }
-}
-
-export function drawStarfield(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  time: number,
-  seed = 42,
-  count = 55
-): void {
-  rect(ctx, x, y, w, h, '#050814');
-  for (let i = 0; i < count; i++) {
-    const hash = Math.sin(i * 127.1 + seed * 311.7) * 43758.5453;
-    const fx = hash - Math.floor(hash);
-    const hash2 = Math.sin(i * 269.5 + seed * 183.3) * 43758.5453;
-    const fy = hash2 - Math.floor(hash2);
-    const sx = Math.floor(x + fx * w);
-    const sy = Math.floor(y + fy * h);
-    const twinkle = Math.sin(time * 3 + i * 1.7) > 0.55;
-    const colors = ['#ffffff', '#a8d8ff', '#ffe8a8', '#7898c8'];
-    ctx.fillStyle = twinkle ? '#ffffff' : colors[i % colors.length];
-    ctx.fillRect(sx, sy, 1, 1);
-  }
-}
-
-export function drawPerspectiveFloor(
-  ctx: CanvasRenderingContext2D,
-  yStart: number,
-  yEnd: number,
-  baseColor: string,
-  lineColor: string,
-  tiles = 8
-): void {
-  rect(ctx, 0, yStart, VIEW_W, yEnd - yStart, baseColor);
-  for (let i = 0; i <= tiles; i++) {
-    const t = i / tiles;
-    const y = yStart + t * t * (yEnd - yStart);
-    rect(ctx, 0, y, VIEW_W, 1, lineColor);
-  }
-  const vanishX = VIEW_W / 2;
-  const vanishY = yStart - 30;
-  for (let x = -120; x <= VIEW_W + 120; x += 32) {
-    line(ctx, vanishX + (x - vanishX) * 0.25, yStart, x, yEnd, lineColor);
-  }
-}
+// =========================================================================
+// AUTHENTIC SPACE QUEST III (1989 SCI0) BLACK-OUTLINED CHARACTER SPRITES
+// =========================================================================
 
 export function drawRoger(
   ctx: CanvasRenderingContext2D,
@@ -209,7 +193,6 @@ export function drawRoger(
   outfit: RogerOutfit,
   hasJetpack = false
 ): void {
-  // x, y is Roger's feet center!
   const s = scale;
   const px = (dx: number, dy: number, w: number, h: number, c: string) => {
     ctx.fillStyle = c;
@@ -220,100 +203,109 @@ export function drawRoger(
       Math.max(1, Math.round(h * s))
     );
   };
+  const opx = (dx: number, dy: number, w: number, h: number, c: string) => {
+    px(dx - 1, dy - 1, w + 2, h + 2, '#000000');
+    px(dx, dy, w, h, c);
+  };
 
-  // Ground shadow
-  ellipse(ctx, x, y, 7 * s, 2.5 * s, 'rgba(0,0,0,0.42)');
+  // Crisp grounded pixel shadow
+  ellipse(ctx, x, y + 1, 8 * s, 2.6 * s, 'rgba(0,0,0,0.55)');
 
-  const stride = Math.sin(walkFrame * 1.8) * 2.4;
-  const armSwing = Math.cos(walkFrame * 1.8) * 1.8;
+  const stride = Math.sin(walkFrame * 1.9) * 2.6;
+  const armSwing = Math.cos(walkFrame * 1.9) * 2.0;
   const facingLeft = dir === 'left';
   const flip = facingLeft ? -1 : 1;
 
   if (outfit === 'janitor') {
-    // Classic SQ1 Roger Wilco: Grey jumpsuit, red/blue trim, blonde hair
-    // Legs
-    px(-4, -10 + Math.max(0, stride), 3, 9, '#5e6b7c');
-    px(1, -10 + Math.max(0, -stride), 3, 9, '#4c5766');
+    // Classic SQ3 Roger Wilco: Bold black outline, light-grey/dark-grey shaded jumpsuit, bright red collar, golden hair!
+    // Left & Right Legs
+    opx(-4, -12 + Math.max(0, stride), 3, 10, '#AAAAAA');
+    px(-4, -12 + Math.max(0, stride), 1, 10, '#FFFFFF'); // highlight
+    opx(1, -12 + Math.max(0, -stride), 3, 10, '#888888');
     // Boots
-    px(-4, -2 + Math.max(0, stride), 4, 2, '#222630');
-    px(1, -2 + Math.max(0, -stride), 4, 2, '#222630');
-    // Torso
-    px(-5, -22, 10, 12, '#8b9bb0');
-    px(-5, -13, 10, 2, '#2a3444'); // belt
-    px(-1, -13, 2, 2, '#e8c030'); // buckle
-    // Janitor collar stripe
-    px(-4, -22, 8, 2, '#c83838');
-    // Arms
-    px(-7, -21 + armSwing, 2, 9, '#7a8a9e');
-    px(5, -21 - armSwing, 2, 9, '#7a8a9e');
-    // Hands
-    px(-7, -12 + armSwing, 2, 2, '#f2c29b');
-    px(5, -12 - armSwing, 2, 2, '#f2c29b');
-    // Head
-    px(-4, -30, 8, 8, '#f2c29b');
-    // Blonde hair (classic Roger broom-head!)
-    px(-5, -33, 10, 4, '#f0cc40');
-    px(-5, -30, 2, 3, '#d8b028');
-    px(3, -30, 2, 3, '#d8b028');
-    // Face
+    opx(-5, -3 + Math.max(0, stride), 4, 3, '#303440');
+    opx(1, -3 + Math.max(0, -stride), 4, 3, '#222630');
+
+    // Arms behind/beside torso
+    opx(-7, -23 + armSwing, 2, 10, '#AAAAAA');
+    opx(5, -23 - armSwing, 2, 10, '#888888');
+    px(-7, -13 + armSwing, 2, 2, '#F4C49C'); // hands
+    px(5, -13 - armSwing, 2, 2, '#E0AC82');
+
+    // Torso (grey janitor jumpsuit with shading + red stripe + belt)
+    opx(-5, -25, 10, 14, '#AAAAAA');
+    px(-5, -25, 3, 14, '#CCCCCC'); // left light
+    px(2, -25, 3, 14, '#777777'); // right shadow
+    px(-5, -25, 10, 3, '#CC2222'); // iconic red shoulder yoke
+    px(-2, -25, 4, 2, '#FF5555');
+    px(-5, -14, 10, 2, '#1A1E28'); // belt
+    px(-1, -14, 2, 2, '#FFFF55'); // gold buckle
+
+    // Head with black outline
+    opx(-4, -34, 8, 8, '#F4C49C');
+    px(2, -34, 2, 8, '#D8A078'); // jaw shade
+
+    // Iconic SQ3 Blonde Flat-Top Hair!
+    opx(-5, -38, 10, 5, '#FFFF55');
+    px(-5, -38, 10, 2, '#FFFF88');
+    px(2, -36, 3, 3, '#CC9911');
+    px(-5, -35, 2, 4, '#DDAA22');
+
+    // Expressive eyes & mouth
     if (dir !== 'up') {
-      const eyeOff = dir === 'down' ? 0 : flip * 1.5;
-      px(-2 + eyeOff, -27, 1, 2, '#182030');
-      px(1 + eyeOff, -27, 1, 2, '#182030');
-      px(-1 + eyeOff, -24, 3, 1, '#b86850');
+      const eOff = dir === 'down' ? 0 : flip * 1.5;
+      px(-2 + eOff, -31, 1, 2, '#000000');
+      px(1 + eOff, -31, 1, 2, '#000000');
+      px(-1 + eOff, -28, 3, 1, '#AA5544');
     } else {
-      px(-4, -30, 8, 5, '#e8c234');
+      px(-4, -34, 8, 6, '#DDAA22');
     }
   } else if (outfit === 'spacesuit') {
-    // Jetpack behind spacesuit if equipped
     if (hasJetpack) {
-      px(-7, -24, 3, 10, '#90a4b8');
-      px(4, -24, 3, 10, '#90a4b8');
-      px(-6, -14, 2, 3, '#ff7820');
-      px(4, -14, 2, 3, '#ff7820');
-      px(-6, -12, 1, 2, '#ffe850');
-      px(5, -12, 1, 2, '#ffe850');
+      opx(-8, -26, 3, 12, '#AAAAAA');
+      opx(5, -26, 3, 12, '#888888');
+      px(-7, -14, 2, 4, '#FF5555');
+      px(5, -14, 2, 4, '#FF5555');
+      px(-7, -12, 2, 3, '#FFFF55');
+      px(5, -12, 2, 3, '#FFFF55');
     }
-    // Bulky white EVA spacesuit
-    px(-4, -10 + Math.max(0, stride), 3, 9, '#dce4f0');
-    px(1, -10 + Math.max(0, -stride), 3, 9, '#c4d0e0');
-    px(-5, -2 + Math.max(0, stride), 4, 2, '#607080');
-    px(1, -2 + Math.max(0, -stride), 4, 2, '#607080');
-    // Torso
-    px(-6, -23, 12, 13, '#edf2fa');
-    px(-4, -20, 8, 4, '#3a4a60'); // chest pack
-    px(-3, -19, 2, 2, '#e83838');
-    px(0, -19, 2, 2, '#40d870');
-    // Arms
-    px(-8, -22 + armSwing, 3, 9, '#d4deec');
-    px(5, -22 - armSwing, 3, 9, '#d4deec');
-    // Helmet
-    px(-5, -33, 10, 10, '#f4f8ff');
+    opx(-4, -12 + Math.max(0, stride), 3, 10, '#FFFFFF');
+    opx(1, -12 + Math.max(0, -stride), 3, 10, '#CCCCCC');
+    opx(-5, -3 + Math.max(0, stride), 4, 3, '#555555');
+    opx(1, -3 + Math.max(0, -stride), 4, 3, '#555555');
+    opx(-8, -24 + armSwing, 3, 10, '#E8EEF8');
+    opx(5, -24 - armSwing, 3, 10, '#C8D0DC');
+    opx(-6, -26, 12, 15, '#FFFFFF');
+    px(2, -26, 4, 15, '#CCCCCC');
+    opx(-4, -22, 8, 5, '#555555'); // life support chest pack
+    px(-3, -21, 2, 2, '#FF5555');
+    px(0, -21, 2, 2, '#55FF55');
+    // Bubble Helmet
+    opx(-5, -37, 10, 10, '#FFFFFF');
     if (dir !== 'up') {
       const vOff = dir === 'down' ? 0 : flip * 1;
-      px(-3 + vOff, -31, 6, 5, '#2868b8');
-      px(-2 + vOff, -30, 2, 2, '#88d8ff');
+      opx(-3 + vOff, -35, 6, 5, '#0000AA');
+      px(-2 + vOff, -34, 3, 2, '#55FFFF');
     }
   } else {
-    // Sarien uniform disguise!
-    px(-4, -10 + Math.max(0, stride), 3, 9, '#484c5c');
-    px(1, -10 + Math.max(0, -stride), 3, 9, '#383c4c');
-    px(-4, -2 + Math.max(0, stride), 4, 2, '#181820');
-    px(1, -2 + Math.max(0, -stride), 4, 2, '#181820');
-    // Torso armor
-    px(-5, -23, 10, 13, '#788090');
-    px(-4, -21, 8, 6, '#c82828'); // red Sarien chestplate
-    px(-5, -13, 10, 2, '#202028');
-    // Arms
-    px(-7, -22 + armSwing, 2, 9, '#687080');
-    px(5, -22 - armSwing, 2, 9, '#687080');
-    // Red Sarien helmet with dark visor
-    px(-5, -33, 10, 10, '#b82020');
-    px(-6, -30, 12, 2, '#881818');
+    // Sarien Disguise (Bold red helmet + grey/crimson armor!)
+    opx(-4, -12 + Math.max(0, stride), 3, 10, '#555555');
+    opx(1, -12 + Math.max(0, -stride), 3, 10, '#383844');
+    opx(-5, -3 + Math.max(0, stride), 4, 3, '#181820');
+    opx(1, -3 + Math.max(0, -stride), 4, 3, '#181820');
+    opx(-7, -24 + armSwing, 2, 10, '#888898');
+    opx(5, -24 - armSwing, 2, 10, '#666678');
+    opx(-5, -26, 10, 14, '#888898');
+    opx(-4, -24, 8, 7, '#AA0000');
+    px(-3, -23, 3, 5, '#FF5555');
+    px(-5, -14, 10, 2, '#111118');
+    // Sarien Helmet
+    opx(-5, -37, 10, 10, '#AA0000');
+    px(-4, -36, 4, 4, '#FF5555');
     if (dir !== 'up') {
       const vOff = dir === 'down' ? 0 : flip * 1;
-      px(-3 + vOff, -29, 6, 3, '#10141c');
-      px(-2 + vOff, -28, 4, 1, '#ff4848');
+      opx(-3 + vOff, -33, 6, 3, '#000000');
+      px(-2 + vOff, -32, 4, 1, '#FF5555');
     }
   }
 }
@@ -337,213 +329,164 @@ export function drawSarienGuard(
       Math.max(1, Math.round(h * s))
     );
   };
-  ellipse(ctx, x, y, 8 * s, 3 * s, 'rgba(0,0,0,0.45)');
-  const stride = Math.sin(walkFrame * 2) * 2;
+  const opx = (dx: number, dy: number, w: number, h: number, c: string) => {
+    px(dx - 1, dy - 1, w + 2, h + 2, '#000000');
+    px(dx, dy, w, h, c);
+  };
+
+  ellipse(ctx, x, y + 1, 9 * s, 3 * s, 'rgba(0,0,0,0.55)');
+  const stride = Math.sin(walkFrame * 2) * 2.2;
   const flip = facingLeft ? -1 : 1;
 
-  // Legs
-  px(-4, -11 + stride, 3, 10, '#3c4050');
-  px(1, -11 - stride, 3, 10, '#2c3040');
-  px(-4, -2 + stride, 4, 2, '#14141c');
-  px(1, -2 - stride, 4, 2, '#14141c');
-  // Torso
-  px(-6, -24, 12, 13, '#687084');
-  px(-5, -22, 10, 7, '#c82020');
-  px(-6, -14, 12, 2, '#1c1c24');
-  // Helmet
-  px(-5, -35, 10, 11, '#b81c1c');
-  px(-3 + flip, -31, 6, 3, '#121218');
-  px(-2 + flip, -30, 4, 1, '#ff3838');
-  // Green Sarien chin
-  px(-2 + flip, -26, 4, 2, '#58a848');
-  // Pulseray rifle
+  opx(-4, -12 + stride, 3, 11, '#555555');
+  opx(1, -12 - stride, 3, 11, '#383844');
+  opx(-5, -3 + stride, 4, 3, '#101018');
+  opx(1, -3 - stride, 4, 3, '#101018');
+  opx(-6, -27, 12, 15, '#777788');
+  opx(-5, -25, 10, 8, '#AA0000');
+  px(-4, -24, 4, 5, '#FF5555');
+  opx(-5, -38, 10, 11, '#AA0000');
+  px(-4, -37, 4, 4, '#FF5555');
+  opx(-3 + flip, -34, 6, 3, '#000000');
+  px(-2 + flip, -33, 4, 1, '#FF5555');
+  px(-2 + flip, -29, 4, 2, '#55FF55'); // green Sarien alien jaw!
+
   if (aiming) {
-    px(flip > 0 ? 4 : -13, -20, 9, 3, '#505c6c');
-    px(flip > 0 ? 12 : -15, -20, 3, 3, '#ff4040');
+    opx(flip > 0 ? 4 : -14, -22, 10, 3, '#AAAAAA');
+    px(flip > 0 ? 13 : -16, -22, 3, 3, '#FF5555');
   } else {
-    px(flip > 0 ? 4 : -8, -19, 4, 7, '#505c6c');
+    opx(flip > 0 ? 5 : -8, -21, 3, 8, '#AAAAAA');
   }
 }
 
 export function drawDeadCrewman(ctx: CanvasRenderingContext2D, x: number, y: number): void {
-  ellipse(ctx, x, y + 2, 16, 4, 'rgba(0,0,0,0.45)');
-  // Scorch mark
-  ellipse(ctx, x + 2, y + 1, 14, 5, '#1e1c24');
-  // Body lying down
-  rect(ctx, x - 12, y - 4, 15, 6, '#385898');
-  rect(ctx, x - 14, y - 3, 4, 4, '#242838'); // boots
-  rect(ctx, x + 3, y - 4, 6, 5, '#e8b890'); // head
-  rect(ctx, x + 6, y - 5, 4, 3, '#583820'); // hair
-  // Little scorch smoke puff
-  rect(ctx, x - 4, y - 6, 3, 2, '#c83030');
-}
-
-export function drawEscapePod(ctx: CanvasRenderingContext2D, x: number, y: number, crashed = false, time = 0): void {
-  if (crashed) {
-    // Crater & smoking tilted pod on Kerona
-    ellipse(ctx, x, y + 8, 38, 10, '#6a3818');
-    ellipse(ctx, x, y + 7, 32, 7, '#4a2410');
-    // Tilted body
-    poly(
-      ctx,
-      [
-        [x - 24, y + 4],
-        [x - 16, y - 18],
-        [x + 20, y - 10],
-        [x + 26, y + 8],
-      ],
-      '#cfd8e4'
-    );
-    poly(
-      ctx,
-      [
-        [x - 16, y - 18],
-        [x + 4, y - 16],
-        [x + 20, y - 10],
-        [x + 14, y - 2],
-        [x - 12, y - 6],
-      ],
-      '#94a6bc'
-    );
-    // Cracked glass canopy
-    poly(
-      ctx,
-      [
-        [x - 6, y - 13],
-        [x + 12, y - 9],
-        [x + 9, y - 1],
-        [x - 8, y - 5],
-      ],
-      '#48b8e8'
-    );
-    line(ctx, x - 2, y - 11, x + 5, y - 3, '#e8f8ff');
-    line(ctx, x + 4, y - 10, x + 1, y - 4, '#ffffff');
-    // Smoke puffs rising
-    for (let i = 0; i < 4; i++) {
-      const sy = y - 18 - ((time * 14 + i * 11) % 36);
-      const sx = x - 14 + Math.sin(time * 2 + i) * 5;
-      circle(ctx, sx, sy, 3 + (i % 2), 'rgba(90,90,100,0.6)');
-    }
-  } else {
-    // Pristine escape pod in Arcada hangar
-    ellipse(ctx, x, y + 18, 28, 7, 'rgba(0,0,0,0.45)');
-    // Landing struts
-    rect(ctx, x - 20, y + 8, 4, 10, '#506070');
-    rect(ctx, x + 16, y + 8, 4, 10, '#506070');
-    // Main capsule hull
-    ellipse(ctx, x, y - 2, 26, 16, '#dce6f2');
-    ellipse(ctx, x, y - 5, 22, 11, '#f0f6ff');
-    rect(ctx, x - 24, y - 2, 48, 4, '#c83838'); // red stripe
-    // Window
-    ellipse(ctx, x + 8, y - 5, 8, 6, '#3888d8');
-    ellipse(ctx, x + 10, y - 7, 3, 2, '#98e8ff');
-    // Hatch
-    rect(ctx, x - 14, y - 10, 12, 14, '#9aa8bc');
-    strokeRect(ctx, x - 14, y - 10, 12, 14, '#405064');
-  }
+  ellipse(ctx, x + 1, y + 2, 17, 5, 'rgba(0,0,0,0.55)');
+  orect(ctx, x - 13, y - 5, 16, 7, '#0000AA');
+  rect(ctx, x - 12, y - 4, 14, 2, '#5555FF');
+  orect(ctx, x - 16, y - 4, 4, 5, '#333340');
+  orect(ctx, x + 3, y - 5, 6, 6, '#F4C49C');
+  rect(ctx, x + 6, y - 6, 4, 3, '#AA5500');
+  // Glinting keycard edge peeking out!
+  rect(ctx, x - 3, y - 3, 4, 3, '#FFFF55');
 }
 
 export function drawSpiderDroid(ctx: CanvasRenderingContext2D, x: number, y: number, time: number): void {
-  ellipse(ctx, x, y + 4, 12, 3, 'rgba(0,0,0,0.4)');
+  ellipse(ctx, x, y + 4, 13, 3.5, 'rgba(0,0,0,0.55)');
   const legAnim = Math.sin(time * 14) * 3;
-  // 4 mechanical spider legs
-  line(ctx, x - 5, y - 6, x - 13, y + 2 + legAnim, '#607080', 2);
-  line(ctx, x - 3, y - 5, x - 9, y + 4 - legAnim, '#506070', 2);
-  line(ctx, x + 5, y - 6, x + 13, y + 2 - legAnim, '#607080', 2);
-  line(ctx, x + 3, y - 5, x + 9, y + 4 + legAnim, '#506070', 2);
-  // Armored dome body
-  ellipse(ctx, x, y - 8, 9, 6, '#8c9cb0');
-  ellipse(ctx, x, y - 10, 7, 4, '#b8c8dc');
-  // Glowing red scanner eye
-  const eyeX = x + Math.sin(time * 6) * 3;
-  rect(ctx, x - 5, y - 9, 10, 3, '#1c2028');
-  rect(ctx, eyeX - 1, y - 9, 3, 3, '#ff2828');
+  // Black-outlined mechanical legs
+  line(ctx, x - 5, y - 6, x - 14, y + 2 + legAnim, '#000000', 3);
+  line(ctx, x - 5, y - 6, x - 14, y + 2 + legAnim, '#AAAAAA', 1);
+  line(ctx, x - 3, y - 5, x - 10, y + 4 - legAnim, '#000000', 3);
+  line(ctx, x - 3, y - 5, x - 10, y + 4 - legAnim, '#888888', 1);
+  line(ctx, x + 5, y - 6, x + 14, y + 2 - legAnim, '#000000', 3);
+  line(ctx, x + 5, y - 6, x + 14, y + 2 - legAnim, '#AAAAAA', 1);
+  line(ctx, x + 3, y - 5, x + 10, y + 4 + legAnim, '#000000', 3);
+  line(ctx, x + 3, y - 5, x + 10, y + 4 + legAnim, '#888888', 1);
+  // Armored dome
+  ellipse(ctx, x, y - 9, 10, 7, '#000000');
+  ellipse(ctx, x, y - 9, 9, 6, '#AAAAAA');
+  ellipse(ctx, x - 1, y - 11, 6, 3, '#FFFFFF');
+  // Red scanner visor
+  const eyeX = x + Math.sin(time * 7) * 3;
+  orect(ctx, x - 5, y - 10, 10, 3, '#000000');
+  rect(ctx, eyeX - 1, y - 10, 3, 3, '#FF5555');
 }
 
 export function drawOrat(ctx: CanvasRenderingContext2D, x: number, y: number, time: number, dead: boolean): void {
   if (dead) {
-    // Smoking green goo crater!
-    ellipse(ctx, x, y + 2, 28, 9, '#3a6828');
-    ellipse(ctx, x, y + 1, 20, 6, '#60a838');
-    ellipse(ctx, x - 14, y - 3, 6, 3, '#78c848');
-    ellipse(ctx, x + 16, y + 4, 7, 3, '#509030');
+    ellipse(ctx, x, y + 2, 29, 10, '#000000');
+    ellipse(ctx, x, y + 2, 27, 8, '#00AA00');
+    ellipse(ctx, x, y + 1, 18, 5, '#55FF55');
+    ellipse(ctx, x - 15, y - 2, 6, 3, '#55FF55');
+    ellipse(ctx, x + 17, y + 4, 7, 3, '#00AA00');
     return;
   }
-  const breathe = Math.sin(time * 4) * 1.5;
-  ellipse(ctx, x, y + 6, 26, 7, 'rgba(0,0,0,0.45)');
-  // Massive muscular body
-  ellipse(ctx, x, y - 14 + breathe, 22, 18, '#5a7838');
-  ellipse(ctx, x - 3, y - 18 + breathe, 18, 13, '#749848');
-  // Spiky back ridge
+  const breathe = Math.sin(time * 4.5) * 1.5;
+  ellipse(ctx, x, y + 6, 28, 7, 'rgba(0,0,0,0.6)');
+  // Outlined massive beast
+  ellipse(ctx, x, y - 15 + breathe, 24, 20, '#000000');
+  ellipse(ctx, x, y - 15 + breathe, 22, 18, '#00AA00');
+  ellipse(ctx, x - 3, y - 19 + breathe, 17, 13, '#55CC44');
+  // Back spikes
   for (let i = 0; i < 4; i++) {
     poly(
       ctx,
       [
-        [x + 8 + i * 3, y - 28 + i * 5],
-        [x + 15 + i * 3, y - 31 + i * 5],
-        [x + 12 + i * 3, y - 22 + i * 5],
+        [x + 8 + i * 3, y - 30 + i * 5],
+        [x + 17 + i * 3, y - 33 + i * 5],
+        [x + 13 + i * 3, y - 22 + i * 5],
       ],
-      '#c8b858'
+      '#000000'
+    );
+    poly(
+      ctx,
+      [
+        [x + 9 + i * 3, y - 29 + i * 5],
+        [x + 15 + i * 3, y - 31 + i * 5],
+        [x + 12 + i * 3, y - 23 + i * 5],
+      ],
+      '#FFFF55'
     );
   }
-  // Huge gaping mouth
-  ellipse(ctx, x - 10, y - 12 + breathe, 11, 8, '#681828');
-  ellipse(ctx, x - 11, y - 11 + breathe, 8, 5, '#a82838');
-  // Sharp teeth
+  // Gaping toothed maw
+  ellipse(ctx, x - 10, y - 12 + breathe, 12, 9, '#000000');
+  ellipse(ctx, x - 10, y - 12 + breathe, 10, 7, '#AA0000');
   for (let i = 0; i < 4; i++) {
-    rect(ctx, x - 18 + i * 4, y - 18 + breathe, 2, 4, '#f8f0d8');
-    rect(ctx, x - 17 + i * 4, y - 8 + breathe, 2, 3, '#f8f0d8');
+    orect(ctx, x - 18 + i * 4, y - 18 + breathe, 2, 4, '#FFFFFF');
+    orect(ctx, x - 17 + i * 4, y - 8 + breathe, 2, 3, '#FFFFFF');
   }
-  // Glowing yellow eyes
-  circle(ctx, x - 12, y - 24 + breathe, 3, '#ffe830');
-  rect(ctx, x - 13, y - 25 + breathe, 2, 2, '#181818');
-  circle(ctx, x - 3, y - 25 + breathe, 3, '#ffe830');
-  rect(ctx, x - 4, y - 26 + breathe, 2, 2, '#181818');
+  // Eyes
+  circle(ctx, x - 12, y - 25 + breathe, 4, '#000000');
+  circle(ctx, x - 12, y - 25 + breathe, 3, '#FFFF55');
+  rect(ctx, x - 13, y - 26 + breathe, 2, 2, '#000000');
+  circle(ctx, x - 3, y - 26 + breathe, 4, '#000000');
+  circle(ctx, x - 3, y - 26 + breathe, 3, '#FFFF55');
+  rect(ctx, x - 4, y - 27 + breathe, 2, 2, '#000000');
   // Drool
-  const droolY = (time * 20) % 10;
-  rect(ctx, x - 14, y - 5 + droolY, 2, 4, '#a8f870');
+  const droolY = (time * 22) % 11;
+  orect(ctx, x - 14, y - 5 + droolY, 2, 4, '#55FF55');
   // Claws
-  rect(ctx, x - 20, y + 1, 7, 5, '#486028');
-  rect(ctx, x + 6, y + 1, 8, 5, '#486028');
+  orect(ctx, x - 21, y + 1, 8, 5, '#008800');
+  orect(ctx, x + 6, y + 1, 9, 5, '#008800');
 }
 
 export function drawElderHologram(ctx: CanvasRenderingContext2D, x: number, y: number, time: number): void {
-  // Stone pedestal
-  rect(ctx, x - 14, y, 28, 12, '#605868');
-  rect(ctx, x - 11, y - 3, 22, 4, '#80788c');
-  rect(ctx, x - 6, y - 4, 12, 2, '#40e8ff');
-  // Hologram cone
-  const flicker = 0.65 + Math.sin(time * 18) * 0.12;
-  ctx.fillStyle = `rgba(64, 232, 255, ${flicker * 0.22})`;
+  const flicker = 0.72 + Math.sin(time * 18) * 0.14;
   poly(
     ctx,
     [
-      [x - 6, y - 4],
-      [x + 6, y - 4],
-      [x + 18, y - 44],
-      [x - 18, y - 44],
+      [x - 7, y - 2],
+      [x + 7, y - 2],
+      [x + 20, y - 46],
+      [x - 20, y - 46],
     ],
-    `rgba(64, 232, 255, ${flicker * 0.22})`
+    `rgba(85, 255, 255, ${flicker * 0.22})`
   );
-  // Floating wise alien head
   const bob = Math.sin(time * 2.5) * 2;
-  ellipse(ctx, x, y - 26 + bob, 11, 14, `rgba(96, 238, 255, ${flicker})`);
-  ellipse(ctx, x, y - 28 + bob, 8, 10, `rgba(180, 250, 255, ${flicker})`);
-  // Glowing eyes
-  rect(ctx, x - 5, y - 28 + bob, 3, 2, '#ffffff');
-  rect(ctx, x + 2, y - 28 + bob, 3, 2, '#ffffff');
-  // Mouth
-  rect(ctx, x - 3, y - 20 + bob, 6, 1 + (Math.sin(time * 7) > 0 ? 1 : 0), '#106080');
-  // Scanline shimmer
-  for (let sy = y - 40; sy < y - 10; sy += 3) {
-    rect(ctx, x - 12, sy, 24, 1, 'rgba(200,255,255,0.22)');
+  ellipse(ctx, x, y - 26 + bob, 12, 15, `rgba(0, 170, 170, ${flicker})`);
+  ellipse(ctx, x, y - 28 + bob, 9, 11, `rgba(85, 255, 255, ${flicker})`);
+  rect(ctx, x - 5, y - 29 + bob, 3, 2, '#FFFFFF');
+  rect(ctx, x + 2, y - 29 + bob, 3, 2, '#FFFFFF');
+  rect(ctx, x - 3, y - 20 + bob, 6, 1 + (Math.sin(time * 7) > 0 ? 1 : 0), '#0000AA');
+  for (let sy = y - 42; sy < y - 10; sy += 3) {
+    rect(ctx, x - 14, sy, 28, 1, 'rgba(255,255,255,0.24)');
   }
 }
 
 export function drawSkimmer(ctx: CanvasRenderingContext2D, x: number, y: number, time: number, topDown = false): void {
   if (topDown) {
-    // Arcade desert view (pointing UP)
-    ellipse(ctx, x, y + 4, 12, 16, 'rgba(0,0,0,0.35)');
+    ellipse(ctx, x, y + 4, 13, 17, 'rgba(0,0,0,0.45)');
+    poly(
+      ctx,
+      [
+        [x, y - 18],
+        [x + 13, y + 7],
+        [x + 8, y + 15],
+        [x - 8, y + 15],
+        [x - 13, y + 7],
+      ],
+      '#000000'
+    );
     poly(
       ctx,
       [
@@ -553,7 +496,7 @@ export function drawSkimmer(ctx: CanvasRenderingContext2D, x: number, y: number,
         [x - 7, y + 13],
         [x - 11, y + 6],
       ],
-      '#d85828'
+      '#AA5500'
     );
     poly(
       ctx,
@@ -562,129 +505,131 @@ export function drawSkimmer(ctx: CanvasRenderingContext2D, x: number, y: number,
         [x + 6, y + 4],
         [x - 6, y + 4],
       ],
-      '#f08840'
+      '#FF5555'
     );
-    // Cockpit with Roger
-    ellipse(ctx, x, y - 1, 4, 5, '#3898e8');
-    circle(ctx, x, y, 2, '#f0cc40');
-    // Hover thrusters
+    ellipse(ctx, x, y - 1, 4, 5, '#55FFFF');
+    circle(ctx, x, y, 2, '#FFFF55');
     const flame = 4 + Math.sin(time * 30) * 2;
-    rect(ctx, x - 6, y + 13, 3, flame, '#48e8ff');
-    rect(ctx, x + 3, y + 13, 3, flame, '#48e8ff');
+    rect(ctx, x - 6, y + 14, 3, flame, '#55FFFF');
+    rect(ctx, x + 3, y + 14, 3, flame, '#55FFFF');
   } else {
-    // Side view parked skimmer
     const hover = Math.sin(time * 5) * 1.5;
-    ellipse(ctx, x, y + 6, 26, 5, 'rgba(0,0,0,0.4)');
+    ellipse(ctx, x, y + 6, 26, 5, 'rgba(0,0,0,0.5)');
     poly(
       ctx,
       [
-        [x - 24, y + hover],
-        [x - 14, y - 9 + hover],
-        [x + 18, y - 7 + hover],
-        [x + 26, y + hover],
-        [x + 18, y + 4 + hover],
-        [x - 20, y + 4 + hover],
+        [x - 25, y + hover],
+        [x - 14, y - 10 + hover],
+        [x + 19, y - 8 + hover],
+        [x + 27, y + hover],
+        [x + 19, y + 5 + hover],
+        [x - 21, y + 5 + hover],
       ],
-      '#d85828'
+      '#000000'
     );
-    rect(ctx, x - 12, y - 4 + hover, 26, 3, '#f0a848');
-    ellipse(ctx, x - 2, y - 8 + hover, 8, 4, '#58c8f8');
-    rect(ctx, x - 22, y + 3 + hover, 10, 2, '#40e8ff');
-    rect(ctx, x + 10, y + 3 + hover, 10, 2, '#40e8ff');
-  }
-}
-
-export function drawStarGenerator(ctx: CanvasRenderingContext2D, x: number, y: number, time: number, shieldUp: boolean, armed: boolean): void {
-  // Massive glowing pedestal
-  rect(ctx, x - 30, y + 8, 60, 14, '#384054');
-  rect(ctx, x - 24, y + 2, 48, 8, '#505c74');
-  // Vertical energy coils
-  rect(ctx, x - 22, y - 42, 6, 46, '#708098');
-  rect(ctx, x + 16, y - 42, 6, 46, '#708098');
-  rect(ctx, x - 24, y - 46, 48, 6, '#505c74');
-
-  // Pulsing star core!
-  const pulse = Math.sin(time * (armed ? 16 : 5)) * 3;
-  const coreColor = armed ? '#ff3838' : '#38e8ff';
-  const innerColor = armed ? '#ffe860' : '#ffffff';
-  circle(ctx, x, y - 20, 14 + pulse, armed ? 'rgba(255,48,48,0.35)' : 'rgba(56,232,255,0.3)');
-  circle(ctx, x, y - 20, 9 + pulse * 0.5, coreColor);
-  circle(ctx, x, y - 20, 5, innerColor);
-
-  // Orbiting plasma rings
-  const ox = Math.cos(time * 4) * 14;
-  const oy = Math.sin(time * 4) * 5;
-  circle(ctx, x + ox, y - 20 + oy, 2, '#ffe878');
-  circle(ctx, x - ox, y - 20 - oy, 2, '#ffe878');
-
-  // Protective forcefield barrier
-  if (shieldUp) {
-    for (let sx = x - 34; sx <= x + 34; sx += 8) {
-      const alpha = 0.35 + Math.sin(time * 10 + sx) * 0.15;
-      rect(ctx, sx, y - 54, 2, 72, `rgba(255, 64, 180, ${alpha})`);
-    }
-    strokeRect(ctx, x - 36, y - 54, 72, 72, '#ff50c8');
+    poly(
+      ctx,
+      [
+        [x - 23, y + hover],
+        [x - 13, y - 8 + hover],
+        [x + 17, y - 6 + hover],
+        [x + 25, y + hover],
+        [x + 17, y + 3 + hover],
+        [x - 19, y + 3 + hover],
+      ],
+      '#AA5500'
+    );
+    rect(ctx, x - 12, y - 3 + hover, 26, 3, '#FFFF55');
+    ellipse(ctx, x - 2, y - 8 + hover, 8, 4, '#55FFFF');
+    rect(ctx, x - 20, y + 3 + hover, 9, 2, '#55FFFF');
+    rect(ctx, x + 9, y + 3 + hover, 9, 2, '#55FFFF');
   }
 }
 
 export function drawAlienBartender(ctx: CanvasRenderingContext2D, x: number, y: number, time: number): void {
-  // Multi-eyed green alien behind the bar
-  rect(ctx, x - 8, y - 16, 16, 16, '#582848'); // apron/shirt
-  rect(ctx, x - 6, y - 14, 12, 12, '#e8e0d0');
-  // Head
-  ellipse(ctx, x, y - 22, 7, 7, '#68b858');
-  // 3 eyes!
-  rect(ctx, x - 4, y - 24, 2, 2, '#ffe840');
-  rect(ctx, x - 1, y - 26, 2, 2, '#ffe840');
-  rect(ctx, x + 2, y - 24, 2, 2, '#ffe840');
-  // Wiping glass animation
+  orect(ctx, x - 8, y - 16, 16, 15, '#AA00AA');
+  rect(ctx, x - 6, y - 14, 12, 12, '#FFFFFF');
+  ellipse(ctx, x, y - 22, 8, 8, '#000000');
+  ellipse(ctx, x, y - 22, 7, 7, '#00AA00');
+  rect(ctx, x - 4, y - 24, 2, 2, '#FFFF55');
+  rect(ctx, x - 1, y - 26, 2, 2, '#FFFF55');
+  rect(ctx, x + 2, y - 24, 2, 2, '#FFFF55');
   const armX = Math.sin(time * 5) * 2;
-  rect(ctx, x + 6 + armX, y - 12, 4, 6, '#68b858');
-  rect(ctx, x + 8 + armX, y - 15, 4, 5, '#80e0ff');
+  orect(ctx, x + 6 + armX, y - 12, 4, 6, '#55FF55');
+  orect(ctx, x + 8 + armX, y - 16, 4, 5, '#55FFFF');
+}
+
+export function drawAlienBand(ctx: CanvasRenderingContext2D, x: number, y: number, time: number): void {
+  const bob = Math.sin(time * 9) * 2;
+  // Musician 1 (cyan alien w/ sax)
+  ellipse(ctx, x - 12, y - 18 + bob, 6, 7, '#000000');
+  ellipse(ctx, x - 12, y - 18 + bob, 5, 6, '#5555FF');
+  orect(ctx, x - 16, y - 11 + bob, 8, 12, '#0000AA');
+  orect(ctx, x - 7, y - 13 + bob, 5, 8, '#FFFF55');
+  // Musician 2 (magenta alien w/ synth)
+  ellipse(ctx, x + 12, y - 16 - bob, 6, 7, '#000000');
+  ellipse(ctx, x + 12, y - 16 - bob, 5, 6, '#FF55FF');
+  orect(ctx, x + 8, y - 9 - bob, 8, 11, '#AA00AA');
 }
 
 export function drawTinySalesman(ctx: CanvasRenderingContext2D, x: number, y: number, time: number): void {
-  // Classic Tiny: loud plaid suit, big green alien grin!
-  ellipse(ctx, x, y + 1, 8, 3, 'rgba(0,0,0,0.4)');
-  rect(ctx, x - 5, y - 10, 4, 10, '#c86020');
-  rect(ctx, x + 1, y - 10, 4, 10, '#c86020');
-  // Plaid jacket
-  rect(ctx, x - 7, y - 22, 14, 13, '#d83878');
-  rect(ctx, x - 5, y - 22, 2, 13, '#f0d040');
-  rect(ctx, x + 3, y - 22, 2, 13, '#f0d040');
-  rect(ctx, x - 7, y - 17, 14, 2, '#f0d040');
-  // Waving arm
+  ellipse(ctx, x, y + 1, 9, 3, 'rgba(0,0,0,0.5)');
+  orect(ctx, x - 5, y - 10, 4, 10, '#AA5500');
+  orect(ctx, x + 1, y - 10, 4, 10, '#AA5500');
+  // Loud plaid jacket
+  orect(ctx, x - 7, y - 23, 14, 13, '#FF55FF');
+  rect(ctx, x - 5, y - 23, 2, 13, '#FFFF55');
+  rect(ctx, x + 3, y - 23, 2, 13, '#FFFF55');
+  rect(ctx, x - 7, y - 17, 14, 2, '#FFFF55');
   const wave = Math.sin(time * 7) * 3;
-  rect(ctx, x + 7, y - 22 + wave, 3, 7, '#d83878');
-  // Alien head
-  ellipse(ctx, x, y - 28, 6, 6, '#70c898');
-  rect(ctx, x - 3, y - 30, 2, 2, '#181818');
-  rect(ctx, x + 1, y - 30, 2, 2, '#181818');
-  rect(ctx, x - 3, y - 26, 6, 2, '#ffffff'); // big sales grin
-  // Antennae
-  line(ctx, x - 3, y - 33, x - 6, y - 38, '#70c898');
-  line(ctx, x + 3, y - 33, x + 6, y - 38, '#70c898');
-  circle(ctx, x - 6, y - 38, 1.5, '#f0e040');
-  circle(ctx, x + 6, y - 38, 1.5, '#f0e040');
+  orect(ctx, x + 7, y - 23 + wave, 3, 7, '#FF55FF');
+  ellipse(ctx, x, y - 29, 7, 7, '#000000');
+  ellipse(ctx, x, y - 29, 6, 6, '#55FF55');
+  rect(ctx, x - 3, y - 31, 2, 2, '#000000');
+  rect(ctx, x + 1, y - 31, 2, 2, '#000000');
+  rect(ctx, x - 3, y - 27, 6, 2, '#FFFFFF');
+  line(ctx, x - 3, y - 35, x - 6, y - 40, '#000000', 2);
+  line(ctx, x + 3, y - 35, x + 6, y - 40, '#000000', 2);
+  circle(ctx, x - 6, y - 40, 2, '#FFFF55');
+  circle(ctx, x + 6, y - 40, 2, '#FFFF55');
 }
 
-export function drawUsedSpaceship(ctx: CanvasRenderingContext2D, x: number, y: number, time: number): void {
-  ellipse(ctx, x, y + 16, 44, 10, 'rgba(0,0,0,0.4)');
-  // Rusty landing legs
-  rect(ctx, x - 28, y + 4, 5, 13, '#685048');
-  rect(ctx, x + 23, y + 4, 5, 13, '#685048');
-  // Main quirky retro hull
-  ellipse(ctx, x, y - 6, 40, 17, '#a89078');
-  ellipse(ctx, x, y - 10, 34, 11, '#c8b098');
-  // Patchwork plates & rust
-  rect(ctx, x - 20, y - 10, 14, 8, '#887060');
-  rect(ctx, x + 6, y - 8, 16, 7, '#c84838');
-  // Bubble canopy
-  ellipse(ctx, x - 4, y - 18, 13, 8, '#48b8e0');
-  ellipse(ctx, x - 7, y - 21, 5, 3, '#b8f4ff');
-  // Exhaust nozzles
-  rect(ctx, x - 44, y - 10, 7, 10, '#484858');
-  if (Math.sin(time * 6) > 0.2) {
-    circle(ctx, x - 46, y - 6, 3, 'rgba(180,180,180,0.5)');
+export function drawShadyTrader(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  ellipse(ctx, x, y + 1, 9, 3, 'rgba(0,0,0,0.5)');
+  orect(ctx, x - 6, y - 24, 12, 24, '#555555');
+  rect(ctx, x - 5, y - 23, 3, 22, '#777777');
+  ellipse(ctx, x, y - 29, 6, 6, '#000000');
+  ellipse(ctx, x, y - 29, 5, 5, '#55AA55');
+  orect(ctx, x - 7, y - 34, 14, 3, '#222230');
+  orect(ctx, x - 4, y - 38, 8, 4, '#222230');
+}
+
+export function drawAlertLight(ctx: CanvasRenderingContext2D, x: number, y: number, time: number, urgent = false): void {
+  const on = Math.sin(time * (urgent ? 14 : 7)) > 0;
+  if (on) {
+    circle(ctx, x, y, urgent ? 15 : 11, 'rgba(255, 45, 45, 0.25)');
+    circle(ctx, x, y, 3, '#FF5555');
+  }
+}
+
+export function drawStarGeneratorForcefield(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  time: number,
+  shieldUp: boolean,
+  armed: boolean
+): void {
+  // Animated pulsing star core overlay
+  const pulse = Math.sin(time * (armed ? 16 : 5)) * 3;
+  circle(ctx, x, y - 16, 13 + pulse, armed ? 'rgba(255,48,48,0.45)' : 'rgba(85,255,255,0.32)');
+  circle(ctx, x, y - 16, 6 + pulse * 0.4, armed ? '#FFFF55' : '#FFFFFF');
+
+  if (shieldUp) {
+    for (let sx = x - 34; sx <= x + 34; sx += 7) {
+      const alpha = 0.4 + Math.sin(time * 10 + sx) * 0.18;
+      rect(ctx, sx, y - 54, 2, 74, `rgba(255, 85, 255, ${alpha})`);
+    }
+    strokeRect(ctx, x - 36, y - 54, 72, 74, '#FF55FF');
   }
 }

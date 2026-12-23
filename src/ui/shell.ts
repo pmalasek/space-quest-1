@@ -1,18 +1,8 @@
 import { ITEMS, drawItemIcon } from '../data/items';
 import { audio } from '../engine/audio';
-import { HoverInfo, SpaceQuestEngine } from '../engine/game';
+import { ContextMenuRequest, HoverInfo, SpaceQuestEngine } from '../engine/game';
 import { VIEW_H, VIEW_W } from '../engine/pixel';
-import { DeathInfo, DialogRequest, GameState, ItemId, RoomDef, Verb } from '../types';
-
-const VERB_LABELS: Record<Exclude<Verb, 'item'>, { icon: string; label: string; key: string; hint: string }> = {
-  smart: { icon: '⚡', label: 'Chytrá', key: '1', hint: 'L. klik: chodí / používá / mluví • P. klik: prozkoumá' },
-  walk: { icon: '🚶', label: 'Chůze', key: '2', hint: 'Chůze na místo' },
-  look: { icon: '👁️', label: 'Prozkoumat', key: '3', hint: 'Prozkoumat objekt' },
-  do: { icon: '✋', label: 'Použít', key: '4', hint: 'Sebrat / Otevřít / Použít' },
-  talk: { icon: '💬', label: 'Mluvit', key: '5', hint: 'Mluvit s postavou' },
-  smell: { icon: '👃', label: 'Čichat', key: '6', hint: 'Přičichnout' },
-  taste: { icon: '👅', label: 'Ochutnat', key: '7', hint: 'Ochutnat' },
-};
+import { DeathInfo, DialogRequest, GameState, ItemId, RoomDef } from '../types';
 
 const PORTRAIT_ICONS: Record<string, string> = {
   roger: '🧑‍🚀',
@@ -29,7 +19,7 @@ const PORTRAIT_ICONS: Record<string, string> = {
 export function mountGameShell(root: HTMLElement): void {
   root.innerHTML = `
     <div class="sq-app">
-      <!-- Native-style App Title / Header Bar -->
+      <!-- Sleek SCI0 Desktop App Header Bar (No cluttered 7-verb toolbar!) -->
       <header class="sq-appbar">
         <div class="sq-appbar-left">
           <div class="sq-brand">
@@ -40,7 +30,7 @@ export function mountGameShell(root: HTMLElement): void {
           <span class="sq-act-badge" id="sq-act-badge">AKT 1</span>
           <div class="sq-loc-info">
             <span class="sq-room-title" id="sq-room-title">Sárienská hrozba</span>
-            <span class="sq-room-sub" id="sq-room-sub">VGA Deluxe Edition</span>
+            <span class="sq-room-sub" id="sq-room-sub">SCI0 EGA Edition</span>
           </div>
         </div>
 
@@ -49,10 +39,10 @@ export function mountGameShell(root: HTMLElement): void {
           <span class="sq-stat-pill sq-bz" id="sq-bz" title="Buckazoidy">💰 0 BZ</span>
           <span class="sq-stat-pill sq-score" id="sq-score" title="Skóre">⭐ 0 / 202</span>
           <div class="sq-divider"></div>
-          <button class="sq-tool-btn" id="btn-hotspots" title="Zvýraznit aktivní objekty ve scéně (nebo podrž Alt)">🔍 Objekty</button>
+          <button class="sq-tool-btn" id="btn-hotspots" title="Zvýraznit aktivní objekty ve scéně (Alt / Tab)">🔍 Objekty</button>
           <button class="sq-tool-btn" id="btn-hint" title="Kniha nápověd">💡 Nápověda</button>
-          <button class="sq-tool-btn" id="btn-saveload" title="Uložit / Načíst hru (F5)">💾 Pozice</button>
-          <button class="sq-tool-btn mobile-only" id="btn-mobile-inv" title="Otevřít batoh (Tab)">🎒 Batoh</button>
+          <button class="sq-tool-btn" id="btn-saveload" title="Uložit / Načíst pozici (F5)">💾 Pozice</button>
+          <button class="sq-tool-btn mobile-only" id="btn-mobile-inv" title="Otevřít batoh">🎒 Batoh</button>
           <button class="sq-tool-btn icon-only" id="btn-parser-toggle" title="Zobrazit/skrýt textový parser">⌨️</button>
           <button class="sq-tool-btn icon-only" id="btn-crt" title="CRT skenovací linky">📺</button>
           <button class="sq-tool-btn icon-only" id="btn-mute" title="Zvuk a hudba">🔊</button>
@@ -61,41 +51,21 @@ export function mountGameShell(root: HTMLElement): void {
 
       <!-- Full-Height Application Workspace -->
       <div class="sq-workspace">
-        <!-- Center Stage Column -->
+        <!-- Main Stage Column (Maximized SQ3 EGA Viewport!) -->
         <section class="sq-stage-col">
-          <!-- Ergonomic Action Strip -->
-          <div class="sq-action-strip">
-            <div class="sq-verb-group" id="sq-verbs">
-              ${(['smart', 'walk', 'look', 'do', 'talk', 'smell', 'taste'] as Array<Exclude<Verb, 'item'>>)
-                .map(
-                  (v) => `
-                <button class="sq-verb-btn" data-verb="${v}" title="${VERB_LABELS[v].hint} (klávesa ${VERB_LABELS[v].key})">
-                  <span class="sq-verb-ico">${VERB_LABELS[v].icon}</span>
-                  <span class="sq-verb-txt">${VERB_LABELS[v].label}</span>
-                </button>`
-                )
-                .join('')}
-            </div>
-
-            <div class="sq-live-action" id="sq-live-action">
-              <span class="sq-live-primary" id="sq-live-primary">⚡ Levý klik: Chůze / Akce</span>
-              <span class="sq-live-secondary" id="sq-live-secondary">Pravý klik: Prozkoumat</span>
-            </div>
-          </div>
-
-          <!-- Maximized Crisp VGA Canvas Area -->
           <div class="sq-viewport-area" id="sq-viewport-area">
             <div class="sq-canvas-frame" id="sq-canvas-frame">
               <canvas id="sq-canvas" width="${VIEW_W}" height="${VIEW_H}"></canvas>
               <div class="sq-crt-overlay" id="sq-crt-overlay"></div>
               <div class="sq-cursor-tip hidden" id="sq-cursor-tip"></div>
+              <div class="sq-context-menu hidden" id="sq-context-menu"></div>
               <div class="sq-toast hidden" id="sq-toast"></div>
             </div>
 
             <!-- Title Screen Overlay -->
             <div class="sq-overlay sq-title-screen" id="sq-title-screen">
               <div class="sq-title-card">
-                <div class="sq-sierra-tag">SIERRA VGA DELUXE REMAKE • TYPESCRIPT</div>
+                <div class="sq-sierra-tag">SPACE QUEST III (SCI0 EGA) REMAKE • TYPESCRIPT</div>
                 <h1 class="sq-logo">SPACE QUEST I</h1>
                 <h2 class="sq-sublogo">SÁRIENSKÁ HROZBA</h2>
                 <p class="sq-tagline">
@@ -104,11 +74,11 @@ export function mountGameShell(root: HTMLElement): void {
                 </p>
                 <div class="sq-title-buttons">
                   <button class="sq-primary-btn" id="btn-new-game">🚀 Spustit novou hru</button>
-                  <button class="sq-secondary-btn hidden" id="btn-continue-game">📂 Načíst uloženou hru</button>
+                  <button class="sq-secondary-btn hidden" id="btn-continue-game">📂 Pokračovat</button>
                   <button class="sq-secondary-btn" id="btn-controls">❓ Ovládání</button>
                 </div>
                 <div class="sq-title-footer">
-                  Chytrý levý klik • Pravý klik = Prozkoumat • Přetahování z batohu myší • Český i anglický parser
+                  Klik na zem = chůze • Klik na objekt = kontextové menu akcí • Batoh vždy po ruce • Český/anglický parser
                 </div>
               </div>
             </div>
@@ -117,56 +87,52 @@ export function mountGameShell(root: HTMLElement): void {
             <div class="sq-overlay hidden" id="sq-modal-overlay"></div>
           </div>
 
-          <!-- Docked Retro Text Parser Prompt -->
+          <!-- Docked Retro SQ3 Parser Prompt -->
           <form class="sq-parser-bar" id="sq-parser-form" autocomplete="off">
-            <span class="sq-parser-badge">PARSER</span>
+            <span class="sq-parser-badge">SQ3 PARSER</span>
             <span class="sq-parser-prompt">&gt;</span>
             <input
               type="text"
               id="sq-parser-input"
               class="sq-parser-input"
-              placeholder="Napiš příkaz (např. rozhledni se, vezmi mop, otevri dvere, pouzij vodu na orat, napoveda)..."
+              placeholder="Volitelný příkaz (např. rozhledni se, vezmi mop, otevri dvere, pouzij vodu na orat, napoveda)..."
             />
             <button type="submit" class="sq-parser-submit">Enter ↵</button>
           </form>
         </section>
 
-        <!-- Always-Visible Docked Backpack & Field Notes Sidebar (Desktop >= 960px) -->
+        <!-- Always-Visible Docked Backpack & Notes Sidebar (Desktop >= 960px) -->
         <aside class="sq-sidebar" id="sq-sidebar">
-          <!-- Held Item Banner -->
           <div class="sq-held-bar hidden" id="sq-held-bar">
             <canvas id="held-item-canvas" width="24" height="24"></canvas>
             <div class="sq-held-info">
-              <span class="sq-held-tag">V RUCE (klikni do scény)</span>
+              <span class="sq-held-tag">POUŽÍT NA OBJEKT VE SCÉNĚ</span>
               <strong id="sq-held-name">—</strong>
             </div>
             <button class="sq-held-cancel" id="btn-held-cancel" title="Odložit zpět do batohu (Pravý klik)">✕</button>
           </div>
 
-          <!-- Backpack Grid -->
           <div class="sq-side-section sq-backpack-section">
             <div class="sq-side-header">
               <span>🎒 Batoh</span>
               <span class="sq-side-count" id="sq-inv-count">0 věcí</span>
             </div>
-            <div class="sq-side-hint">Klikni nebo přetáhni věc přímo do scény</div>
+            <div class="sq-side-hint">Klikni nebo přetáhni věc na objekt ve hře</div>
             <div class="sq-side-grid" id="sq-side-grid"></div>
           </div>
 
-          <!-- Instant Selected/Hovered Item Inspector -->
           <div class="sq-side-section sq-inspector-section" id="sq-inspector-section">
-            <div class="sq-inspector-title" id="sq-insp-title">Předmět v batohu</div>
+            <div class="sq-inspector-title" id="sq-insp-title">Batoh</div>
             <div class="sq-inspector-desc" id="sq-insp-desc">
-              Až něco sebereš, zobrazí se to tady. Kliknutím věc vezmeš do ruky, nebo ji rovnou přetáhni myší na objekt ve hře.
+              Až něco sebereš, zobrazí se to tady. Kliknutím věc vezmeš do ruky, nebo ji přetáhni myší přímo do scény.
             </div>
             <div class="sq-inspector-actions hidden" id="sq-insp-actions">
-              <button class="sq-mini-btn primary" id="btn-insp-equip">✋ Vzít</button>
+              <button class="sq-mini-btn primary" id="btn-insp-equip">✋ Použít</button>
               <button class="sq-mini-btn" id="btn-insp-smell" title="Přičichnout">👃</button>
               <button class="sq-mini-btn" id="btn-insp-taste" title="Ochutnat">👅</button>
             </div>
           </div>
 
-          <!-- Mission Log & Quick Tips -->
           <div class="sq-side-section sq-notes-section">
             <div class="sq-side-header">
               <span>📋 Deník &amp; Ovládání</span>
@@ -174,10 +140,10 @@ export function mountGameShell(root: HTMLElement): void {
             </div>
             <div class="sq-code-pill hidden" id="sq-code-pill">🔑 Kód generátoru: <strong>6858</strong></div>
             <div class="sq-quick-keys">
-              <span><b>L. klik</b> akce / chůze</span>
-              <span><b>P. klik</b> prozkoumat / zrušit</span>
-              <span><b>2× klik</b> rychlý průchod</span>
-              <span><b>Alt</b> zvýraznit objekty</span>
+              <span><b>Klik na zem</b> chůze</span>
+              <span><b>Klik na objekt</b> menu akcí</span>
+              <span><b>Pravý klik</b> prozkoumat</span>
+              <span><b>2× klik dveře</b> hned projít</span>
             </div>
           </div>
         </aside>
@@ -188,6 +154,7 @@ export function mountGameShell(root: HTMLElement): void {
   const canvas = root.querySelector<HTMLCanvasElement>('#sq-canvas')!;
   const canvasFrame = root.querySelector<HTMLDivElement>('#sq-canvas-frame')!;
   const cursorTip = root.querySelector<HTMLDivElement>('#sq-cursor-tip')!;
+  const contextMenuEl = root.querySelector<HTMLDivElement>('#sq-context-menu')!;
   const toastEl = root.querySelector<HTMLDivElement>('#sq-toast')!;
   const titleScreen = root.querySelector<HTMLDivElement>('#sq-title-screen')!;
   const modalOverlay = root.querySelector<HTMLDivElement>('#sq-modal-overlay')!;
@@ -200,8 +167,6 @@ export function mountGameShell(root: HTMLElement): void {
   const scoreEl = root.querySelector<HTMLSpanElement>('#sq-score')!;
   const bzEl = root.querySelector<HTMLSpanElement>('#sq-bz')!;
   const timerEl = root.querySelector<HTMLSpanElement>('#sq-timer')!;
-  const livePrimary = root.querySelector<HTMLSpanElement>('#sq-live-primary')!;
-  const liveSecondary = root.querySelector<HTMLSpanElement>('#sq-live-secondary')!;
 
   const sideGrid = root.querySelector<HTMLDivElement>('#sq-side-grid')!;
   const invCountEl = root.querySelector<HTMLSpanElement>('#sq-inv-count')!;
@@ -224,6 +189,7 @@ export function mountGameShell(root: HTMLElement): void {
   let inspectedItem: ItemId | null = null;
   let draggingItem: ItemId | null = null;
   let lastInventoryKey = '';
+  let contextMenuOpen = false;
   const cmdHistory: string[] = [];
   let cmdHistoryIdx = -1;
 
@@ -234,6 +200,58 @@ export function mountGameShell(root: HTMLElement): void {
     toastTimeout = window.setTimeout(() => {
       toastEl.classList.add('hidden');
     }, 3200);
+  }
+
+  function closeContextMenu(): void {
+    contextMenuOpen = false;
+    contextMenuEl.classList.add('hidden');
+    contextMenuEl.innerHTML = '';
+  }
+
+  function renderContextMenu(req: ContextMenuRequest | null): void {
+    if (!req) {
+      closeContextMenu();
+      return;
+    }
+    contextMenuOpen = true;
+    cursorTip.classList.add('hidden');
+
+    contextMenuEl.innerHTML = `
+      <div class="sq-ctx-header">${escapeHtml(req.title)}</div>
+      <div class="sq-ctx-list">
+        ${req.actions
+          .map(
+            (a, idx) => `
+          <button class="sq-ctx-btn" data-ctx-idx="${idx}">
+            <span class="sq-ctx-ico">${a.icon}</span>
+            <span>${escapeHtml(a.label)}</span>
+          </button>`
+          )
+          .join('')}
+      </div>
+    `;
+    contextMenuEl.classList.remove('hidden');
+
+    // Position cleanly inside canvas frame without clipping edges!
+    const fr = canvasFrame.getBoundingClientRect();
+    const mw = contextMenuEl.offsetWidth || 195;
+    const mh = contextMenuEl.offsetHeight || 120;
+    let left = req.clientX - fr.left + 8;
+    let top = req.clientY - fr.top + 8;
+    if (left + mw > fr.width - 8) left = Math.max(8, req.clientX - fr.left - mw - 8);
+    if (top + mh > fr.height - 8) top = Math.max(8, fr.height - mh - 8);
+    contextMenuEl.style.left = `${left}px`;
+    contextMenuEl.style.top = `${top}px`;
+
+    contextMenuEl.querySelectorAll<HTMLButtonElement>('[data-ctx-idx]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const idx = Number(btn.dataset.ctxIdx);
+        const action = req.actions[idx];
+        closeContextMenu();
+        engine.executeHotspotAction(req.hotspot, action);
+      });
+    });
   }
 
   function closeModal(resume = true): void {
@@ -250,12 +268,12 @@ export function mountGameShell(root: HTMLElement): void {
       inspDesc.textContent =
         engine.state.inventory.length === 0
           ? 'Zatím máš prázdné kapsy. Sebrané předměty se objeví tady.'
-          : 'Klikni na předmět, abys ho vzal do ruky, nebo ho přetáhni myší přímo do scény.';
+          : 'Klikni na věc pro použití ve scéně, nebo ji rovnou přetáhni myší na objekt.';
       inspActions.classList.add('hidden');
       return;
     }
     const def = ITEMS[id];
-    const isEquipped = engine.state.selectedVerb === 'item' && engine.state.selectedItem === id;
+    const isEquipped = engine.state.selectedItem === id;
     inspTitle.textContent = def.name;
     inspDesc.textContent = customText ?? def.description;
     inspActions.classList.remove('hidden');
@@ -266,8 +284,7 @@ export function mountGameShell(root: HTMLElement): void {
   function renderSidebarBackpack(state: GameState): void {
     invCountEl.textContent = `${state.inventory.length} ${state.inventory.length === 1 ? 'věc' : state.inventory.length >= 2 && state.inventory.length <= 4 ? 'věci' : 'věcí'}`;
 
-    // Held item bar
-    if (state.selectedVerb === 'item' && state.selectedItem) {
+    if (state.selectedItem) {
       heldBar.classList.remove('hidden');
       heldName.textContent = ITEMS[state.selectedItem].name;
       const hctx = heldCanvas.getContext('2d');
@@ -276,7 +293,7 @@ export function mountGameShell(root: HTMLElement): void {
       heldBar.classList.add('hidden');
     }
 
-    const invKey = `${state.inventory.join(',')}|${state.selectedVerb}|${state.selectedItem ?? ''}`;
+    const invKey = `${state.inventory.join(',')}|${state.selectedItem ?? ''}`;
     if (invKey === lastInventoryKey) return;
     lastInventoryKey = invKey;
 
@@ -288,13 +305,13 @@ export function mountGameShell(root: HTMLElement): void {
 
     sideGrid.innerHTML = state.inventory
       .map((id) => {
-        const active = state.selectedVerb === 'item' && state.selectedItem === id;
+        const active = state.selectedItem === id;
         return `
           <button
             class="sq-bag-tile ${active ? 'active' : ''}"
             data-bag-item="${id}"
             draggable="true"
-            title="${escapeHtml(ITEMS[id].name)} — Klikni nebo přetáhni do scény (P. klik: prozkoumat)"
+            title="${escapeHtml(ITEMS[id].name)} — Klikni nebo přetáhni na objekt ve hře"
           >
             <canvas class="sq-bag-icon" data-bag-icon="${id}" width="32" height="32"></canvas>
             <span class="sq-bag-name">${escapeHtml(ITEMS[id].name)}</span>
@@ -313,14 +330,12 @@ export function mountGameShell(root: HTMLElement): void {
       const id = btn.dataset.bagItem as ItemId;
 
       btn.addEventListener('click', () => {
-        engine.setVerb('item', id);
+        engine.selectItem(id);
         updateInspector(id);
       });
 
       btn.addEventListener('mouseenter', () => {
-        if (!engine.state.selectedItem) {
-          updateInspector(id);
-        }
+        if (!engine.state.selectedItem) updateInspector(id);
       });
 
       btn.addEventListener('contextmenu', (e) => {
@@ -329,10 +344,10 @@ export function mountGameShell(root: HTMLElement): void {
         engine.api.say(ITEMS[id].description, ITEMS[id].name);
       });
 
-      // Drag and drop directly onto canvas!
       btn.addEventListener('dragstart', (e) => {
         draggingItem = id;
         engine.isDraggingItem = true;
+        closeContextMenu();
         updateInspector(id);
         e.dataTransfer?.setData('text/plain', id);
         if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
@@ -357,33 +372,17 @@ export function mountGameShell(root: HTMLElement): void {
   }
 
   function renderHoverInfo(info: HoverInfo | null, clientX?: number, clientY?: number): void {
-    if (!info) {
+    if (contextMenuOpen || !info) {
       cursorTip.classList.add('hidden');
-      canvas.style.cursor =
-        engine.state.selectedVerb === 'item' ? 'grabbing' : engine.state.selectedVerb === 'look' ? 'help' : 'default';
-
-      if (engine.state.selectedVerb === 'item' && engine.state.selectedItem) {
-        livePrimary.textContent = `✋ Držíš: ${ITEMS[engine.state.selectedItem].name}`;
-        liveSecondary.textContent = 'Klikni na cíl • P. klik: Odložit';
-      } else if (engine.state.selectedVerb === 'smart') {
-        livePrimary.textContent = '⚡ Levý klik: Chůze / Akce';
-        liveSecondary.textContent = 'Pravý klik: Prozkoumat';
-      } else {
-        const v = engine.state.selectedVerb as Exclude<Verb, 'item'>;
-        livePrimary.textContent = `${VERB_LABELS[v].icon} Režim: ${VERB_LABELS[v].label}`;
-        liveSecondary.textContent = 'Pravý klik: Zpět na Chytrý';
-      }
+      canvas.style.cursor = engine.state.selectedItem ? 'grabbing' : 'default';
       return;
     }
 
-    livePrimary.textContent = info.primary;
-    liveSecondary.textContent = info.secondary ?? '';
-    canvas.style.cursor = engine.state.selectedVerb === 'item' || draggingItem ? 'copy' : info.isHotspot ? 'pointer' : 'default';
+    canvas.style.cursor = engine.state.selectedItem || draggingItem ? 'copy' : info.isHotspot ? 'pointer' : 'default';
 
-    // Mouse-following crisp tooltip inside the canvas frame
-    cursorTip.innerHTML = info.secondary
-      ? `<strong>${escapeHtml(info.primary)}</strong><span class="sq-tip-sub">${escapeHtml(info.secondary)}</span>`
-      : `<strong>${escapeHtml(info.primary)}</strong>`;
+    cursorTip.innerHTML = info.subtitle
+      ? `<strong>${escapeHtml(info.title)}</strong><span class="sq-tip-sub">${escapeHtml(info.subtitle)}</span>`
+      : `<strong>${escapeHtml(info.title)}</strong>`;
     cursorTip.classList.remove('hidden');
 
     if (clientX !== undefined && clientY !== undefined) {
@@ -414,7 +413,7 @@ export function mountGameShell(root: HTMLElement): void {
           <span class="sq-modal-title">${escapeHtml(speaker)}</span>
         </div>
         <div class="sq-modal-body sq-pre">${escapeHtml(req.text)}</div>
-        <div class="sq-modal-actions ${hasChoices ? 'sq-choices-col' : ''}" id="sq-dialog-actions">
+        <div class="sq-modal-actions ${hasChoices ? 'sq-choices-col' : ''}">
           ${
             hasChoices
               ? req.choices!
@@ -448,7 +447,6 @@ export function mountGameShell(root: HTMLElement): void {
       const okBtn = modalOverlay.querySelector<HTMLButtonElement>('#sq-dialog-ok')!;
       okBtn.focus();
       okBtn.addEventListener('click', dismiss);
-      // Clicking backdrop dismisses simple narrator dialog effortlessly!
       modalOverlay.onclick = (e) => {
         if (e.target === modalOverlay) {
           modalOverlay.onclick = null;
@@ -476,9 +474,7 @@ export function mountGameShell(root: HTMLElement): void {
     modalOverlay.classList.remove('hidden');
 
     modalOverlay.querySelector('#btn-retry-checkpoint')?.addEventListener('click', () => {
-      if (!engine.restoreCheckpoint()) {
-        engine.startNewGame();
-      }
+      if (!engine.restoreCheckpoint()) engine.startNewGame();
     });
     modalOverlay.querySelector('#btn-death-load')?.addEventListener('click', () => openSaveLoadModal());
     modalOverlay.querySelector('#btn-death-new')?.addEventListener('click', () => {
@@ -490,6 +486,7 @@ export function mountGameShell(root: HTMLElement): void {
   function openInventoryModal(): void {
     if (!engine.state.started) return;
     modalOverlay.onclick = null;
+    closeContextMenu();
     engine.setPaused(true);
     const inv = engine.state.inventory;
 
@@ -497,13 +494,13 @@ export function mountGameShell(root: HTMLElement): void {
       <div class="sq-modal sq-inv-modal">
         <div class="sq-modal-header">
           <span class="sq-portrait">🎒</span>
-          <span class="sq-modal-title">Batoh Rogera Wilca (${inv.length} věcí • ${engine.state.buckazoids} BZ)</span>
+          <span class="sq-modal-title">Batoh (${inv.length} věcí • ${engine.state.buckazoids} BZ)</span>
           <button class="sq-close-x" id="btn-inv-close">✕</button>
         </div>
         ${
           inv.length === 0
             ? `<div class="sq-modal-body">Kapsy tvé kombinézy jsou úplně prázdné.</div>`
-            : `<div class="sq-inv-grid" id="sq-inv-grid">
+            : `<div class="sq-inv-grid">
                 ${inv
                   .map(
                     (id) => `
@@ -514,7 +511,7 @@ export function mountGameShell(root: HTMLElement): void {
                   )
                   .join('')}
               </div>
-              <div class="sq-inv-detail" id="sq-inv-detail">Vyber předmět pro detail nebo použití.</div>`
+              <div class="sq-inv-detail" id="sq-inv-detail">Vyber předmět.</div>`
         }
         <div class="sq-modal-actions" id="sq-inv-actions">
           <button class="sq-secondary-btn" id="btn-inv-done">Zavřít</button>
@@ -534,20 +531,18 @@ export function mountGameShell(root: HTMLElement): void {
 
     const selectPreview = (id: ItemId) => {
       const def = ITEMS[id];
-      if (detailEl) {
-        detailEl.innerHTML = `<strong>${escapeHtml(def.name)}</strong><br/>${escapeHtml(def.description)}`;
-      }
+      if (detailEl) detailEl.innerHTML = `<strong>${escapeHtml(def.name)}</strong><br/>${escapeHtml(def.description)}`;
       if (actionsEl) {
         actionsEl.innerHTML = `
           <button class="sq-primary-btn" id="btn-inv-equip">✋ Vzít do ruky</button>
-          <button class="sq-secondary-btn" id="btn-inv-smell">👃 Přičichnout</button>
-          <button class="sq-secondary-btn" id="btn-inv-taste">👅 Ochutnat</button>
+          <button class="sq-secondary-btn" id="btn-inv-smell">👃</button>
+          <button class="sq-secondary-btn" id="btn-inv-taste">👅</button>
           <button class="sq-secondary-btn" id="btn-inv-done">Zavřít</button>
         `;
         actionsEl.querySelector('#btn-inv-equip')?.addEventListener('click', () => {
-          engine.setVerb('item', id);
+          engine.selectItem(id);
           closeModal(true);
-          showToast(`✋ V ruce máš: ${def.name} — klikni na cíl ve scéně.`);
+          showToast(`✋ Klikni na objekt, na který chceš použít: ${def.name}`);
         });
         actionsEl.querySelector('#btn-inv-smell')?.addEventListener('click', () => {
           if (detailEl) detailEl.innerHTML = `<strong>👃 ${escapeHtml(def.name)}:</strong><br/>${escapeHtml(def.smell)}`;
@@ -565,15 +560,9 @@ export function mountGameShell(root: HTMLElement): void {
         btn.classList.add('selected');
         selectPreview(btn.dataset.item as ItemId);
       });
-      btn.addEventListener('dblclick', () => {
-        const id = btn.dataset.item as ItemId;
-        engine.setVerb('item', id);
-        closeModal(true);
-      });
     });
 
     if (inv.length > 0) selectPreview(engine.state.selectedItem ?? inv[0]);
-
     modalOverlay.querySelector('#btn-inv-close')?.addEventListener('click', () => closeModal(true));
     modalOverlay.querySelector('#btn-inv-done')?.addEventListener('click', () => closeModal(true));
   }
@@ -667,7 +656,7 @@ export function mountGameShell(root: HTMLElement): void {
             s.buckazoids += 25;
             engine.playSfx('slot_win');
             engine.api.refreshUI();
-            renderSlot(['💎', '💎', '💎'], 'Další malá výhra +25 BZ! Automat začíná podivně jiskřit — raději běž nakupovat loď!');
+            renderSlot(['💎', '💎', '💎'], 'Další malá výhra +25 BZ! Raději běž nakupovat loď!');
             return;
           }
           s.flags.slotWon = true;
@@ -675,10 +664,7 @@ export function mountGameShell(root: HTMLElement): void {
           engine.playSfx('slot_win');
           engine.api.addScore('rig_slot', 5, 'Vyhrál jsi jackpot s magnetem! (+5 bodů)');
           engine.api.refreshUI();
-          renderSlot(
-            ['💎', '💎', '💎'],
-            'JACKPOT!! Díky tvému magnetu se všechny tři válce zastavily na diamantech! Automat vysypal 255 Buckazoidů!'
-          );
+          renderSlot(['💎', '💎', '💎'], 'JACKPOT!! Automat vysypal 255 Buckazoidů! Teď si můžeš u Tinyho koupit loď i droida!');
         } else {
           const roll = Math.random();
           if (roll < 0.35) {
@@ -711,6 +697,7 @@ export function mountGameShell(root: HTMLElement): void {
 
   function openSaveLoadModal(): void {
     modalOverlay.onclick = null;
+    closeContextMenu();
     engine.setPaused(true);
     const slots = engine.listSaveSlots();
     modalOverlay.innerHTML = `
@@ -764,9 +751,9 @@ export function mountGameShell(root: HTMLElement): void {
   function openHintModal(): void {
     if (!engine.state.started) return;
     modalOverlay.onclick = null;
+    closeContextMenu();
     engine.setPaused(true);
     const room = engine.currentRoom;
-    const hintText = room.hint(engine.state);
     modalOverlay.innerHTML = `
       <div class="sq-modal">
         <div class="sq-modal-header">
@@ -775,7 +762,7 @@ export function mountGameShell(root: HTMLElement): void {
           <button class="sq-close-x" id="btn-hint-close">✕</button>
         </div>
         <div class="sq-modal-body">
-          <p>${escapeHtml(hintText)}</p>
+          <p>${escapeHtml(room.hint(engine.state))}</p>
           ${
             engine.state.flags.cartridgeDecoded
               ? `<p class="sq-code-note">🔑 Autodestrukční kód Hvězdného generátoru: <strong>${engine.state.selfDestructCode}</strong>.</p>`
@@ -798,21 +785,21 @@ export function mountGameShell(root: HTMLElement): void {
       <div class="sq-modal">
         <div class="sq-modal-header">
           <span class="sq-portrait">🎮</span>
-          <span class="sq-modal-title">Pohodlné ovládání Space Quest I</span>
+          <span class="sq-modal-title">Jednoduché a logické ovládání</span>
           <button class="sq-close-x" id="btn-ctrl-close">✕</button>
         </div>
         <div class="sq-modal-body">
           <ul class="sq-help-list">
-            <li><strong>⚡ Chytrý levý klik (výchozí):</strong> Kliknutím na podlahu jdeš, kliknutím na předmět ho sebereš/použiješ, na postavu promluvíš a na dveře projdeš.</li>
-            <li><strong>Pravý klik:</strong> Okamžitě <em>Prozkoumá</em> objekt pod kurzorem (nebo odloží předmět, který držíš v ruce).</li>
-            <li><strong>🎒 Batoh vždy po ruce:</strong> Klikni na věc v pravém panelu nebo ji <strong>přetáhni myší rovnou na objekt ve scéně</strong>!</li>
-            <li><strong>🔍 Zvýraznění objektů:</strong> Podrž klávesu <code>Alt</code> nebo klikni na tlačítko <em>🔍 Objekty</em> v horní liště.</li>
-            <li><strong>Dvojklik na východ:</strong> Okamžitý přechod do další místnosti bez čekání na chůzi.</li>
-            <li><strong>⌨️ Retro parser:</strong> Dole můžeš psát česky i anglicky (<code>vezmi mop</code>, <code>pouzij vodu na orat</code>, <code>strel hlidku</code>).</li>
+            <li><strong>Klik na podlahu:</strong> Roger tam dojde (případně šipky / WASD).</li>
+            <li><strong>Klik na jakýkoliv objekt / postavu / dveře:</strong> Přímo u objektu se otevře čisté kontextové menu s konkrétními akcemi (např. <em>Sebrat mop</em>, <em>Otevřít dveře</em>, <em>Prohledat tělo</em>, <em>Prozkoumat</em>). Žádné přepínání režimů nahoře!</li>
+            <li><strong>Pravý klik na objekt:</strong> Okamžitě ho <em>Prozkoumá</em> (nebo odloží předmět z ruky).</li>
+            <li><strong>🎒 Batoh vždy na očích:</strong> Klikni na věc v pravém panelu nebo ji <strong>přetáhni myší rovnou na cíl ve scéně</strong>.</li>
+            <li><strong>Dvojklik na východ:</strong> Okamžitý přechod do další lokace.</li>
+            <li><strong>🔍 Objekty (Alt / Tab):</strong> Zvýrazní všechny klikatelné věci ve scéně.</li>
           </ul>
         </div>
         <div class="sq-modal-actions">
-          <button class="sq-primary-btn" id="btn-ctrl-ok">Zpět</button>
+          <button class="sq-primary-btn" id="btn-ctrl-ok">Rozumím</button>
         </div>
       </div>
     `;
@@ -885,10 +872,6 @@ export function mountGameShell(root: HTMLElement): void {
       timerEl.classList.add('hidden');
     }
 
-    root.querySelectorAll<HTMLButtonElement>('.sq-verb-btn').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.verb === state.selectedVerb);
-    });
-
     renderSidebarBackpack(state);
     renderHoverInfo(null);
   }
@@ -908,6 +891,7 @@ export function mountGameShell(root: HTMLElement): void {
       else closeModal(true);
     },
     onSlotMachine: () => openSlotMachineModal(),
+    onContextMenu: renderContextMenu,
     onToast: showToast,
     onHoverChange: (info) => {
       if (!info) renderHoverInfo(null);
@@ -918,7 +902,6 @@ export function mountGameShell(root: HTMLElement): void {
     openHint: () => openHintModal(),
   });
 
-  // Periodic timer text refresh
   window.setInterval(() => {
     if (engine.state.started) {
       const activeTimer =
@@ -940,18 +923,12 @@ export function mountGameShell(root: HTMLElement): void {
 
   if (engine.hasAnySave()) btnContinue.classList.remove('hidden');
 
-  // Title screen actions
   root.querySelector('#btn-new-game')?.addEventListener('click', () => {
     titleScreen.classList.add('hidden');
     engine.startNewGame();
   });
   btnContinue.addEventListener('click', () => openSaveLoadModal());
   root.querySelector('#btn-controls')?.addEventListener('click', () => openControlsModal());
-
-  // Top & action toolbar controls
-  root.querySelectorAll<HTMLButtonElement>('.sq-verb-btn').forEach((btn) => {
-    btn.addEventListener('click', () => engine.setVerb(btn.dataset.verb as Verb));
-  });
 
   btnHotspots.addEventListener('click', () => {
     const pinned = engine.toggleHotspotsPinned();
@@ -964,19 +941,16 @@ export function mountGameShell(root: HTMLElement): void {
     parserForm.classList.toggle('hidden');
     if (!parserForm.classList.contains('hidden')) parserInput.focus();
   });
-  root.querySelector('#btn-crt')?.addEventListener('click', () => {
-    crtOverlay.classList.toggle('hidden');
-  });
+  root.querySelector('#btn-crt')?.addEventListener('click', () => crtOverlay.classList.toggle('hidden'));
   btnMute.addEventListener('click', () => {
     const muted = audio.toggleMute();
     btnMute.textContent = muted ? '🔇' : '🔊';
   });
 
-  // Sidebar inspector buttons
-  root.querySelector('#btn-held-cancel')?.addEventListener('click', () => engine.setVerb('smart'));
+  root.querySelector('#btn-held-cancel')?.addEventListener('click', () => engine.selectItem(null));
   root.querySelector('#btn-insp-equip')?.addEventListener('click', () => {
     if (inspectedItem) {
-      engine.setVerb('item', inspectedItem);
+      engine.selectItem(inspectedItem);
       updateInspector(inspectedItem);
     }
   });
@@ -987,7 +961,6 @@ export function mountGameShell(root: HTMLElement): void {
     if (inspectedItem) updateInspector(inspectedItem, `👅 ${ITEMS[inspectedItem].taste}`);
   });
 
-  // Canvas pointer mapping
   const toCanvasCoords = (clientX: number, clientY: number) => {
     const r = canvas.getBoundingClientRect();
     return {
@@ -1005,7 +978,7 @@ export function mountGameShell(root: HTMLElement): void {
   canvas.addEventListener('mouseleave', () => renderHoverInfo(null));
   canvas.addEventListener('mousedown', (e) => {
     const p = toCanvasCoords(e.clientX, e.clientY);
-    engine.handlePointerDown(p.x, p.y, e.button);
+    engine.handlePointerDown(p.x, p.y, e.button, e.clientX, e.clientY);
   });
   canvas.addEventListener('dblclick', (e) => {
     const p = toCanvasCoords(e.clientX, e.clientY);
@@ -1014,7 +987,13 @@ export function mountGameShell(root: HTMLElement): void {
   window.addEventListener('mouseup', () => engine.handlePointerUp());
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  // Drag-and-drop from backpack onto canvas!
+  // Close context menu if clicking outside canvasFrame
+  document.addEventListener('mousedown', (e) => {
+    if (contextMenuOpen && !contextMenuEl.contains(e.target as Node) && e.target !== canvas) {
+      closeContextMenu();
+    }
+  });
+
   canvas.addEventListener('dragover', (e) => {
     if (!draggingItem) return;
     e.preventDefault();
@@ -1038,7 +1017,6 @@ export function mountGameShell(root: HTMLElement): void {
     }
   });
 
-  // Parser form
   parserForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const cmd = parserInput.value.trim();
@@ -1062,21 +1040,20 @@ export function mountGameShell(root: HTMLElement): void {
     }
   });
 
-  // Keyboard shortcuts
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Alt') {
-      engine.showHotspotsHold = true;
-    }
+    if (e.key === 'Alt') engine.showHotspotsHold = true;
 
     const typingInInput = document.activeElement === parserInput;
 
     if (e.key === 'Escape') {
-      if (!modalOverlay.classList.contains('hidden')) {
+      if (contextMenuOpen) {
+        closeContextMenu();
+      } else if (!modalOverlay.classList.contains('hidden')) {
         closeModal(engine.state.started);
       } else if (typingInInput) {
         parserInput.blur();
-      } else if (engine.state.selectedVerb !== 'smart') {
-        engine.setVerb('smart');
+      } else if (engine.state.selectedItem) {
+        engine.selectItem(null);
       }
       return;
     }
@@ -1115,27 +1092,11 @@ export function mountGameShell(root: HTMLElement): void {
       return;
     }
 
-    const verbKeyMap: Record<string, Verb> = {
-      '1': 'smart',
-      '2': 'walk',
-      '3': 'look',
-      '4': 'do',
-      '5': 'talk',
-      '6': 'smell',
-      '7': 'taste',
-    };
-    if (verbKeyMap[e.key] && engine.state.started) {
-      engine.setVerb(verbKeyMap[e.key]);
-      return;
-    }
-
     engine.handleKeyDown(e.key);
   });
 
   window.addEventListener('keyup', (e) => {
-    if (e.key === 'Alt') {
-      engine.showHotspotsHold = false;
-    }
+    if (e.key === 'Alt') engine.showHotspotsHold = false;
     engine.handleKeyUp(e.key);
   });
 

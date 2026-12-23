@@ -303,13 +303,82 @@ body,
   aspect-ratio: 320 / 184;
   max-width: 100%;
   max-height: 100%;
-  width: min(100%, calc((100vh - 144px) * (320 / 184)));
+  width: min(100%, calc((100vh - 102px) * (320 / 184)));
   background: #000;
   border: 2px solid #26314a;
   border-radius: 4px;
   box-shadow: 0 12px 44px rgba(0, 0, 0, 0.75);
   overflow: hidden;
   transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+/* Crisp SCI0 Context Action Menu directly at clicked object */
+.sq-context-menu {
+  position: absolute;
+  z-index: 18;
+  min-width: 184px;
+  max-width: 248px;
+  background: rgba(16, 22, 36, 0.97);
+  border: 2px solid var(--cyan);
+  border-radius: 6px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8), 0 0 14px rgba(72, 232, 255, 0.22);
+  overflow: hidden;
+  animation: ctx-pop 0.08s ease-out;
+}
+
+@keyframes ctx-pop {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.sq-ctx-header {
+  padding: 6px 10px;
+  background: #101626;
+  border-bottom: 1px solid #2a3a5e;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sq-ctx-list {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  gap: 2px;
+}
+
+.sq-ctx-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  background: transparent;
+  color: #edf3ff;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.08s, border-color 0.08s;
+}
+
+.sq-ctx-btn:hover {
+  background: #1f3558;
+  border-color: var(--cyan);
+  color: #ffffff;
+}
+
+.sq-ctx-ico {
+  width: 18px;
+  text-align: center;
+  flex-shrink: 0;
 }
 
 .sq-canvas-frame.drag-target {

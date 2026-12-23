@@ -86,6 +86,14 @@ export interface DeathInfo {
   quips?: string;
 }
 
+export interface ContextAction {
+  id: string;
+  icon: string;
+  label: string;
+  walkFirst: boolean;
+  run: (api: GameAPI) => void;
+}
+
 export interface Hotspot {
   id: string;
   name: string;
@@ -93,6 +101,9 @@ export interface Hotspot {
   rect: Rect;
   walkTo?: Point;
   cursor?: 'exit' | 'default';
+  doLabel?: string | ((state: GameState) => string);
+  walkLabel?: string | ((state: GameState) => string);
+  talkLabel?: string;
   visible?: (state: GameState) => boolean;
   onLook?: (api: GameAPI) => void;
   onDo?: (api: GameAPI) => void;
