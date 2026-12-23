@@ -153,6 +153,111 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     smell: 'Horká elektronika a sárienská technologie.',
     taste: 'Mačkat tlačítka jazykem není doporučený postup.',
   },
+  // === SPACE QUEST II ITEMS ===
+  sq2_mop: {
+    id: 'sq2_mop',
+    name: 'Zlatý služební mop',
+    aliases: ['mop', 'zlaty mop', 'zlatý mop', 'koste', 'koště', 'smetak', 'broom'],
+    description: 'Tvůj slavný Zlatý mop za záchranu Xenonu! Připomíná ti, že z tebe udělali hlavního údržbáře na Stanici 4.',
+    smell: 'Voní po prestiži, mosazném leštidle a minimální mzdě.',
+    taste: 'Trochu kovová příchuť slávy, ale jinak obyčejný hadr.',
+  },
+  sq2_order_form: {
+    id: 'sq2_order_form',
+    name: 'Objednávka píšťalky',
+    aliases: ['objednavka', 'objednávka', 'formular', 'formulář', 'listek', 'lístek', 'kupon', 'order', 'form'],
+    description: 'Kupón z časopisu „Galaktický zálesák“ na okamžité zaslání Vábničky na Labionskou teror-bestii. Stačí poslat Galaktickou poštou!',
+    smell: 'Levný recyklovaný papír a trocha naděje.',
+    taste: 'Chutná po tiskařské černi. Raději to pošli poštou než žaludkem.',
+  },
+  sq2_whistle: {
+    id: 'sq2_whistle',
+    name: 'Vábnička na Teror-bestii',
+    aliases: ['vabnicka', 'vábnička', 'pistalka', 'píšťalka', 'whistle', 'bestie', 'terror'],
+    description: 'Oficiální píšťalka napodobující milostné volání Labionské teror-bestie. Zásilka Galaktického expresu!',
+    smell: 'Nový plast s lehkou stopou lesního pižma.',
+    taste: 'Když do ní foukneš, vyloudí neodolatelně romantické zavytí.',
+  },
+  sq2_jockstrap: {
+    id: 'sq2_jockstrap',
+    name: 'Atletický suspenzor',
+    aliases: ['suspenzor', 'jockstrap', 'pradlo', 'prádlo', 'guma', 'atleticky', 'atletický'],
+    description: 'Tři roky nepraný atletický suspenzor ze dna tvé skříňky. Jeho aroma by dokázalo omráčit i masožravou rostlinu!',
+    smell: 'AU!! Tvůj nos právě podal výpověď. Tohle je biologická zbraň kategorie Omega.',
+    taste: 'Ani za milion Buckazoidů! Hra ti z čisté lidskosti zakazuje to ochutnat.',
+  },
+  sq2_rubiks_cube: {
+    id: 'sq2_rubiks_cube',
+    name: 'Rubikova krychle',
+    aliases: ['krychle', 'kostka', 'rubik', 'rubikova', 'cube', 'hlavolam'],
+    description: 'Klasický barevný hlavolam ze 20. století. Dokáže na celé hodiny posednout jakýkoliv logický počítač či droida!',
+    smell: 'Starý plast a frustrace generací.',
+    taste: 'Všechny barvy chutnají úplně stejně — po PVC.',
+  },
+  sq2_rope: {
+    id: 'sq2_rope',
+    name: 'Pevné lano z padáku',
+    aliases: ['lano', 'provaz', 'kabel', 'padak', 'padák', 'rope', 'liana'],
+    description: 'Odolné nylonové lano vyříznuté z brzdného padáku vězeňského transportéru. Ideální k přehoupnutí přes propast!',
+    smell: 'Spálený vstup do atmosféry a džunglová vlhkost.',
+    taste: 'Nylon se moc dobře nežvýká.',
+  },
+  sq2_berries: {
+    id: 'sq2_berries',
+    name: 'Smradlavé modré bobule',
+    aliases: ['bobule', 'ovoce', 'plody', 'berries', 'modre bobule', 'modré bobule'],
+    description: 'Šťavnaté modré bobule z džungle Labionu. Zapáchají tak příšerně, že když se jimi potřeš, odradíš i hladovou bažinnou příšeru!',
+    smell: 'Směs zkažených vajec, síry a bažinného tlení. Bažinné bestie to nesnáší!',
+    taste: 'NEJEZ JE! Jsou příšerně hořké — patří na kůži jako repelent, ne do žaludku!',
+  },
+  sq2_reed: {
+    id: 'sq2_reed',
+    name: 'Duté rákosové stéblo',
+    aliases: ['steblo', 'stéblo', 'rakos', 'rákos', 'trubicka', 'trubička', 'snorchl', 'šnorchl', 'reed'],
+    description: 'Dlouhé duté stéblo z bažiny Labionu. Skvěle poslouží jako přírodní šnorchl pro potápění pod hladinu!',
+    smell: 'Mokré bahno a svěží chlorofyl.',
+    taste: 'Chutná jako zeleninový salát z velmi pochybné restaurace.',
+  },
+  sq2_glow_gem: {
+    id: 'sq2_glow_gem',
+    name: 'Zářící krystal Labionitu',
+    aliases: ['krystal', 'drahokam', 'kamen', 'kámen', 'svetlo', 'světlo', 'gem', 'crystal', 'glow'],
+    description: 'Nádherný luminiscenční krystal vylovený ze dna bažiny. Vyzařuje jasné tyrkysové světlo — ideální do temných jeskyní!',
+    smell: 'Čistý ozón a minerální pramen.',
+    taste: 'Chladný a hladký jako ledová kostka.',
+  },
+  sq2_vohaul_card: {
+    id: 'sq2_vohaul_card',
+    name: 'Vohaulova čipová karta',
+    aliases: ['karta', 'kartu', 'vohaulova karta', 'cipova karta', 'čipová karta', 'keycard', 'card'],
+    description: 'Šifrovaná přístupová karta Sludga Vohaula. Otevírá jeho orbitální raketoplány i bezpečnostní přepážky na asteroidu!',
+    smell: 'Jemný zápach temné tyranie a magnetické pásky.',
+    taste: 'Chutná po padoušském egocentrismu.',
+  },
+  sq2_plunger: {
+    id: 'sq2_plunger',
+    name: 'Zvon na záchod (Plunžr)',
+    aliases: ['zvon', 'plunzr', 'plunžr', 'zachod', 'záchod', 'prisavka', 'přísavka', 'plunger'],
+    description: 'Legendární gumový zvon na odpady! Má tak neuvěřitelný podtlak, že tě udrží na hladké skleněné stěně i ve vesmírném vakuu!',
+    smell: 'Raději ses moc zhluboka nenadechoval.',
+    taste: 'PROBOHA, ROGERE! To je záchodový zvon! Ne!',
+  },
+  sq2_oxygen_mask: {
+    id: 'sq2_oxygen_mask',
+    name: 'Kyslíková maska',
+    aliases: ['maska', 'masku', 'kyslik', 'kyslík', 'kyslikova maska', 'kyslíková maska', 'mask', 'oxygen'],
+    description: 'Nouzová dýchací maska se zásobou čistého kyslíku. Ochrání tě před jedovatým kouřem a únikem plynů.',
+    smell: 'Svěží horský vzduch a sterilní silikon.',
+    taste: 'Gumový náustek bez příchuti.',
+  },
+  sq2_manual: {
+    id: 'sq2_manual',
+    name: 'Tajný manuál Zmenšovače',
+    aliases: ['manual', 'manuál', 'navod', 'návod', 'kniha', 'papir', 'papír', 'kod', 'kód', 'enlarge'],
+    description: 'Technický manuál Vohaulova zmenšovacího paprsku! Píše se tu: „Pro návrat objektu do původní velikosti zadejte na terminálu heslo: ENLARGE.“',
+    smell: 'Horký toner z padoušské kopírky.',
+    taste: 'Suchá technická dokumentace — doslova.',
+  },
 };
 
 export function drawItemIcon(ctx: CanvasRenderingContext2D, id: ItemId, size = 32): void {
@@ -299,6 +404,108 @@ export function drawItemIcon(ctx: CanvasRenderingContext2D, id: ItemId, size = 3
       px(6, 8, 2, 2, '#ff4848');
       px(9, 8, 2, 2, '#55ff55');
       px(6, 11, 5, 1, '#ffe048');
+      break;
+    // === SPACE QUEST II ICONS ===
+    case 'sq2_mop':
+      px(7, 1, 2, 10, '#f0c830');
+      px(5, 10, 6, 2, '#d89820');
+      px(3, 12, 10, 3, '#fff0a0');
+      px(4, 14, 2, 2, '#e8c040');
+      px(8, 14, 2, 2, '#e8c040');
+      px(11, 14, 2, 2, '#e8c040');
+      break;
+    case 'sq2_order_form':
+      px(3, 2, 10, 12, '#f0ecd8');
+      px(4, 4, 8, 1, '#3050a8');
+      px(4, 6, 6, 1, '#606878');
+      px(4, 8, 8, 1, '#606878');
+      px(4, 10, 5, 2, '#d83838');
+      px(10, 10, 2, 2, '#f0c030');
+      break;
+    case 'sq2_whistle':
+      px(3, 6, 7, 5, '#e8c838');
+      px(9, 7, 4, 3, '#c89820');
+      px(4, 7, 3, 2, '#fff4a0');
+      px(5, 4, 2, 2, '#a0b0c0');
+      px(13, 6, 2, 1, '#55ffff');
+      px(13, 10, 2, 1, '#55ffff');
+      break;
+    case 'sq2_jockstrap':
+      px(2, 4, 12, 2, '#e8e8f0');
+      px(3, 6, 10, 2, '#d84040');
+      px(5, 8, 6, 4, '#d8d4c4');
+      px(6, 12, 4, 2, '#b8b4a0');
+      px(4, 2, 1, 2, '#55ff55');
+      px(11, 2, 1, 2, '#55ff55');
+      break;
+    case 'sq2_rubiks_cube':
+      px(3, 3, 10, 10, '#141820');
+      px(4, 4, 2, 2, '#e83838');
+      px(7, 4, 2, 2, '#f0d030');
+      px(10, 4, 2, 2, '#3878e8');
+      px(4, 7, 2, 2, '#40d060');
+      px(7, 7, 2, 2, '#ffffff');
+      px(10, 7, 2, 2, '#f08020');
+      px(4, 10, 2, 2, '#3878e8');
+      px(7, 10, 2, 2, '#e83838');
+      px(10, 10, 2, 2, '#40d060');
+      break;
+    case 'sq2_rope':
+      px(4, 3, 8, 10, '#c89850');
+      px(5, 4, 6, 8, '#1a2030');
+      px(6, 5, 4, 6, '#e0b870');
+      px(7, 6, 2, 4, '#1a2030');
+      px(3, 6, 2, 4, '#e0b870');
+      px(11, 6, 2, 4, '#a87838');
+      break;
+    case 'sq2_berries':
+      px(6, 2, 4, 2, '#30a848');
+      px(4, 5, 4, 4, '#3858e8');
+      px(8, 6, 4, 4, '#5078ff');
+      px(6, 9, 4, 4, '#2840b8');
+      px(5, 6, 1, 1, '#a0d0ff');
+      px(9, 7, 1, 1, '#a0d0ff');
+      break;
+    case 'sq2_reed':
+      px(7, 1, 2, 14, '#58b848');
+      px(8, 2, 1, 12, '#88e868');
+      px(6, 5, 4, 1, '#387830');
+      px(6, 10, 4, 1, '#387830');
+      break;
+    case 'sq2_glow_gem':
+      px(7, 1, 2, 2, '#ffffff');
+      px(5, 3, 6, 3, '#55ffff');
+      px(3, 6, 10, 4, '#28c8e8');
+      px(5, 10, 6, 3, '#1888b8');
+      px(7, 13, 2, 2, '#085080');
+      px(6, 5, 2, 4, '#ffffff');
+      break;
+    case 'sq2_vohaul_card':
+      px(2, 4, 12, 8, '#282038');
+      px(3, 5, 10, 6, '#9020a8');
+      px(4, 6, 3, 4, '#55ff55');
+      px(8, 6, 4, 1, '#f0d040');
+      px(8, 8, 4, 1, '#ffffff');
+      break;
+    case 'sq2_plunger':
+      px(7, 1, 2, 9, '#d89850');
+      px(5, 9, 6, 2, '#c82828');
+      px(3, 11, 10, 3, '#e83838');
+      px(2, 13, 12, 2, '#901818');
+      break;
+    case 'sq2_oxygen_mask':
+      px(5, 2, 6, 2, '#708090');
+      px(4, 4, 8, 6, '#88e0ff');
+      px(5, 5, 6, 4, '#d8f8ff');
+      px(6, 10, 4, 3, '#485868');
+      px(9, 11, 4, 2, '#f0c030');
+      break;
+    case 'sq2_manual':
+      px(3, 2, 10, 12, '#a82838');
+      px(4, 3, 8, 10, '#d83848');
+      px(5, 5, 6, 2, '#ffff55');
+      px(5, 8, 6, 1, '#ffffff');
+      px(5, 10, 4, 1, '#ffffff');
       break;
   }
 }

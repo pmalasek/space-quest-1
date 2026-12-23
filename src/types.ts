@@ -1,3 +1,5 @@
+export type GameId = 'sq1' | 'sq2';
+
 export type Verb = 'smart' | 'walk' | 'look' | 'do' | 'talk' | 'smell' | 'taste' | 'item';
 
 export type Direction = 'left' | 'right' | 'up' | 'down';
@@ -7,6 +9,7 @@ export type RogerOutfit = 'janitor' | 'spacesuit' | 'sarien';
 export type ActNumber = 1 | 2 | 3;
 
 export type RoomId =
+  // === SPACE QUEST I ===
   // Act I - Arcada (8 rooms)
   | 'arcada_closet'
   | 'arcada_corridor'
@@ -36,9 +39,33 @@ export type RoomId =
   | 'deltaur_upper_deck'
   | 'deltaur_generator'
   | 'deltaur_escape'
-  | 'ending_xenon';
+  | 'ending_xenon'
+  // === SPACE QUEST II: VOHAUL'S REVENGE ===
+  // Act I - Orbital Station 4 & Abduction (4 rooms)
+  | 'sq2_station_dock'
+  | 'sq2_station_locker'
+  | 'sq2_station_corridor'
+  | 'sq2_prison_shuttle'
+  // Act II - Planet Labion (7 rooms)
+  | 'sq2_labion_crash'
+  | 'sq2_labion_swamp'
+  | 'sq2_labion_jungle'
+  | 'sq2_labion_cave'
+  | 'sq2_labion_chasm'
+  | 'sq2_labion_clearing'
+  | 'sq2_labion_pad'
+  // Act III - Vohaul's Asteroid & Ending (8 rooms)
+  | 'sq2_asteroid_hangar'
+  | 'sq2_asteroid_corridor'
+  | 'sq2_asteroid_clones'
+  | 'sq2_asteroid_shaft'
+  | 'sq2_vohaul_chamber'
+  | 'sq2_vohaul_jar'
+  | 'sq2_asteroid_escape'
+  | 'sq2_ending_cryo';
 
 export type ItemId =
+  // Space Quest I
   | 'mop'
   | 'keycard'
   | 'cartridge'
@@ -57,7 +84,21 @@ export type ItemId =
   | 'sarien_id'
   | 'pulseray'
   | 'grenade'
-  | 'remote_control';
+  | 'remote_control'
+  // Space Quest II
+  | 'sq2_mop'
+  | 'sq2_order_form'
+  | 'sq2_whistle'
+  | 'sq2_jockstrap'
+  | 'sq2_rubiks_cube'
+  | 'sq2_rope'
+  | 'sq2_berries'
+  | 'sq2_reed'
+  | 'sq2_glow_gem'
+  | 'sq2_vohaul_card'
+  | 'sq2_plunger'
+  | 'sq2_oxygen_mask'
+  | 'sq2_manual';
 
 export interface ItemDef {
   id: ItemId;
@@ -87,7 +128,21 @@ export interface DialogChoice {
 
 export interface DialogRequest {
   speaker?: string;
-  portrait?: 'roger' | 'narrator' | 'elder' | 'barman' | 'tiny' | 'sarien' | 'computer' | 'trader' | 'quartermaster';
+  portrait?:
+    | 'roger'
+    | 'narrator'
+    | 'elder'
+    | 'barman'
+    | 'tiny'
+    | 'sarien'
+    | 'computer'
+    | 'trader'
+    | 'quartermaster'
+    | 'vohaul'
+    | 'boss'
+    | 'droid'
+    | 'salesman'
+    | 'siren';
   text: string;
   choices?: DialogChoice[];
   onClose?: () => void;
@@ -138,6 +193,7 @@ export interface WalkBounds {
 
 export interface RoomDef {
   id: RoomId;
+  game?: GameId;
   act: ActNumber;
   title: string;
   subtitle: string;
@@ -163,6 +219,9 @@ export type MusicTrack =
   | 'deltaur'
   | 'escape'
   | 'victory'
+  | 'station'
+  | 'labion'
+  | 'vohaul'
   | 'none';
 
 export type SfxName =
@@ -230,9 +289,44 @@ export interface GameFlags {
   generatorArmed: boolean;
   finalGuardDead: boolean;
   gameWon: boolean;
+
+  // === SPACE QUEST II FLAGS ===
+  // Act 1 - Station 4 & Abduction
+  sq2DockCleaned: boolean;
+  sq2LockerOpen: boolean;
+  sq2LockerLooted: boolean;
+  sq2WhistleMailed: boolean;
+  sq2Abducted: boolean;
+  sq2ShuttleCrashed: boolean;
+  // Act 2 - Planet Labion
+  sq2RopeTaken: boolean;
+  sq2BerriesTaken: boolean;
+  sq2BerriesRubbed: boolean;
+  sq2ReedTaken: boolean;
+  sq2GemTaken: boolean;
+  sq2PlantWilted: boolean;
+  sq2CaveLit: boolean;
+  sq2CardTaken: boolean;
+  sq2ChasmCrossed: boolean;
+  sq2BeastDistracted: boolean;
+  sq2DroidDistracted: boolean;
+  sq2ShuttleLaunched: boolean;
+  // Act 3 - Vohaul's Asteroid
+  sq2MaskTaken: boolean;
+  sq2MaskWorn: boolean;
+  sq2PlungerTaken: boolean;
+  sq2ClonesSabotaged: boolean;
+  sq2ManualTaken: boolean;
+  sq2ShaftCleared: boolean;
+  sq2VohaulShrunk: boolean;
+  sq2JarEscaped: boolean;
+  sq2VohaulDead: boolean;
+  sq2Enlarged: boolean;
+  sq2Escaped: boolean;
 }
 
 export interface GameState {
+  gameId: GameId;
   started: boolean;
   roomId: RoomId;
   previousRoomId: RoomId | null;
@@ -258,6 +352,7 @@ export interface GameState {
   selfDestructCode: string;
   arcadaTimer: number | null;
   deltaurTimer: number | null;
+  vohaulTimer: number | null;
   desertThirst: number; // 0..100 thirst meter on Kerona surface!
   roomTime: number;
   flags: GameFlags;
@@ -275,6 +370,10 @@ export interface GameState {
     skimmerHp: number;
     skimmerRocks: Array<{ x: number; y: number; r: number }>;
     hullOxygen: number;
+    vohaulBotX: number;
+    vohaulBotActive: boolean;
+    shaftVacuumTimer: number;
+    shaftVacuumActive: boolean;
   };
 }
 

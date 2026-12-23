@@ -164,8 +164,8 @@ export function executeParserCommand(
   }
   if (norm === 'uklid' || norm === 'zamet' || norm === 'clean') {
     api.say(
-      api.hasItem('mop')
-        ? 'Profesionální deformace! S nadšením jsi přejel podlahu mopem. Teď se leskne... aspoň do výbuchu lodi.'
+      api.hasItem('mop') || api.hasItem('sq2_mop')
+        ? 'Profesionální deformace! S nadšením jsi přejel podlahu mopem. Teď se leskne!'
         : 'Nemáš u sebe ani mop, natož kbelík!'
     );
     return;
@@ -222,6 +222,38 @@ export function executeParserCommand(
     return;
   }
 
+  // Rub berries on self (SQ2)
+  if (verb === 'potri' || verb === 'namaz' || verb === 'natri' || verb === 'rub') {
+    if (api.hasItem('sq2_berries')) {
+      api.state.flags.sq2BerriesRubbed = true;
+      api.removeItem('sq2_berries');
+      api.playSfx('acid');
+      api.addScore('sq2_rub_berries', 10, 'Potřel ses smradlavými bobulemi (+10 bodů)');
+      api.say('Rozmačkal jsi modré bobule a potřel se jimi od hlavy k patě! Žádná bažinná příšera se k tobě nepřiblíží!');
+    } else {
+      api.say('Nemáš u sebe žádné modré bobule.');
+    }
+    return;
+  }
+
+  // Blow Terror Beast Whistle (SQ2)
+  if (verb === 'zapiskej' || verb === 'piskni' || verb === 'foukni' || verb === 'blow' || verb === 'whistle') {
+    if (!api.hasItem('sq2_whistle')) {
+      api.say('Nemáš u sebe žádnou píšťalku!');
+      return;
+    }
+    if (room.id === 'sq2_labion_clearing' && !api.state.flags.sq2BeastDistracted) {
+      api.playSfx('beep');
+      api.state.flags.sq2BeastDistracted = true;
+      api.addScore('sq2_distract_beast', 15, 'Odlákal jsi Teror-bestii vábničkou (+15 bodů)');
+      api.say('*FÍÍÍ-VŮŮŮŮ!* Zapískal jsi na Vábničku! Teror-bestie se zamilovala do kvetoucí kapradiny a odhopkala stranou!');
+    } else {
+      api.playSfx('beep');
+      api.say('*FÍÍÍ-VŮŮŮŮ!* Zapískal jsi na Vábničku na Teror-bestii. Tady zrovna žádná bestie není.');
+    }
+    return;
+  }
+
   // Shoot / Throw shortcut commands
   if (verb === 'strel' || verb === 'zastrel' || verb === 'vystrel' || verb === 'shoot' || verb === 'kill' || verb === 'zabij') {
     const target = findMatchingHotspot(rest || norm, room, api);
@@ -256,6 +288,26 @@ export function executeParserCommand(
       api.playSfx('pickup');
       api.addScore('drink_water', 5, 'Zahnal jsi žízeň v poušti (+5 bodů)');
       api.say('Zhluboka ses napil vody z Polní čutory! Žízeň je pryč.');
+      return;
+    }
+    if (item === 'sq2_berries' && !target) {
+      api.state.flags.sq2BerriesRubbed = true;
+      api.removeItem('sq2_berries');
+      api.playSfx('acid');
+      api.addScore('sq2_rub_berries', 10, 'Potřel ses smradlavými bobulemi (+10 bodů)');
+      api.say('Potřel ses rozmačkanými modrými bobulemi! Smrdíš příšerně — bažinná příšera se k tobě ani nepřiblíží!');
+      return;
+    }
+    if (item === 'sq2_whistle' && !target) {
+      if (room.id === 'sq2_labion_clearing' && !api.state.flags.sq2BeastDistracted) {
+        api.playSfx('beep');
+        api.state.flags.sq2BeastDistracted = true;
+        api.addScore('sq2_distract_beast', 15, 'Odlákal jsi Teror-bestii vábničkou (+15 bodů)');
+        api.say('*FÍÍÍ-VŮŮŮŮ!* Zapískal jsi na Vábničku! Teror-bestie se zamilovala do kapradiny a uvolnila cestu!');
+      } else {
+        api.playSfx('beep');
+        api.say('*FÍÍÍ-VŮŮŮŮ!* Zapískal jsi na Vábničku. Tady zrovna žádná Teror-bestie není.');
+      }
       return;
     }
     if (item && !target) {

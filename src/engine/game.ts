@@ -1,4 +1,5 @@
 import { ITEMS } from '../data/items';
+import { EPISODES } from '../episodes';
 import { ROOM_MAP } from '../rooms';
 import {
   ContextAction,
@@ -6,6 +7,7 @@ import {
   DialogRequest,
   GameAPI,
   GameFlags,
+  GameId,
   GameState,
   Hotspot,
   ItemId,
@@ -20,13 +22,17 @@ import { executeParserCommand } from './parser';
 import { RENDER_SCALE, VIEW_H, VIEW_W, drawRoger, rect, strokeRect } from './pixel';
 import { preloadAllScenes } from './scenes';
 
-const SAVE_PREFIX = 'sq1_vga_save_slot_';
+function getSavePrefix(gameId: GameId): string {
+  return EPISODES[gameId].savePrefix;
+}
 
 export interface SaveSlotSummary {
   slot: number;
   exists: boolean;
+  gameId?: GameId;
   title?: string;
   score?: number;
+  maxScore?: number;
   savedAt?: string;
 }
 
@@ -107,19 +113,55 @@ export function createInitialFlags(): GameFlags {
     generatorArmed: false,
     finalGuardDead: false,
     gameWon: false,
+
+    // Space Quest II
+    sq2DockCleaned: false,
+    sq2LockerOpen: false,
+    sq2LockerLooted: false,
+    sq2WhistleMailed: false,
+    sq2Abducted: false,
+    sq2ShuttleCrashed: false,
+    sq2RopeTaken: false,
+    sq2BerriesTaken: false,
+    sq2BerriesRubbed: false,
+    sq2ReedTaken: false,
+    sq2GemTaken: false,
+    sq2PlantWilted: false,
+    sq2CaveLit: false,
+    sq2CardTaken: false,
+    sq2ChasmCrossed: false,
+    sq2BeastDistracted: false,
+    sq2DroidDistracted: false,
+    sq2ShuttleLaunched: false,
+    sq2MaskTaken: false,
+    sq2MaskWorn: false,
+    sq2PlungerTaken: false,
+    sq2ClonesSabotaged: false,
+    sq2ManualTaken: false,
+    sq2ShaftCleared: false,
+    sq2VohaulShrunk: false,
+    sq2JarEscaped: false,
+    sq2VohaulDead: false,
+    sq2Enlarged: false,
+    sq2Escaped: false,
   };
 }
 
-export function createInitialState(): GameState {
+export function createInitialState(gameId: GameId = 'sq1'): GameState {
+  const isSq2 = gameId === 'sq2';
+  const startRoom: RoomId = isSq2 ? 'sq2_station_dock' : 'arcada_closet';
+  const spawnX = isSq2 ? 152 : 158;
+  const spawnY = isSq2 ? 156 : 158;
   return {
+    gameId,
     started: false,
-    roomId: 'arcada_closet',
+    roomId: startRoom,
     previousRoomId: null,
     roger: {
-      x: 158,
-      y: 158,
-      targetX: 158,
-      targetY: 158,
+      x: spawnX,
+      y: spawnY,
+      targetX: spawnX,
+      targetY: spawnY,
       dir: 'down',
       walking: false,
       walkFrame: 0,
@@ -129,7 +171,7 @@ export function createInitialState(): GameState {
     selectedVerb: 'smart',
     selectedItem: null,
     score: 0,
-    maxScore: 242,
+    maxScore: isSq2 ? 250 : 242,
     awardedPoints: [],
     buckazoids: 0,
     deaths: 0,
@@ -137,6 +179,7 @@ export function createInitialState(): GameState {
     selfDestructCode: '6858',
     arcadaTimer: null,
     deltaurTimer: null,
+    vohaulTimer: null,
     desertThirst: 0,
     roomTime: 0,
     flags: createInitialFlags(),
@@ -154,6 +197,10 @@ export function createInitialState(): GameState {
       skimmerHp: 3,
       skimmerRocks: [],
       hullOxygen: 100,
+      vohaulBotX: 334,
+      vohaulBotActive: false,
+      shaftVacuumTimer: 0,
+      shaftVacuumActive: false,
     },
   };
 }
@@ -293,9 +340,24 @@ export class SpaceQuestEngine {
     }
   }
 
-  public startNewGame(): void {
+  public setActiveEpisode(gameId: GameId): void {
+    this.state = createInitialState(gameId);
+    this.state.started = false;
+    this.api.state = this.state;
+    this.paused = true;
+    this.pendingAction = null;
+    this.checkpointJson = null;
+    this.hooks.onDeath(null);
+    this.hooks.onDialog(null);
+    this.hooks.onKeypad(null);
+    this.hooks.onContextMenu(null);
+    audio.playMusic('none');
+    this.notifyUI();
+  }
+
+  public startNewGame(gameId: GameId = this.state.gameId): void {
     audio.unlock();
-    this.state = createInitialState();
+    this.state = createInitialState(gameId);
     this.state.started = true;
     this.api.state = this.state;
     this.paused = false;
@@ -304,7 +366,8 @@ export class SpaceQuestEngine {
     this.hooks.onDialog(null);
     this.hooks.onKeypad(null);
     this.hooks.onContextMenu(null);
-    this.enterRoom('arcada_closet', ROOM_MAP.arcada_closet.defaultSpawn, true);
+    const startRoom: RoomId = EPISODES[gameId].startRoom;
+    this.enterRoom(startRoom, ROOM_MAP[startRoom].defaultSpawn, true);
   }
 
   public setPaused(p: boolean): void {
@@ -353,6 +416,8 @@ export class SpaceQuestEngine {
       restored.roomTime = 0;
       restored.hazard.sarienActive = false;
       restored.hazard.sarienX = 335;
+      restored.hazard.vohaulBotActive = false;
+      restored.hazard.vohaulBotX = 334;
       restored.hazard.spiderX = 292;
       restored.hazard.spiderY = 126;
       restored.hazard.acidDropY = 48;
@@ -382,23 +447,35 @@ export class SpaceQuestEngine {
   }
 
   public saveToSlot(slot: number): void {
+    const gameId = this.state.gameId;
+    const prefix = getSavePrefix(gameId);
     const payload = {
       state: this.state,
+      gameId,
       title: this.currentRoom.title,
       score: this.state.score,
+      maxScore: this.state.maxScore,
       savedAt: new Date().toLocaleString('cs-CZ'),
     };
-    localStorage.setItem(`${SAVE_PREFIX}${slot}`, JSON.stringify(payload));
+    localStorage.setItem(`${prefix}${slot}`, JSON.stringify(payload));
     this.playSfx('beep');
-    this.hooks.onToast(`💾 Hra uložena do pozice #${slot}`);
+    this.hooks.onToast(`💾 ${EPISODES[gameId].episodeNumber}: uloženo do pozice #${slot}`);
   }
 
-  public loadFromSlot(slot: number): boolean {
-    const raw = localStorage.getItem(`${SAVE_PREFIX}${slot}`);
+  public loadFromSlot(slot: number, gameId: GameId = this.state.gameId): boolean {
+    const prefix = getSavePrefix(gameId);
+    const raw = localStorage.getItem(`${prefix}${slot}`);
     if (!raw) return false;
     try {
-      const parsed = JSON.parse(raw) as { state: GameState };
-      this.state = parsed.state;
+      const parsed = JSON.parse(raw) as { state: Partial<GameState> };
+      const base = createInitialState(gameId);
+      this.state = {
+        ...base,
+        ...parsed.state,
+        gameId,
+        flags: { ...base.flags, ...(parsed.state.flags ?? {}) },
+        hazard: { ...base.hazard, ...(parsed.state.hazard ?? {}) },
+      };
       this.state.selectedVerb = 'smart';
       this.state.selectedItem = null;
       this.state.started = true;
@@ -410,42 +487,51 @@ export class SpaceQuestEngine {
       this.hooks.onKeypad(null);
       this.hooks.onContextMenu(null);
       audio.unlock();
-      audio.playMusic(this.currentRoom.music);
+      const track =
+        (this.currentRoom.id === 'deltaur_generator' && this.state.flags.generatorArmed) ||
+        (this.state.gameId === 'sq2' && this.state.flags.sq2VohaulDead && this.currentRoom.id !== 'sq2_ending_cryo')
+          ? 'escape'
+          : this.currentRoom.music;
+      audio.playMusic(track);
       this.saveCheckpoint();
       this.notifyUI();
-      this.hooks.onToast(`📂 Pozice #${slot} načtena!`);
+      this.hooks.onToast(`📂 ${EPISODES[gameId].episodeNumber}: pozice #${slot} načtena!`);
       return true;
     } catch {
       return false;
     }
   }
 
-  public listSaveSlots(): SaveSlotSummary[] {
+  public listSaveSlots(gameId: GameId = this.state.gameId): SaveSlotSummary[] {
+    const prefix = getSavePrefix(gameId);
+    const defaultMax = EPISODES[gameId].maxScore;
     const slots: SaveSlotSummary[] = [];
     for (let i = 1; i <= 4; i++) {
-      const raw = localStorage.getItem(`${SAVE_PREFIX}${i}`);
+      const raw = localStorage.getItem(`${prefix}${i}`);
       if (!raw) {
-        slots.push({ slot: i, exists: false });
+        slots.push({ slot: i, exists: false, gameId });
       } else {
         try {
           const parsed = JSON.parse(raw);
           slots.push({
             slot: i,
             exists: true,
+            gameId,
             title: parsed.title,
             score: parsed.score,
+            maxScore: parsed.maxScore ?? defaultMax,
             savedAt: parsed.savedAt,
           });
         } catch {
-          slots.push({ slot: i, exists: false });
+          slots.push({ slot: i, exists: false, gameId });
         }
       }
     }
     return slots;
   }
 
-  public hasAnySave(): boolean {
-    return this.listSaveSlots().some((s) => s.exists);
+  public hasAnySave(gameId: GameId = this.state.gameId): boolean {
+    return this.listSaveSlots(gameId).some((s) => s.exists);
   }
 
   public enterRoom(roomId: RoomId, spawn?: Point, isInitial = false): void {
@@ -467,7 +553,11 @@ export class SpaceQuestEngine {
     this.state.roger.targetY = pt.y;
     this.state.roger.walking = false;
 
-    const track = room.id === 'deltaur_generator' && this.state.flags.generatorArmed ? 'escape' : room.music;
+    const track =
+      (room.id === 'deltaur_generator' && this.state.flags.generatorArmed) ||
+      (this.state.gameId === 'sq2' && this.state.flags.sq2VohaulDead && room.id !== 'sq2_ending_cryo')
+        ? 'escape'
+        : room.music;
     audio.playMusic(track);
 
     this.saveCheckpoint();
@@ -591,18 +681,25 @@ export class SpaceQuestEngine {
     }
   }
 
+  private isSelfUseItem(item: ItemId | null | undefined): boolean {
+    return item === 'canteen' || item === 'sq2_berries' || item === 'sq2_oxygen_mask' || item === 'sq2_whistle';
+  }
+
   public describeHover(canvasX: number, canvasY: number, overrideItem?: ItemId): HoverInfo | null {
     if (!this.state.started || this.paused) return null;
     const activeItem = overrideItem ?? this.state.selectedItem;
-    const hs = this.findHotspotAt(canvasX, canvasY, activeItem === 'canteen');
+    const hs = this.findHotspotAt(canvasX, canvasY, this.isSelfUseItem(activeItem));
 
     if (!hs) {
       if (activeItem) {
+        const title =
+          activeItem === 'canteen'
+            ? '💧 Klikni na Rogera (nebo „Napít se“ v batohu)'
+            : activeItem === 'sq2_berries'
+              ? '🫐 Klikni na Rogera (nebo „Potřít se“ v batohu)'
+              : `✋ Použít „${ITEMS[activeItem].name}“ na...`;
         return {
-          title:
-            activeItem === 'canteen'
-              ? '💧 Klikni na Rogera (nebo „Napít se“ v batohu)'
-              : `✋ Použít „${ITEMS[activeItem].name}“ na...`,
+          title,
           subtitle: overrideItem ? 'Přetáhni na cíl' : 'P. klik: odložit',
           isHotspot: false,
           isExit: false,
@@ -663,12 +760,14 @@ export class SpaceQuestEngine {
     if (!this.state.started || this.paused) return;
     audio.unlock();
     this.hooks.onContextMenu(null);
-    const hs = this.findHotspotAt(canvasX, canvasY, itemId === 'canteen');
+    const hs = this.findHotspotAt(canvasX, canvasY, this.isSelfUseItem(itemId));
     if (!hs) {
       this.hooks.onToast(
         itemId === 'canteen'
           ? 'Přetáhni čutoru přímo na Rogera, nebo klikni na „💧 Napít se“ v batohu.'
-          : `Přetáhni „${ITEMS[itemId].name}“ přímo na nějaký objekt ve scéně.`
+          : itemId === 'sq2_berries'
+            ? 'Přetáhni bobule přímo na Rogera, nebo klikni na „🫐 Potřít se“ v batohu.'
+            : `Přetáhni „${ITEMS[itemId].name}“ přímo na nějaký objekt ve scéně.`
       );
       return;
     }
@@ -697,12 +796,50 @@ export class SpaceQuestEngine {
     this.api.say('Zhluboka ses napil osvěžující vody z Polní čutory! Hned se ti v poušti dvou sluncí dýchá mnohem lépe.');
   }
 
+  public rubBerriesOnRoger(): void {
+    if (!this.api.hasItem('sq2_berries')) {
+      this.api.say('Nemáš u sebe žádné modré bobule!');
+      return;
+    }
+    this.state.flags.sq2BerriesRubbed = true;
+    this.api.removeItem('sq2_berries');
+    this.playSfx('acid');
+    this.api.addScore('sq2_rub_berries', 10, 'Potřel ses smradlavými bobulemi (+10 bodů)');
+    this.notifyUI();
+    this.api.say(
+      'Rozmačkal jsi modré bobule a důkladně se jejich šťávou potřel od hlavy až k patě! Teď smrdíš tak příšerně, že se k tobě žádná bažinná příšera ani nepřiblíží!'
+    );
+  }
+
+  public blowWhistle(): void {
+    if (!this.api.hasItem('sq2_whistle')) {
+      this.api.say('Nemáš u sebe žádnou píšťalku!');
+      return;
+    }
+    if (this.state.roomId === 'sq2_labion_clearing' && !this.state.flags.sq2BeastDistracted) {
+      this.playSfx('beep');
+      this.state.flags.sq2BeastDistracted = true;
+      this.api.addScore('sq2_distract_beast', 15, 'Odlákal jsi Teror-bestii vábničkou (+15 bodů)');
+      this.notifyUI();
+      this.api.say(
+        'Z plných plic jsi zapískal na Vábničku na Teror-bestii! *FÍÍÍ-VŮŮŮŮ!*\n\nZuřivá bestie se okamžitě zamilovala do kvetoucí kapradiny v pozadí a odhopkala za ní! Cesta na východ k přistávací rampě je volná!'
+      );
+      return;
+    }
+    this.playSfx('beep');
+    this.api.say('*FÍÍÍ-VŮŮŮŮ!* Zapískal jsi na Vábničku na Teror-bestii. Tady zrovna žádná zamilovaná bestie není.');
+  }
+
   private runUseItemOnHotspot(hs: Hotspot, itemId: ItemId): void {
     const isRanged =
       itemId === 'pulseray' ||
       itemId === 'grenade' ||
       itemId === 'water_capsule' ||
-      itemId === 'remote_control';
+      itemId === 'remote_control' ||
+      itemId === 'sq2_jockstrap' ||
+      itemId === 'sq2_whistle' ||
+      itemId === 'sq2_rubiks_cube' ||
+      itemId === 'sq2_berries';
     const perform = () => {
       let handled: boolean | void = false;
       if (hs.onUseItem) {
@@ -773,7 +910,7 @@ export class SpaceQuestEngine {
       return;
     }
 
-    const hs = this.findHotspotAt(canvasX, canvasY, this.state.selectedItem === 'canteen');
+    const hs = this.findHotspotAt(canvasX, canvasY, this.isSelfUseItem(this.state.selectedItem));
 
     // Clicked empty floor -> close context menu and walk Roger there!
     if (!hs) {
@@ -848,13 +985,31 @@ export class SpaceQuestEngine {
           this.drinkFromCanteen();
           return true;
         }
+        if (item === 'sq2_berries') {
+          this.rubBerriesOnRoger();
+          return true;
+        }
+        if (item === 'sq2_whistle') {
+          this.blowWhistle();
+          return true;
+        }
+        if (item === 'sq2_oxygen_mask') {
+          this.state.flags.sq2MaskWorn = true;
+          this.playSfx('pickup');
+          this.api.say('Nasadil sis Kyslíkovou masku! Dýcháš čistý kyslík a žádný toxický kouř na tebe nemůže.');
+          return true;
+        }
+        if (item === 'sq2_manual') {
+          this.api.say('V manuálu stojí: „Pro návrat do normální velikosti zadejte na terminálu heslo: ENLARGE.“');
+          return true;
+        }
         if (item === 'water_capsule') {
           this.api.say(
             'Zadržel ses na poslední chvíli! Kapsle dehydratované vody okamžitě expanduje v 500 litrů — kdybys ji spolkl, praskl bys jako balón!'
           );
           return true;
         }
-        if (item === 'mop') {
+        if (item === 'mop' || item === 'sq2_mop') {
           this.api.say('Oprášil jsi si ramena svým věrným mopem. Styl především!');
           return true;
         }
@@ -890,6 +1045,13 @@ export class SpaceQuestEngine {
   }
 
   private clampToWalkBounds(x: number, y: number): Point {
+    // Keep shrunken Roger inside the glass jar until he tips it over!
+    if (this.state.roomId === 'sq2_vohaul_jar' && !this.state.flags.sq2JarEscaped) {
+      return {
+        x: Math.max(60, Math.min(88, x)),
+        y: Math.max(148, Math.min(158, y)),
+      };
+    }
     const b = this.currentRoom.walkBounds;
     return {
       x: Math.max(b.minX, Math.min(b.maxX, x)),
@@ -940,6 +1102,20 @@ export class SpaceQuestEngine {
           'DELTAUR EXPLODOVAL!',
           'Hvězdný generátor dosáhl kritického bodu dřív, než jsi stihl nastoupit do únikové kapsle. Hrdinská, leč poněkud křupavá smrt!',
           'Tip: Po spuštění autodestrukce utíkej vpravo, zastřel velitele a skoč do kapsle!'
+        );
+        return;
+      }
+    }
+
+    if (this.state.vohaulTimer !== null && this.state.gameId === 'sq2' && !this.state.flags.gameWon) {
+      this.state.vohaulTimer -= dt;
+      if (this.state.vohaulTimer <= 0) {
+        this.state.vohaulTimer = 0;
+        this.playSfx('explosion');
+        this.api.die(
+          'VOHAULŮV ASTEROID EXPLODOVAL!',
+          'Nestihl jsi včas utéct k únikovým kapslím a celý Vohaulův asteroid se proměnil v kosmický prach!',
+          'Tip: Po zvětšení heslem ENLARGE utíkej na západ přes Skleněnou šachtu a Hlavní chodbu do Sektoru únikových kapslí!'
         );
         return;
       }
@@ -1144,6 +1320,15 @@ export class SpaceQuestEngine {
           ctx.fillRect(Math.round(rx - 7 * scale), Math.round(ry + dropPhase2 * 0.7), 1.5, 2);
         }
       }
+      // Visual blue stink-aura particles when Roger rubbed Labion berries on himself!
+      if (this.state.flags.sq2BerriesRubbed && room.id === 'sq2_labion_swamp') {
+        const rx = this.state.roger.x;
+        const ry = this.state.roger.y - 26 * scale;
+        const p1 = (this.totalTime * 14) % 12;
+        ctx.fillStyle = '#55AAFF';
+        ctx.fillRect(Math.round(rx - 8), Math.round(ry - p1), 2, 2);
+        ctx.fillRect(Math.round(rx + 7), Math.round(ry - ((p1 + 6) % 12)), 2, 2);
+      }
     }
 
     if (room.renderFg) {
@@ -1152,7 +1337,12 @@ export class SpaceQuestEngine {
 
     // Subtle atmospheric lighting pass so sprites harmonize seamlessly with room ambiance!
     if (this.state.started && !room.isMinigame) {
-      if (room.id === 'arcada_closet' || room.id === 'arcada_corridor' || room.id === 'deltaur_escape') {
+      if (
+        room.id === 'arcada_closet' ||
+        room.id === 'arcada_corridor' ||
+        room.id === 'deltaur_escape' ||
+        (this.state.gameId === 'sq2' && this.state.vohaulTimer !== null && room.id !== 'sq2_ending_cryo')
+      ) {
         const pulse = 0.04 + Math.max(0, Math.sin(this.totalTime * 7)) * 0.05;
         rect(ctx, 0, 0, VIEW_W, VIEW_H, `rgba(255, 40, 40, ${pulse})`);
       } else if (room.act === 2 && (room.id === 'kerona_crash' || room.id === 'kerona_dunes' || room.id === 'kerona_desert' || room.id === 'ulence_street' || room.id === 'ulence_shop')) {
@@ -1163,6 +1353,8 @@ export class SpaceQuestEngine {
         rect(ctx, 0, 0, VIEW_W, VIEW_H, `rgba(255, 110, 30, ${0.05 + thirstAlpha})`);
       } else if (room.id === 'ulence_bar') {
         rect(ctx, 0, 0, VIEW_W, VIEW_H, 'rgba(130, 50, 180, 0.05)');
+      } else if (room.id === 'sq2_labion_swamp') {
+        rect(ctx, 0, 0, VIEW_W, VIEW_H, 'rgba(20, 140, 100, 0.06)');
       }
     }
 

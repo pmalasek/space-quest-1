@@ -1,7 +1,8 @@
 import { RoomId } from '../types';
 import { VIEW_H, VIEW_W } from './pixel';
 
-// All 12 Space Quest III (1989 SCI0 EGA) pixel-art backgrounds in public/scenes/
+// Pre-rendered SCI0 EGA pixel-art backgrounds in public/scenes/
+// (Space Quest II rooms render rich handcrafted SCI0 EGA canvas pixel art directly)
 const AVAILABLE_SCENES: ReadonlySet<RoomId> = new Set<RoomId>([
   'arcada_closet',
   'arcada_corridor',
@@ -20,12 +21,17 @@ const AVAILABLE_SCENES: ReadonlySet<RoomId> = new Set<RoomId>([
 const imageCache = new Map<RoomId, HTMLImageElement>();
 const loadedSet = new Set<RoomId>();
 
+function sceneUrl(id: RoomId): string {
+  const base = import.meta.env.BASE_URL || '/';
+  return `${base.endsWith('/') ? base : `${base}/`}scenes/${id}.jpg`;
+}
+
 export function preloadAllScenes(): void {
   for (const id of AVAILABLE_SCENES) {
     if (imageCache.has(id)) continue;
     const img = new Image();
     img.onload = () => loadedSet.add(id);
-    img.src = `./scenes/${id}.jpg`;
+    img.src = sceneUrl(id);
     imageCache.set(id, img);
   }
 }
@@ -36,7 +42,7 @@ export function drawSceneImage(ctx: CanvasRenderingContext2D, id: RoomId): boole
   if (!img) {
     img = new Image();
     img.onload = () => loadedSet.add(id);
-    img.src = `./scenes/${id}.jpg`;
+    img.src = sceneUrl(id);
     imageCache.set(id, img);
   }
   if (!loadedSet.has(id) || img.naturalWidth === 0) {

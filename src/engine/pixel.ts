@@ -1,16 +1,23 @@
 import { Direction, RogerOutfit } from '../types';
 import {
   drawAlienBandSprites,
+  drawAlienSirenSprite,
   drawBarmanSprite,
+  drawCarnivorousPlantSprite,
   drawDeadCrewmanSprite,
   drawElderHologramSprite,
+  drawInsuranceSalesmanSprite,
   drawOratSprite,
   drawRogerSprite,
   drawSarienGuardSprite,
   drawShadyTraderSprite,
   drawSkimmerSprite,
   drawSpiderDroidSprite,
+  drawSwampMonsterSprite,
+  drawTerrorBeastSprite,
   drawTinySprite,
+  drawVohaulDroidSprite,
+  drawVohaulSprite,
 } from './sprites';
 
 export const VIEW_W = 320;
@@ -256,6 +263,34 @@ export function drawTinySalesman(ctx: CanvasRenderingContext2D, x: number, y: nu
 
 export function drawShadyTrader(ctx: CanvasRenderingContext2D, x: number, y: number): void {
   drawShadyTraderSprite(ctx, x, y);
+}
+
+export function drawVohaul(ctx: CanvasRenderingContext2D, x: number, y: number, time: number, dead = false): void {
+  drawVohaulSprite(ctx, x, y, time, dead);
+}
+
+export function drawTerrorBeast(ctx: CanvasRenderingContext2D, x: number, y: number, time: number, distracted = false): void {
+  drawTerrorBeastSprite(ctx, x, y, time, distracted);
+}
+
+export function drawCarnivorousPlant(ctx: CanvasRenderingContext2D, x: number, y: number, time: number, wilted = false): void {
+  drawCarnivorousPlantSprite(ctx, x, y, time, wilted);
+}
+
+export function drawSwampMonster(ctx: CanvasRenderingContext2D, x: number, y: number, time: number): void {
+  drawSwampMonsterSprite(ctx, x, y, time);
+}
+
+export function drawVohaulDroid(ctx: CanvasRenderingContext2D, x: number, y: number, time: number, distracted = false): void {
+  drawVohaulDroidSprite(ctx, x, y, time, distracted);
+}
+
+export function drawInsuranceSalesman(ctx: CanvasRenderingContext2D, x: number, y: number, time: number): void {
+  drawInsuranceSalesmanSprite(ctx, x, y, time);
+}
+
+export function drawAlienSiren(ctx: CanvasRenderingContext2D, x: number, y: number, time: number): void {
+  drawAlienSirenSprite(ctx, x, y, time);
 }
 
 export function drawAlertLight(ctx: CanvasRenderingContext2D, x: number, y: number, time: number, urgent = false): void {

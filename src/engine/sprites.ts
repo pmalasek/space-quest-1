@@ -1074,3 +1074,406 @@ export function drawSkimmerSprite(
   drawSpriteAnchored(ctx, sprite, x, y + 2 + hover, 1.0, 1.32);
 }
 
+// =========================================================================
+// SPACE QUEST II HANDCRAFTED SCI0 PIXEL-ART SPRITES
+// =========================================================================
+
+// 1. SLUDGE VOHAUL (Cybernetic Mad Scientist in Life-Support Chair!)
+const VOHAUL_PAL: Palette = {
+  o: '#101218',
+  G: '#78d868', // sickly green skin highlight
+  g: '#489840', // green skin mid
+  d: '#285824', // green skin shadow
+  R: '#ff4848', // evil eyes / alarm LED
+  C: '#88f0ff', // glass dome specular
+  c: '#3890b0', // glass tint
+  M: '#909eb0', // metal chair highlight
+  m: '#505c6e', // metal chair mid
+  k: '#28303c', // metal dark
+  P: '#b840c8', // villain robe highlight
+  p: '#781888', // villain robe dark
+  Y: '#f0d848', // life support lights
+};
+
+const VOHAUL_ALIVE: string[] = [
+  '........oooooooo........',
+  '......ooCCccccCCoo......',
+  '.....oCCcGGGGGGcCCo.....',
+  '....oCcGGggggggGGcCo....',
+  '....oCcGggdggdggGcCo....',
+  '....oCcGRRggggRRGcCo....',
+  '....oCcGggggggggGcCo....',
+  '....oCcGggddddggGcCo....',
+  '.....oCcggddddggcCo.....',
+  '.....oMmoooooooMmMo.....',
+  '...ooMMmPPPPPPPPmMMoo...',
+  '..oMMmmPPppppppPPmmMMo..',
+  '..oMmkkPPpYYYYpPPkkMMo..',
+  '.oMmkRRpPPppppPPpRRkmMo.',
+  '.oMmkkkPPPPPPPPPPkkkmMo.',
+  '.oMmkkkmmmmmmmmmmkkkmMo.',
+  '..oMmmkMMmmmmmmMMkmmMo..',
+  '..oMmmkMMmRRRRmMMkmmMo..',
+  '...oMmkMMmmmmmmMMkmMo...',
+  '...oMMkMMMMMMMMMMkMMo...',
+  '....oooooooooooooooo....',
+];
+
+const VOHAUL_DEAD: string[] = [
+  '........oooooooo........',
+  '......ooCc....cCoo......',
+  '.....oCc........cCo.....',
+  '....oCc...oooo...cCo....',
+  '....oCc..oGGGGoo.cCo....',
+  '....oCc.oGggdgGGo.Co....',
+  '....oCc.oGgdggdGo.Co....',
+  '.....oCc.ogddddgo.o.....',
+  '.....oMmoooooooMmMo.....',
+  '...ooMMmPPPPPPPPmMMoo...',
+  '..oMMmmPPppppppPPmmMMo..',
+  '..oMmkkPPpkkkkpPPkkMMo..',
+  '.oMmkkkpPPppppPPpkkkmMo.',
+  '.oMmkkkPPPPPPPPPPkkkmMo.',
+  '.oMmkkkmmmmmmmmmmkkkmMo.',
+  '..oMmmkMMmmmmmmMMkmmMo..',
+  '...oMmkMMmmmmmmMMkmMo...',
+  '...oMMkMMMMMMMMMMkMMo...',
+  '....oooooooooooooooo....',
+];
+
+export function drawVohaulSprite(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  time: number,
+  dead: boolean
+): void {
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 2, 20, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const sprite = bakeSprite(dead ? 'vohaul_dead' : 'vohaul_alive', dead ? VOHAUL_DEAD : VOHAUL_ALIVE, VOHAUL_PAL);
+  const pulse = dead ? 0 : Math.sin(time * 4) * 0.6;
+  drawSpriteAnchored(ctx, sprite, x, y + pulse, 1.0, 1.5);
+}
+
+// 2. LABION TERROR BEAST
+const BEAST_PAL: Palette = {
+  o: '#120a18',
+  P: '#b848d8', // purple fur highlight
+  p: '#7c2498', // purple mid
+  d: '#48125c', // purple dark
+  G: '#68e860', // toxic stripes
+  Y: '#ffff55', // glowing eyes / fangs
+  R: '#ff3848', // mouth / tongue
+  W: '#f4f4ff', // claws / horns
+};
+
+const TERROR_BEAST_FRAMES: string[][] = [
+  [
+    '...oW............Wo...',
+    '..oWWo..oooooo..oWWo..',
+    '...oPWooPPPPPPooWPo...',
+    '....oPPPPPGGPPPPPo....',
+    '...oPPppppGGppppPPo...',
+    '..oPPpYYppppppYYpPPo..',
+    '..oPPppppppppppppPPo..',
+    '..oPPpWRRWRRWRRWpPPo..',
+    '...oPpWRRRRRRRRWpPo...',
+    '..ooPPpddddddddpPPoo..',
+    '.oPPpPPppGGGGppPPpPPo.',
+    '.oPppPPPpGGGGpPPPppPo.',
+    'oWpp.oPPppppppPPo.ppWo',
+    'oWWo.oPPpddddpPPo.oWWo',
+    '.oo..oPPdo..odPPo..oo.',
+    '.....oPPdo..odPPo.....',
+    '....oWWWdo..odWWWo....',
+    '....oooooo..oooooo....',
+  ],
+  [
+    '....oW..........Wo....',
+    '...oWWo.oooooo.oWWo...',
+    '....oPWoPPPPPPoWPo....',
+    '...oPPPPPPGGPPPPPPo...',
+    '..oPPpppppGGpppppPPo..',
+    '..oPPpYYppppppYYpPPo..',
+    '..oPPppppppppppppPPo..',
+    '..oPPpWWRRRRRRWWpPPo..',
+    '...oPpddddddddddpPo...',
+    '..ooPPppGGGGGGppPPoo..',
+    '.oWPPpPPpGGGGpPPpPPWo.',
+    '.oWWooPPppppppPPooWWo.',
+    '..oo.oPPpddddpPPo.oo..',
+    '.....oPPdo..odPPo.....',
+    '....oPPdo....odPPo....',
+    '....oWWWo....oWWWo....',
+    '....ooooo....ooooo....',
+  ],
+];
+
+export function drawTerrorBeastSprite(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  time: number,
+  distracted: boolean
+): void {
+  const f = Math.floor(time * (distracted ? 7 : 3)) % 2;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 2, 18, 4.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const hop = distracted ? Math.abs(Math.sin(time * 8)) * 5 : 0;
+  const sprite = bakeSprite(`beast_${f}`, TERROR_BEAST_FRAMES[f], BEAST_PAL);
+  drawSpriteAnchored(ctx, sprite, x, y - hop, 1.0, 1.45);
+  if (distracted) {
+    // Floating love hearts!
+    ctx.fillStyle = '#FF55FF';
+    const hy = y - 34 - ((time * 16) % 14);
+    ctx.fillRect(Math.round(x - 3), Math.round(hy), 2, 2);
+    ctx.fillRect(Math.round(x + 1), Math.round(hy), 2, 2);
+    ctx.fillRect(Math.round(x - 2), Math.round(hy + 2), 4, 2);
+    ctx.fillRect(Math.round(x - 1), Math.round(hy + 4), 2, 1);
+  }
+}
+
+// 3. GIANT CARNIVOROUS PLANT (CHŇAPAVKA)
+const PLANT_PAL: Palette = {
+  o: '#101810',
+  G: '#48c848', // stem highlight
+  g: '#248028', // stem mid
+  d: '#144818', // stem dark
+  R: '#e83858', // maw bright
+  r: '#a01838', // maw dark
+  W: '#ffffe0', // teeth
+  P: '#c848c8', // spots
+  S: '#78ff58', // stink cloud
+};
+
+const PLANT_OPEN: string[] = [
+  '.....oooooooooo.....',
+  '...ooRRRPRRRPRRoo...',
+  '..oRRRRRRRRRRRRRRo..',
+  '.oRRWWoRRRRRRoWWRRo.',
+  '.oRWWWoRRRRRRoWWWRo.',
+  '.oRWWooooooooooWWRo.',
+  '.oRRorrrrrrrrrroRRo.',
+  '..oRorWWorWWorroRo..',
+  '...ooRRRRRRRRRRo....',
+  '.....ooGGgGoo.......',
+  '...ooGGggGgGGoo.....',
+  '..oGGgdoGGodgGGo....',
+  '...ooo.oGgo.ooo.....',
+  '.......oGgo.........',
+  '......oGGgGo........',
+  '.....oGGdgGGo.......',
+  '....oGgd..dgGo......',
+  '....oooo..oooo......',
+];
+
+const PLANT_WILTED: string[] = [
+  '....S........S......',
+  '.......S............',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '......oooo..........',
+  '.....oGggGo.........',
+  '....oGgdoGgo.ooooo..',
+  '....oGgo.oGgoRRRRRo.',
+  '....oGgo..oGorrrRRo.',
+  '....oGgo...ooRRRRo..',
+  '...oGGgo.....oooo...',
+  '..oGGdgo............',
+  '..oooooo............',
+];
+
+export function drawCarnivorousPlantSprite(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  time: number,
+  wilted: boolean
+): void {
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 2, 16, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const sway = wilted ? 0 : Math.sin(time * 4) * 1.5;
+  const sprite = bakeSprite(wilted ? 'plant_wilted' : 'plant_open', wilted ? PLANT_WILTED : PLANT_OPEN, PLANT_PAL);
+  drawSpriteAnchored(ctx, sprite, x + sway, y, 1.0, 1.55);
+}
+
+// 4. LABION SWAMP MONSTER
+export function drawSwampMonsterSprite(ctx: CanvasRenderingContext2D, x: number, y: number, time: number): void {
+  const bob = Math.sin(time * 2.5) * 2;
+  ctx.fillStyle = '#0e2c20';
+  ctx.beginPath();
+  ctx.ellipse(x, y + bob, 14, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#1e5838';
+  ctx.beginPath();
+  ctx.ellipse(x, y - 3 + bob, 10, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Glowing yellow eyes
+  const blink = Math.sin(time * 1.8) > -0.88;
+  if (blink) {
+    ctx.fillStyle = '#FFFF55';
+    ctx.fillRect(Math.round(x - 5), Math.round(y - 5 + bob), 3, 2);
+    ctx.fillRect(Math.round(x + 2), Math.round(y - 5 + bob), 3, 2);
+    ctx.fillStyle = '#AA0000';
+    ctx.fillRect(Math.round(x - 4), Math.round(y - 5 + bob), 1, 2);
+    ctx.fillRect(Math.round(x + 3), Math.round(y - 5 + bob), 1, 2);
+  }
+  // Ripples
+  ctx.fillStyle = 'rgba(85, 255, 255, 0.45)';
+  const r = 14 + ((time * 8) % 8);
+  ctx.fillRect(Math.round(x - r), Math.round(y + 2), Math.round(r * 2), 1);
+}
+
+// 5. VOHAUL SECURITY DROID V-900
+const DROID_PAL: Palette = {
+  o: '#10141c',
+  M: '#c0ccd8', // chrome highlight
+  m: '#78889c', // chrome mid
+  d: '#404c5e', // chrome shadow
+  R: '#ff3848', // visor red
+  Y: '#ffff55', // cube / lights
+  B: '#3888ff', // cube blue / thruster
+  G: '#40e060', // cube green
+};
+
+const DROID_IDLE: string[] = [
+  '.....oooooo.....',
+  '...ooMMMMMMoo...',
+  '..oMMmmmmmmMMo..',
+  '..oMmRRRRRRmMo..',
+  '..oMmmmmmmmmMo..',
+  '...ooMMddMMoo...',
+  '..ooMMMMMMMMoo..',
+  '.oMMmmdMMdmmMMo.',
+  '.oMmdmMMMMmdmMo.',
+  '.oMmdmMYYMmdmMo.',
+  '.oMmdmMMMMmdmMo.',
+  '..oommddddmmoo..',
+  '....oMMddMMo....',
+  '....oMmddmMo....',
+  '.....oBBBBoo....',
+  '......oBBoo.....',
+];
+
+const DROID_RUBIK: string[] = [
+  '.....oooooo.....',
+  '...ooMMMMMMoo...',
+  '..oMMmmmmmmMMo..',
+  '..oMmYYYYYYmMo..',
+  '..oMmmmmmmmmMo..',
+  '...ooMMddMMoo...',
+  '..ooMMMMMMMMoo..',
+  '.oMMmmdMMdmmMMo.',
+  '.oMmdoRBYGomdMo.',
+  '.oMmdoGYBRomdMo.',
+  '.oMmdoBYRGomdMo.',
+  '..oommooooomoo..',
+  '....oMMddMMo....',
+  '....oMmddmMo....',
+  '.....oBBBBoo....',
+  '......oBBoo.....',
+];
+
+export function drawVohaulDroidSprite(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  time: number,
+  distracted = false
+): void {
+  const hover = Math.sin(time * 5) * 2;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 2, 11, 3.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const sprite = bakeSprite(distracted ? 'vohaul_droid_rubik' : 'vohaul_droid_idle', distracted ? DROID_RUBIK : DROID_IDLE, DROID_PAL);
+  drawSpriteAnchored(ctx, sprite, x, y - 4 + hover, 1.0, 1.45);
+}
+
+// 6. CLONED INSURANCE SALESMAN (Plaid Suit!)
+const SALESMAN_PAL: Palette = {
+  o: '#14141c',
+  H: '#4a3018', // slicked hair
+  S: '#f2c8a4', // skin
+  W: '#ffffff', // toothy grin / shirt
+  P: '#e06040', // loud plaid orange-red
+  Y: '#f0d848', // loud plaid yellow
+  G: '#38a858', // loud plaid green
+  B: '#384870', // pants
+  K: '#5a3820', // briefcase
+};
+
+const SALESMAN_SPRITE: string[] = [
+  '....oooooo....',
+  '...oHHHHHHo...',
+  '...oHSSSSHo...',
+  '...oSoSSoSo...',
+  '...oSWWWWS....',
+  '....oSSSSo....',
+  '..ooPYPYPYoo..',
+  '.oPYGPWWPGYPo.',
+  '.oYPGPWWPGPYo.',
+  '.oPYGPYPYGYPo.',
+  '.oSsoYPGPoSso.',
+  '..oo.oBBBoKKo.',
+  '.....oBBBoKKo.',
+  '.....oBoBoKKo.',
+  '.....oBoBoooo.',
+  '....ooBoooB...',
+  '....oooo.oooo.',
+];
+
+export function drawInsuranceSalesmanSprite(ctx: CanvasRenderingContext2D, x: number, y: number, time: number): void {
+  const bob = Math.sin(time * 4 + x) * 0.8;
+  const sprite = bakeSprite('insurance_salesman', SALESMAN_SPRITE, SALESMAN_PAL);
+  drawSpriteAnchored(ctx, sprite, x, y + bob, 1.0, 1.35);
+}
+
+// 7. MYSTERIOUS CAVE SIREN (Classic SQ2 Alien Parody!)
+const SIREN_PAL: Palette = {
+  o: '#0c0818',
+  M: '#c850e8', // magenta cloak bright
+  m: '#7c2098', // magenta cloak mid
+  d: '#441058', // cloak dark
+  C: '#88f0ff', // glowing eyes / aura
+  S: '#d8b0e8', // pale alien skin
+  R: '#ff4878', // lips
+};
+
+const SIREN_SPRITE: string[] = [
+  '....oooooo....',
+  '...oMMMMMMo...',
+  '..oMMmmmmMMo..',
+  '..oMmSSSSmMo..',
+  '..oMmCSCSmMo..',
+  '..oMmSRRSmmMo.',
+  '...oMmSSmMMo..',
+  '..ooMMmmMMoo..',
+  '.oMMMmmmmMMMo.',
+  '.oMMmddddmMMo.',
+  '.oMMmddddmMMo.',
+  '..oMmddddmMo..',
+  '..oMmddddmMo..',
+  '..oMmddddmMo..',
+  '.oMMmddddmMMo.',
+  '.oooooooooooo.',
+];
+
+export function drawAlienSirenSprite(ctx: CanvasRenderingContext2D, x: number, y: number, time: number): void {
+  const bob = Math.sin(time * 2.5) * 1.2;
+  ctx.fillStyle = 'rgba(200, 80, 232, 0.22)';
+  ctx.beginPath();
+  ctx.ellipse(x, y - 16 + bob, 13, 18, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const sprite = bakeSprite('alien_siren', SIREN_SPRITE, SIREN_PAL);
+  drawSpriteAnchored(ctx, sprite, x, y + bob, 1.0, 1.35);
+}
+

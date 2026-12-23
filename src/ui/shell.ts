@@ -2,7 +2,8 @@ import { ITEMS, drawItemIcon } from '../data/items';
 import { audio } from '../engine/audio';
 import { ContextMenuRequest, HoverInfo, SpaceQuestEngine } from '../engine/game';
 import { VIEW_H, VIEW_W } from '../engine/pixel';
-import { DeathInfo, DialogRequest, GameState, ItemId, RoomDef, TextPromptConfig } from '../types';
+import { AppRoute, EPISODES, EPISODE_LIST, getRouteFromLocation, pushRoute } from '../episodes';
+import { DeathInfo, DialogRequest, GameId, GameState, ItemId, RoomDef, TextPromptConfig } from '../types';
 
 const PORTRAIT_ICONS: Record<string, string> = {
   roger: '🧑‍🚀',
@@ -14,22 +15,29 @@ const PORTRAIT_ICONS: Record<string, string> = {
   computer: '🖥️',
   trader: '🕶️',
   quartermaster: '🤖',
+  vohaul: '🧪',
+  boss: '📢',
+  droid: '🤖',
+  salesman: '💼',
+  siren: '👾',
 };
 
 export function mountGameShell(root: HTMLElement): void {
   root.innerHTML = `
-    <div class="sq-app">
+    <div class="sq-app" id="sq-app" data-episode="hub">
       <!-- Sleek SCI0 Desktop App Header Bar (No cluttered 7-verb toolbar!) -->
       <header class="sq-appbar">
         <div class="sq-appbar-left">
-          <div class="sq-brand">
-            <span class="sq-brand-icon">🚀</span>
-            <span class="sq-brand-name">SPACE QUEST I</span>
-          </div>
+          <button class="sq-hub-btn" id="btn-episode-hub" title="Zpět na rozcestník epizod (/)">← Epizody</button>
+          <div class="sq-divider"></div>
+          <button class="sq-brand sq-brand-btn" id="btn-episode-title" title="Titulní obrazovka aktuální epizody">
+            <span class="sq-brand-icon" id="sq-brand-icon">🚀</span>
+            <span class="sq-brand-name" id="sq-brand-name">SPACE QUEST</span>
+          </button>
           <div class="sq-divider"></div>
           <span class="sq-act-badge" id="sq-act-badge">AKT 1</span>
           <div class="sq-loc-info">
-            <span class="sq-room-title" id="sq-room-title">Sárienská hrozba</span>
+            <span class="sq-room-title" id="sq-room-title">Rozcestník epizod</span>
             <span class="sq-room-sub" id="sq-room-sub">SCI0 EGA Edition</span>
           </div>
         </div>
@@ -66,26 +74,8 @@ export function mountGameShell(root: HTMLElement): void {
               <div class="sq-toast hidden" id="sq-toast"></div>
             </div>
 
-            <!-- Title Screen Overlay -->
-            <div class="sq-overlay sq-title-screen" id="sq-title-screen">
-              <div class="sq-title-card">
-                <div class="sq-sierra-tag">SPACE QUEST III (SCI0 EGA) REMAKE • TYPESCRIPT</div>
-                <h1 class="sq-logo">SPACE QUEST I</h1>
-                <h2 class="sq-sublogo">SÁRIENSKÁ HROZBA</h2>
-                <p class="sq-tagline">
-                  Kompletní 3-aktové dobrodružství vesmírného údržbáře Rogera Wilca.<br/>
-                  <strong>Arcada → Poušť Kerona &amp; Ulence Flats → Bitevní loď Deltaur</strong>
-                </p>
-                <div class="sq-title-buttons">
-                  <button class="sq-primary-btn" id="btn-new-game">🚀 Spustit novou hru</button>
-                  <button class="sq-secondary-btn hidden" id="btn-continue-game">📂 Pokračovat</button>
-                  <button class="sq-secondary-btn" id="btn-controls">❓ Ovládání</button>
-                </div>
-                <div class="sq-title-footer">
-                  Klik na zem = chůze • Klik na objekt = kontextové menu akcí • Batoh vždy po ruce • Český/anglický parser
-                </div>
-              </div>
-            </div>
+            <!-- Dynamic Episode Hub & Dedicated Episode Title Screen Overlay -->
+            <div class="sq-overlay sq-title-screen" id="sq-title-screen"></div>
 
             <!-- Modal Container -->
             <div class="sq-overlay hidden" id="sq-modal-overlay"></div>
@@ -133,6 +123,7 @@ export function mountGameShell(root: HTMLElement): void {
             <div class="sq-inspector-actions hidden" id="sq-insp-actions">
               <button class="sq-mini-btn primary" id="btn-insp-equip">✋ Použít</button>
               <button class="sq-mini-btn hidden" id="btn-insp-drink" title="Napít se z čutory">💧 Napít se</button>
+              <button class="sq-mini-btn hidden" id="btn-insp-rub" title="Potřít se bobulemi proti bažinné příšeře">🫐 Potřít se</button>
               <button class="sq-mini-btn" id="btn-insp-smell" title="Přičichnout">👃</button>
               <button class="sq-mini-btn" id="btn-insp-taste" title="Ochutnat">👅</button>
             </div>
@@ -145,6 +136,7 @@ export function mountGameShell(root: HTMLElement): void {
             </div>
             <div class="sq-code-pill hidden" id="sq-cartridge-pill">📼 Kazeta v archivu: <strong>ASTRAL BODY</strong></div>
             <div class="sq-code-pill hidden" id="sq-code-pill">🔑 Kód generátoru: <strong>6858</strong></div>
+            <div class="sq-code-pill hidden" id="sq-enlarge-pill">📖 Heslo Zvětšovače: <strong>ENLARGE</strong></div>
             <div class="sq-quick-keys">
               <span><b>Klik na zem</b> chůze</span>
               <span><b>Klik na objekt</b> menu akcí</span>
@@ -157,6 +149,7 @@ export function mountGameShell(root: HTMLElement): void {
     </div>
   `;
 
+  const appRoot = root.querySelector<HTMLDivElement>('#sq-app')!;
   const canvas = root.querySelector<HTMLCanvasElement>('#sq-canvas')!;
   const canvasFrame = root.querySelector<HTMLDivElement>('#sq-canvas-frame')!;
   const cursorTip = root.querySelector<HTMLDivElement>('#sq-cursor-tip')!;
@@ -167,6 +160,8 @@ export function mountGameShell(root: HTMLElement): void {
   const parserForm = root.querySelector<HTMLFormElement>('#sq-parser-form')!;
   const parserInput = root.querySelector<HTMLInputElement>('#sq-parser-input')!;
 
+  const brandIcon = root.querySelector<HTMLSpanElement>('#sq-brand-icon')!;
+  const brandName = root.querySelector<HTMLSpanElement>('#sq-brand-name')!;
   const actBadge = root.querySelector<HTMLSpanElement>('#sq-act-badge')!;
   const roomTitle = root.querySelector<HTMLSpanElement>('#sq-room-title')!;
   const roomSub = root.querySelector<HTMLSpanElement>('#sq-room-sub')!;
@@ -187,13 +182,17 @@ export function mountGameShell(root: HTMLElement): void {
   const inspActions = root.querySelector<HTMLDivElement>('#sq-insp-actions')!;
   const codePill = root.querySelector<HTMLDivElement>('#sq-code-pill')!;
   const cartridgePill = root.querySelector<HTMLDivElement>('#sq-cartridge-pill')!;
+  const enlargePill = root.querySelector<HTMLDivElement>('#sq-enlarge-pill')!;
   const drinkBtn = root.querySelector<HTMLButtonElement>('#btn-insp-drink')!;
+  const rubBtn = root.querySelector<HTMLButtonElement>('#btn-insp-rub')!;
   const deathsBadge = root.querySelector<HTMLSpanElement>('#sq-deaths-badge')!;
 
   const crtOverlay = root.querySelector<HTMLDivElement>('#sq-crt-overlay')!;
-  const btnContinue = root.querySelector<HTMLButtonElement>('#btn-continue-game')!;
   const btnMute = root.querySelector<HTMLButtonElement>('#btn-mute')!;
   const btnHotspots = root.querySelector<HTMLButtonElement>('#btn-hotspots')!;
+  const btnHub = root.querySelector<HTMLButtonElement>('#btn-episode-hub')!;
+
+  let activeRoute: AppRoute = 'hub';
 
   let toastTimeout: number | null = null;
   let currentDialog: DialogRequest | null = null;
@@ -361,6 +360,7 @@ export function mountGameShell(root: HTMLElement): void {
     const equipBtn = root.querySelector<HTMLButtonElement>('#btn-insp-equip')!;
     equipBtn.textContent = isEquipped ? '↩️ Odložit' : '✋ Vzít do ruky';
     drinkBtn.classList.toggle('hidden', id !== 'canteen');
+    rubBtn.classList.toggle('hidden', id !== 'sq2_berries');
   }
 
   function renderSidebarBackpack(state: GameState): void {
@@ -419,6 +419,10 @@ export function mountGameShell(root: HTMLElement): void {
       btn.addEventListener('dblclick', () => {
         if (id === 'canteen') {
           engine.drinkFromCanteen();
+        } else if (id === 'sq2_berries') {
+          engine.rubBerriesOnRoger();
+        } else if (id === 'sq2_whistle') {
+          engine.blowWhistle();
         }
       });
 
@@ -562,12 +566,12 @@ export function mountGameShell(root: HTMLElement): void {
     modalOverlay.classList.remove('hidden');
 
     modalOverlay.querySelector('#btn-retry-checkpoint')?.addEventListener('click', () => {
-      if (!engine.restoreCheckpoint()) engine.startNewGame();
+      if (!engine.restoreCheckpoint()) engine.startNewGame(engine.state.gameId);
     });
     modalOverlay.querySelector('#btn-death-load')?.addEventListener('click', () => openSaveLoadModal());
     modalOverlay.querySelector('#btn-death-new')?.addEventListener('click', () => {
       closeModal(false);
-      engine.startNewGame();
+      engine.startNewGame(engine.state.gameId);
     });
   }
 
@@ -621,9 +625,11 @@ export function mountGameShell(root: HTMLElement): void {
       const def = ITEMS[id];
       if (detailEl) detailEl.innerHTML = `<strong>${escapeHtml(def.name)}</strong><br/>${escapeHtml(def.description)}`;
       if (actionsEl) {
+        const hasSpecial = id === 'canteen' || id === 'sq2_berries';
         actionsEl.innerHTML = `
           ${id === 'canteen' ? `<button class="sq-primary-btn" id="btn-inv-drink">💧 Napít se</button>` : ''}
-          <button class="${id === 'canteen' ? 'sq-secondary-btn' : 'sq-primary-btn'}" id="btn-inv-equip">✋ Vzít do ruky</button>
+          ${id === 'sq2_berries' ? `<button class="sq-primary-btn" id="btn-inv-rub">🫐 Potřít se</button>` : ''}
+          <button class="${hasSpecial ? 'sq-secondary-btn' : 'sq-primary-btn'}" id="btn-inv-equip">✋ Vzít do ruky</button>
           <button class="sq-secondary-btn" id="btn-inv-smell">👃</button>
           <button class="sq-secondary-btn" id="btn-inv-taste">👅</button>
           <button class="sq-secondary-btn" id="btn-inv-done">Zavřít</button>
@@ -631,6 +637,10 @@ export function mountGameShell(root: HTMLElement): void {
         actionsEl.querySelector('#btn-inv-drink')?.addEventListener('click', () => {
           closeModal(true);
           engine.drinkFromCanteen();
+        });
+        actionsEl.querySelector('#btn-inv-rub')?.addEventListener('click', () => {
+          closeModal(true);
+          engine.rubBerriesOnRoger();
         });
         actionsEl.querySelector('#btn-inv-equip')?.addEventListener('click', () => {
           engine.selectItem(id);
@@ -822,16 +832,19 @@ export function mountGameShell(root: HTMLElement): void {
     );
   }
 
-  function openSaveLoadModal(): void {
+  function openSaveLoadModal(targetGameId?: GameId): void {
+    const gameId = targetGameId ?? engine.state.gameId;
+    const ep = EPISODES[gameId];
     modalOverlay.onclick = null;
     closeContextMenu();
     engine.setPaused(true);
-    const slots = engine.listSaveSlots();
+    const slots = engine.listSaveSlots(gameId);
+    const canSaveHere = engine.state.started && engine.state.gameId === gameId;
     modalOverlay.innerHTML = `
       <div class="sq-modal sq-save-modal">
         <div class="sq-modal-header">
           <span class="sq-portrait">💾</span>
-          <span class="sq-modal-title">Uložit / Načíst pozici</span>
+          <span class="sq-modal-title">Uložit / Načíst — ${escapeHtml(ep.episodeNumber)}: ${escapeHtml(ep.title)}</span>
           <button class="sq-close-x" id="btn-sl-close">✕</button>
         </div>
         <div class="sq-save-list">
@@ -840,11 +853,11 @@ export function mountGameShell(root: HTMLElement): void {
               (sl) => `
             <div class="sq-save-row">
               <div class="sq-save-info">
-                <strong>Pozice #${sl.slot}</strong>
-                <span>${sl.exists ? `${escapeHtml(sl.title ?? '')} • ${sl.score}/202 b. (${sl.savedAt})` : '— prázdná pozice —'}</span>
+                <strong>Pozice #${sl.slot} <span class="sq-save-game-tag">${escapeHtml(ep.shortTag)}</span></strong>
+                <span>${sl.exists ? `${escapeHtml(sl.title ?? '')} • ${sl.score}/${sl.maxScore ?? ep.maxScore} b. (${sl.savedAt})` : '— prázdná pozice —'}</span>
               </div>
               <div class="sq-save-btns">
-                ${engine.state.started ? `<button class="sq-secondary-btn" data-save="${sl.slot}">Uložit</button>` : ''}
+                ${canSaveHere ? `<button class="sq-secondary-btn" data-save="${sl.slot}">Uložit</button>` : ''}
                 ${sl.exists ? `<button class="sq-primary-btn" data-load="${sl.slot}">Načíst</button>` : ''}
               </div>
             </div>`
@@ -861,18 +874,21 @@ export function mountGameShell(root: HTMLElement): void {
     modalOverlay.querySelectorAll<HTMLButtonElement>('[data-save]').forEach((b) => {
       b.addEventListener('click', () => {
         engine.saveToSlot(Number(b.dataset.save));
-        openSaveLoadModal();
+        openSaveLoadModal(gameId);
       });
     });
     modalOverlay.querySelectorAll<HTMLButtonElement>('[data-load]').forEach((b) => {
       b.addEventListener('click', () => {
+        activeRoute = gameId;
+        pushRoute(gameId);
+        applyEpisodeChrome(gameId);
         titleScreen.classList.add('hidden');
-        engine.loadFromSlot(Number(b.dataset.load));
+        engine.loadFromSlot(Number(b.dataset.load), gameId);
         closeModal(true);
       });
     });
-    modalOverlay.querySelector('#btn-sl-close')?.addEventListener('click', () => closeModal(true));
-    modalOverlay.querySelector('#btn-sl-done')?.addEventListener('click', () => closeModal(true));
+    modalOverlay.querySelector('#btn-sl-close')?.addEventListener('click', () => closeModal(engine.state.started));
+    modalOverlay.querySelector('#btn-sl-done')?.addEventListener('click', () => closeModal(engine.state.started));
   }
 
   function openHintModal(): void {
@@ -891,8 +907,13 @@ export function mountGameShell(root: HTMLElement): void {
         <div class="sq-modal-body">
           <p>${escapeHtml(room.hint(engine.state))}</p>
           ${
-            engine.state.flags.cartridgeDecoded
+            engine.state.gameId === 'sq1' && engine.state.flags.cartridgeDecoded
               ? `<p class="sq-code-note">🔑 Autodestrukční kód Hvězdného generátoru: <strong>${engine.state.selfDestructCode}</strong>.</p>`
+              : ''
+          }
+          ${
+            engine.state.gameId === 'sq2' && engine.state.flags.sq2ManualTaken
+              ? `<p class="sq-code-note">📖 Heslo Zvětšovacího paprsku: <strong>ENLARGE</strong>.</p>`
               : ''
           }
         </div>
@@ -938,22 +959,32 @@ export function mountGameShell(root: HTMLElement): void {
   function openVictoryModal(): void {
     modalOverlay.onclick = null;
     const s = engine.state;
+    const isSq2 = s.gameId === 'sq2';
     const mins = Math.floor(s.playTimeSeconds / 60);
     const secs = Math.floor(s.playTimeSeconds % 60);
-    const rank =
-      s.score >= 200
+    const rank = isSq2
+      ? s.score >= 235
+        ? '🏆 Legendární Přemožitel Vohaula'
+        : s.score >= 190
+          ? '⭐ Galaktický Mistr Plunžru'
+          : '🧹 Přeživší Džungle Labionu'
+      : s.score >= 220
         ? '🏆 Legendární Zlatý Údržbář Galaxie'
-        : s.score >= 165
+        : s.score >= 175
           ? '⭐ Hrdina Planety Xenon'
           : '🧹 Zdatný Vesmírný Metař';
 
     modalOverlay.innerHTML = `
       <div class="sq-modal sq-victory-modal">
-        <div class="sq-victory-trophy">🏆🧹</div>
-        <h2 class="sq-victory-title">GRATULUJEME! ZACHRÁNIL JSI XENON!</h2>
-        <p class="sq-modal-body">
-          Roger Wilco přežil sárienský nájezd na Arcadu, vyprahlou poušť Kerony, hrozivého Orata, podezřelý bazar v Ulence Flats i infiltraci bitevní lodi Deltaur!
-        </p>
+        <div class="sq-victory-trophy">${isSq2 ? '🏆🛸' : '🏆🧹'}</div>
+        <h2 class="sq-victory-title">${
+          isSq2 ? 'VOHAUL PORAŽEN! XENON JE OPĚT V BEZPEČÍ!' : 'GRATULUJEME! ZACHRÁNIL JSI XENON!'
+        }</h2>
+        <p class="sq-modal-body">${
+          isSq2
+            ? 'Roger Wilco unikl z Orbitální stanice 4, přežil smrtící džungli Labionu, zastavil armádu pojišťovacích agentů, vyzrál na Sludga Vohaula i z pěti centimetrů a ulehl do kryospánku... Dobrou noc, Rogere! (Pokračování ve Space Quest III!)'
+            : 'Roger Wilco přežil sárienský nájezd na Arcadu, vyprahlou poušť Kerony, hrozivého Orata, podezřelý bazar v Ulence Flats i infiltraci bitevní lodi Deltaur!'
+        }</p>
         <div class="sq-victory-stats">
           <div><span>Konečné skóre:</span><strong>${s.score} / ${s.maxScore} bodů</strong></div>
           <div><span>Hodnost:</span><strong>${rank}</strong></div>
@@ -961,15 +992,30 @@ export function mountGameShell(root: HTMLElement): void {
           <div><span>Celkový čas:</span><strong>${mins}m ${secs.toString().padStart(2, '0')}s</strong></div>
         </div>
         <div class="sq-modal-actions">
-          <button class="sq-primary-btn" id="btn-vic-replay">🚀 Hrát znovu</button>
-          <button class="sq-secondary-btn" id="btn-vic-close">Prohlédnout oslavu</button>
+          ${
+            isSq2
+              ? `<button class="sq-primary-btn" id="btn-vic-replay">🛸 Hrát Epizodu II znovu</button>
+                 <button class="sq-secondary-btn" id="btn-vic-switch">🚀 Otevřít Epizodu I (/sq1)</button>`
+              : `<button class="sq-primary-btn" id="btn-vic-switch">🛸 Pokračovat na Epizodu II (/sq2)</button>
+                 <button class="sq-secondary-btn" id="btn-vic-replay">🚀 Hrát Epizodu I znovu</button>`
+          }
+          <button class="sq-secondary-btn" id="btn-vic-hub">📂 Rozcestník epizod</button>
+          <button class="sq-secondary-btn" id="btn-vic-close">Zavřít</button>
         </div>
       </div>
     `;
     modalOverlay.classList.remove('hidden');
     modalOverlay.querySelector('#btn-vic-replay')?.addEventListener('click', () => {
       closeModal(false);
-      engine.startNewGame();
+      engine.startNewGame(s.gameId);
+    });
+    modalOverlay.querySelector('#btn-vic-switch')?.addEventListener('click', () => {
+      closeModal(false);
+      openRoute(isSq2 ? 'sq1' : 'sq2', true);
+    });
+    modalOverlay.querySelector('#btn-vic-hub')?.addEventListener('click', () => {
+      closeModal(false);
+      openRoute('hub', true);
     });
     modalOverlay.querySelector('#btn-vic-close')?.addEventListener('click', () => closeModal(true));
   }
@@ -989,28 +1035,186 @@ export function mountGameShell(root: HTMLElement): void {
     }
   }
 
+  function getActiveCountdown(state: GameState, room: RoomDef): number | null {
+    if (state.gameId === 'sq2') {
+      return state.vohaulTimer;
+    }
+    return room.act === 1 ? state.arcadaTimer : room.act === 3 ? state.deltaurTimer : null;
+  }
+
+  function applyEpisodeChrome(route: AppRoute): void {
+    appRoot.dataset.episode = route;
+    btnHub.classList.toggle('hidden', route === 'hub');
+    if (route === 'hub') {
+      document.title = 'Space Quest — Rozcestník epizod (SCI0 EGA)';
+      brandIcon.textContent = '🌌';
+      brandName.textContent = 'SPACE QUEST';
+      actBadge.textContent = 'EPIZODY';
+      roomTitle.textContent = 'Výběr samostatné epizody';
+      roomSub.textContent = 'Epizoda I (/sq1) • Epizoda II (/sq2)';
+      return;
+    }
+    const ep = EPISODES[route];
+    document.title = ep.pageTitle;
+    brandIcon.textContent = ep.icon;
+    brandName.textContent = ep.title;
+    parserInput.placeholder = ep.parserPlaceholder;
+  }
+
+  function renderHubOverlay(): void {
+    titleScreen.innerHTML = `
+      <div class="sq-title-card sq-anthology-card">
+        <div class="sq-sierra-tag">SIERRA SCI0 EGA • ROZCESTNÍK SAMOSTATNÝCH EPIZOD</div>
+        <h1 class="sq-logo">SPACE QUEST</h1>
+        <h2 class="sq-sublogo">VYBER EPIZODU</h2>
+
+        <div class="sq-game-grid">
+          ${EPISODE_LIST.map((ep) => {
+            const saves = engine.listSaveSlots(ep.id).filter((s) => s.exists);
+            const saveStatus =
+              saves.length > 0
+                ? `💾 ${saves.length} ${saves.length === 1 ? 'uložená pozice' : 'uložené pozice'}`
+                : '✨ Samostatné ukládací pozice';
+            return `
+              <div class="sq-game-card sq-card-${ep.id}">
+                <div class="sq-game-card-top">
+                  <span class="sq-game-badge ${ep.id === 'sq2' ? 'sq-badge-new' : ''}">${ep.episodeNumber} • ${ep.roomCount} LOKACÍ • ${ep.maxScore} B.</span>
+                  <span class="sq-route-pill">${ep.routePath}</span>
+                </div>
+                <h3>${ep.icon} ${escapeHtml(ep.title)}</h3>
+                <div class="sq-game-sub">${escapeHtml(ep.subtitle)}</div>
+                <p>${escapeHtml(ep.roadmap)}</p>
+                <div class="sq-save-status">${saveStatus}</div>
+                <button class="sq-primary-btn sq-game-launch ${ep.id === 'sq2' ? 'sq-btn-sq2' : ''}" data-open-ep="${ep.id}">
+                  ${ep.icon} Otevřít ${ep.episodeNumber}
+                </button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="sq-title-buttons">
+          <button class="sq-secondary-btn" id="btn-controls">❓ Ovládání</button>
+        </div>
+        <div class="sq-title-footer">
+          Každá epizoda má vlastní titulní obrazovku, vlastní sadu 4 ukládacích pozic a přímou adresu (/sq1 a /sq2)
+        </div>
+      </div>
+    `;
+    titleScreen.classList.remove('hidden');
+
+    titleScreen.querySelectorAll<HTMLButtonElement>('[data-open-ep]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const epId = btn.dataset.openEp as GameId;
+        openRoute(epId, true);
+      });
+    });
+    titleScreen.querySelector('#btn-controls')?.addEventListener('click', () => openControlsModal());
+  }
+
+  function renderEpisodeTitleOverlay(gameId: GameId): void {
+    const ep = EPISODES[gameId];
+    const hasSaves = engine.hasAnySave(gameId);
+    const canResumeCurrent = engine.state.started && engine.state.gameId === gameId;
+    titleScreen.innerHTML = `
+      <div class="sq-title-card sq-ep-title-card sq-ep-theme-${gameId}">
+        <div class="sq-ep-top-row">
+          <button class="sq-ep-back-link" id="btn-back-to-hub">← Rozcestník epizod</button>
+          <span class="sq-route-pill">${ep.routePath}</span>
+        </div>
+        <div class="sq-sierra-tag">${escapeHtml(ep.sierraTag)}</div>
+        <h1 class="sq-logo">${escapeHtml(ep.title)}</h1>
+        <h2 class="sq-sublogo">${escapeHtml(ep.subtitle)}</h2>
+        <p class="sq-tagline">
+          ${escapeHtml(ep.tagline)}<br/>
+          <strong>${escapeHtml(ep.roadmap)}</strong>
+        </p>
+        <div class="sq-title-buttons">
+          ${
+            canResumeCurrent
+              ? `<button class="sq-primary-btn ${gameId === 'sq2' ? 'sq-btn-sq2' : ''}" id="btn-resume-ep">▶ Pokračovat ve hře</button>`
+              : ''
+          }
+          <button class="${canResumeCurrent ? 'sq-secondary-btn' : `sq-primary-btn ${gameId === 'sq2' ? 'sq-btn-sq2' : ''}`}" id="btn-start-ep">
+            ${ep.icon} Spustit novou hru
+          </button>
+          ${hasSaves ? `<button class="sq-secondary-btn" id="btn-continue-ep">📂 Načíst pozici (${ep.shortTag})</button>` : ''}
+          <button class="sq-secondary-btn" id="btn-controls">❓ Ovládání</button>
+        </div>
+        <div class="sq-title-footer">
+          ${ep.roomCount} lokací • Max. skóre ${ep.maxScore} bodů • Samostatné pozice #1–#4 pro ${ep.episodeNumber}
+        </div>
+      </div>
+    `;
+    titleScreen.classList.remove('hidden');
+
+    titleScreen.querySelector('#btn-back-to-hub')?.addEventListener('click', () => openRoute('hub', true));
+    titleScreen.querySelector('#btn-resume-ep')?.addEventListener('click', () => {
+      titleScreen.classList.add('hidden');
+      engine.setPaused(false);
+    });
+    titleScreen.querySelector('#btn-start-ep')?.addEventListener('click', () => {
+      titleScreen.classList.add('hidden');
+      engine.startNewGame(gameId);
+    });
+    titleScreen.querySelector('#btn-continue-ep')?.addEventListener('click', () => openSaveLoadModal(gameId));
+    titleScreen.querySelector('#btn-controls')?.addEventListener('click', () => openControlsModal());
+  }
+
+  function openRoute(route: AppRoute, updateHistory: boolean): void {
+    activeRoute = route;
+    closeContextMenu();
+    closeModal(false);
+    if (updateHistory) pushRoute(route);
+    applyEpisodeChrome(route);
+
+    if (route === 'hub') {
+      engine.setPaused(true);
+      audio.playMusic('none');
+      renderHubOverlay();
+      return;
+    }
+
+    if (engine.state.gameId !== route || !engine.state.started) {
+      engine.setActiveEpisode(route);
+    } else {
+      engine.setPaused(true);
+    }
+    renderEpisodeTitleOverlay(route);
+  }
+
   function syncUI(state: GameState, room: RoomDef): void {
-    actBadge.textContent = `AKT ${room.act}`;
-    roomTitle.textContent = room.title;
-    roomSub.textContent = room.subtitle;
+    const isSq2 = state.gameId === 'sq2';
+    const ep = EPISODES[state.gameId];
+    if (activeRoute !== 'hub') {
+      appRoot.dataset.episode = state.gameId;
+      brandIcon.textContent = ep.icon;
+      brandName.textContent = ep.title;
+      actBadge.textContent = `AKT ${room.act}`;
+      roomTitle.textContent = room.title;
+      roomSub.textContent = room.subtitle;
+    }
     scoreEl.textContent = `⭐ ${state.score} / ${state.maxScore}`;
     bzEl.textContent = `💰 ${state.buckazoids} BZ`;
+    bzEl.classList.toggle('hidden', isSq2);
     deathsBadge.textContent = `☠️ ${state.deaths}`;
 
-    if (state.flags.scientistTalked && !state.flags.cartridgeRetrieved) {
+    if (!isSq2 && state.flags.scientistTalked && !state.flags.cartridgeRetrieved) {
       cartridgePill.classList.remove('hidden');
     } else {
       cartridgePill.classList.add('hidden');
     }
 
-    if (state.flags.cartridgeDecoded) {
+    if (!isSq2 && state.flags.cartridgeDecoded) {
       codePill.innerHTML = `🔑 Kód generátoru: <strong>${state.selfDestructCode}</strong>`;
       codePill.classList.remove('hidden');
     } else {
       codePill.classList.add('hidden');
     }
 
-    const activeTimer = room.act === 1 ? state.arcadaTimer : room.act === 3 ? state.deltaurTimer : null;
+    enlargePill.classList.toggle('hidden', !(isSq2 && state.flags.sq2ManualTaken));
+
+    const activeTimer = getActiveCountdown(state, room);
     if (activeTimer !== null && activeTimer > 0 && state.started) {
       const m = Math.floor(activeTimer / 60);
       const sec = Math.floor(activeTimer % 60);
@@ -1057,12 +1261,7 @@ export function mountGameShell(root: HTMLElement): void {
 
   window.setInterval(() => {
     if (engine.state.started) {
-      const activeTimer =
-        engine.currentRoom.act === 1
-          ? engine.state.arcadaTimer
-          : engine.currentRoom.act === 3
-            ? engine.state.deltaurTimer
-            : null;
+      const activeTimer = getActiveCountdown(engine.state, engine.currentRoom);
       if (activeTimer !== null && activeTimer > 0) {
         const m = Math.floor(activeTimer / 60);
         const sec = Math.floor(activeTimer % 60);
@@ -1075,14 +1274,32 @@ export function mountGameShell(root: HTMLElement): void {
     }
   }, 500);
 
-  if (engine.hasAnySave()) btnContinue.classList.remove('hidden');
-
-  root.querySelector('#btn-new-game')?.addEventListener('click', () => {
-    titleScreen.classList.add('hidden');
-    engine.startNewGame();
+  btnHub.addEventListener('click', () => {
+    openRoute('hub', true);
   });
-  btnContinue.addEventListener('click', () => openSaveLoadModal());
-  root.querySelector('#btn-controls')?.addEventListener('click', () => openControlsModal());
+
+  root.querySelector('#btn-episode-title')?.addEventListener('click', () => {
+    if (activeRoute === 'hub') {
+      openRoute('hub', false);
+      return;
+    }
+    if (!titleScreen.classList.contains('hidden') && engine.state.started) {
+      titleScreen.classList.add('hidden');
+      engine.setPaused(false);
+    } else {
+      closeContextMenu();
+      closeModal(false);
+      engine.setPaused(true);
+      renderEpisodeTitleOverlay(engine.state.gameId);
+    }
+  });
+
+  window.addEventListener('popstate', () => {
+    openRoute(getRouteFromLocation(), false);
+  });
+
+  // Boot directly into /, /sq1, or /sq2 based on current URL!
+  openRoute(getRouteFromLocation(), false);
 
   btnHotspots.addEventListener('click', () => {
     const pinned = engine.toggleHotspotsPinned();
@@ -1109,6 +1326,7 @@ export function mountGameShell(root: HTMLElement): void {
     }
   });
   drinkBtn.addEventListener('click', () => engine.drinkFromCanteen());
+  rubBtn.addEventListener('click', () => engine.rubBerriesOnRoger());
   root.querySelector('#btn-insp-smell')?.addEventListener('click', () => {
     if (inspectedItem) updateInspector(inspectedItem, `👃 ${ITEMS[inspectedItem].smell}`);
   });
