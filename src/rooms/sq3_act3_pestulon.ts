@@ -16,6 +16,8 @@ import {
   drawCombatMech,
   drawElmoPugSprite,
   drawMetalFloor,
+  drawScumSoftFighter,
+  drawTwoGuysCelebration,
   drawTwoGuysInJello,
   vgaGradRect,
   vgaLightShaft,
@@ -32,8 +34,8 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
     title: 'Měsíc Pestulon – Brána ScumSoftu',
     subtitle: 'Přísně střežené sídlo zlé herní korporace',
     music: 'pestulon',
-    walkBounds: { minX: 26, maxX: 294, minY: 134, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
-    defaultSpawn: { x: 64, y: 158 },
+    walkBounds: { minX: 24, maxX: 294, minY: 122, maxY: 174, scaleMin: 0.84, scaleMax: 1.08 },
+    defaultSpawn: { x: 74, y: 154 },
     renderBg: (ctx, state, time) => {
       if (!drawSceneImage(ctx, 'sq3_pestulon_landing')) {
         vgaGradRect(ctx, 0, 0, VIEW_W, 126, [
@@ -42,32 +44,31 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
           [1, '#162c34'],
         ]);
         vgaStars(ctx, 515, 65, 96, time);
-        // Giant ringed gas planet on horizon
         circle(ctx, 74, 48, 22, '#3a6078');
         ellipse(ctx, 74, 48, 38, 6, 'rgba(130, 210, 240, 0.45)');
-        // Bleak lunar surface
         vgaGradRect(ctx, 0, 124, VIEW_W, VIEW_H - 124, [
           [0, '#2c424a'],
           [1, '#142026'],
         ]);
-        // Imposing brutalist ScumSoft fortress on right
         orect(ctx, 166, 30, 146, 98, '#283240');
-        rect(ctx, 174, 38, 130, 14, '#881828'); // crimson corporate banner
-        orect(ctx, 218, 72, 46, 56, '#141c28'); // fortified gate
-        // Sweeping red security scanner laser beam!
-        const beamX = 218 + Math.sin(time * 2.5) * 26;
-        line(ctx, 240, 68, beamX, 134, 'rgba(255, 40, 60, 0.75)', 2);
-        drawAlertLight(ctx, 240, 64, time, !state.flags.sq3BeltActive);
+        rect(ctx, 174, 38, 130, 14, '#881828');
+        orect(ctx, 218, 72, 46, 56, '#141c28');
       }
-      drawAluminumMallard(ctx, 64, 120, 0.88, true);
+      // Live sweeping red security scanner beam over the ScumSoft fortress gate
+      if (!state.flags.sq3BeltActive) {
+        const beamX = 242 + Math.sin(time * 2.6) * 28;
+        line(ctx, 242, 76, beamX, 126, 'rgba(255, 45, 70, 0.72)', 2);
+        vgaRadialGlow(ctx, beamX, 126, 1, 10, 'rgba(255, 50, 70, 0.55)');
+      }
+      drawAluminumMallard(ctx, 72, 108, 0.94, true);
     },
     hotspots: [
       {
         id: 'scumsoft_gate',
         name: 'Hlavní bezpečnostní brána ScumSoftu →',
         aliases: ['brana', 'brána', 'vchod', 'dvere', 'dveře', 'scumsoft', 'zakladna', 'gate'],
-        rect: { x: 204, y: 66, w: 72, h: 68 },
-        walkTo: { x: 240, y: 142 },
+        rect: { x: 204, y: 58, w: 80, h: 66 },
+        walkTo: { x: 244, y: 132 },
         cursor: 'exit',
         walkLabel: 'Proniknout branou ScumSoftu',
         onLook: (api) =>
@@ -124,8 +125,8 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
         id: 'pestulon_ship',
         name: '← Zpět do Aluminum Mallardu',
         aliases: ['lod', 'loď', 'mallard', 'kokpit', 'zpet'],
-        rect: { x: 18, y: 96, w: 94, h: 52 },
-        walkTo: { x: 64, y: 148 },
+        rect: { x: 14, y: 84, w: 114, h: 52 },
+        walkTo: { x: 74, y: 142 },
         cursor: 'exit',
         walkLabel: 'Nastoupit do Aluminum Mallardu',
         onWalk: (api) => {
@@ -178,14 +179,21 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
         rect(ctx, 281, 62, 17, 62, '#202a38');
         drawAlertLight(ctx, 280, 48, time, !state.flags.sq3CoverallWorn);
       }
+      // Subtle glowing janitor coverall hanging neatly inside the left supply closet!
+      if (!state.flags.sq3CoverallWorn) {
+        orect(ctx, 25, 74, 15, 24, '#5a687c', '#10141c');
+        rect(ctx, 28, 76, 9, 4, '#d83848');
+        rect(ctx, 27, 81, 11, 14, '#708096');
+        rect(ctx, 31, 86, 3, 10, '#3a4658');
+      }
     },
     hotspots: [
       {
         id: 'janitor_alcove',
         name: 'Údržbářská skříňka s kombinézou ScumSoftu',
         aliases: ['skrinka', 'skříňka', 'kombineza', 'kombinéza', 'oblek', 'uniforma', 'prevlek'],
-        rect: { x: 52, y: 64, w: 58, h: 68 },
-        walkTo: { x: 80, y: 142 },
+        rect: { x: 4, y: 56, w: 52, h: 72 },
+        walkTo: { x: 44, y: 138 },
         doLabel: (s) => (s.flags.sq3CoverallWorn ? 'Prohlédnout skříňku' : 'Obléknout kombinézu ScumSoftu'),
         onLook: (api) =>
           api.say(
@@ -210,8 +218,8 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
         id: 'scumsoft_elevator',
         name: 'Výtah do Kancelářských kójí →',
         aliases: ['vytah', 'výtah', 'dvere', 'dveře', 'kancelare', 'kóje', 'vpravo'],
-        rect: { x: 250, y: 54, w: 58, h: 82 },
-        walkTo: { x: 274, y: 144 },
+        rect: { x: 260, y: 50, w: 58, h: 76 },
+        walkTo: { x: 282, y: 136 },
         cursor: 'exit',
         walkLabel: 'Vyjet výtahem do Kanceláří',
         onWalk: (api) => {
@@ -286,14 +294,22 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
         orect(ctx, 278, 58, 38, 72, '#682030');
         rect(ctx, 284, 66, 26, 12, '#f0c838');
       }
+      // Crisp glowing Jello-Vaporizer sitting on top of the rolling maintenance cart!
+      if (!state.flags.sq3VaporizerTaken) {
+        const pulse = 0.55 + Math.sin(time * 6) * 0.35;
+        vgaRadialGlow(ctx, 246, 94, 2, 14, `rgba(85, 255, 136, ${pulse * 0.5})`);
+        orect(ctx, 236, 91, 16, 6, '#387858', '#101820');
+        rect(ctx, 248, 92, 6, 4, '#55ff88');
+        rect(ctx, 239, 96, 4, 5, '#263444');
+      }
     },
     hotspots: [
       {
         id: 'photocopier',
         name: 'Korporátní fotokopírka ScumSoftu',
         aliases: ['kopirka', 'kopírka', 'xerox', 'stroj', 'copier', 'fotka'],
-        rect: { x: 32, y: 74, w: 58, h: 58 },
-        walkTo: { x: 64, y: 142 },
+        rect: { x: 4, y: 72, w: 62, h: 70 },
+        walkTo: { x: 70, y: 144 },
         doLabel: 'Použít kopírku',
         onLook: (api) =>
           api.say(
@@ -334,8 +350,8 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
         id: 'jello_vaporizer',
         name: 'Jello-Vaporizér na vozíku',
         aliases: ['vaporizer', 'vaporizér', 'vozik', 'vozík', 'zbran', 'zbraň', 'zele', 'želé'],
-        rect: { x: 232, y: 86, w: 44, h: 46 },
-        walkTo: { x: 248, y: 144 },
+        rect: { x: 224, y: 82, w: 48, h: 54 },
+        walkTo: { x: 244, y: 142 },
         visible: (s) => !s.flags.sq3VaporizerTaken,
         doLabel: 'Sebrat Jello-Vaporizér',
         onLook: (api) =>
@@ -351,8 +367,8 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
         id: 'to_elmo_office',
         name: 'Dveře do kanceláře CEO Elma Puga →',
         aliases: ['kancelar', 'kancelář', 'elmo', 'ceo', 'dvere', 'dveře', 'vpravo'],
-        rect: { x: 274, y: 54, w: 46, h: 86 },
-        walkTo: { x: 286, y: 146 },
+        rect: { x: 274, y: 34, w: 46, h: 106 },
+        walkTo: { x: 286, y: 144 },
         cursor: 'exit',
         walkLabel: 'Vejít do kanceláře Elma Puga',
         onWalk: (api) => {
@@ -426,14 +442,29 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
         orect(ctx, 236, 84, 14, 20, '#202838');
         rect(ctx, 239, 88, 8, 12, state.flags.sq3VaultUnlocked ? '#55ff88' : '#ff3838');
       }
+      // Ornate gold-framed portrait of CEO Elmo Pug hanging directly under the wall spotlight!
+      if (!state.flags.sq3ElmoPhotoTaken) {
+        orect(ctx, 192, 26, 36, 46, '#c89428', '#1c1208');
+        rect(ctx, 194, 28, 32, 42, '#f0c850');
+        orect(ctx, 196, 30, 28, 38, '#1e283c', '#583810');
+        // Elmo Pug painted bust inside frame
+        rect(ctx, 200, 52, 20, 15, '#8e1c30'); // crimson suit
+        rect(ctx, 207, 52, 6, 12, '#f4f4fc'); // shirt
+        rect(ctx, 209, 53, 2, 9, '#f0c830'); // gold tie
+        circle(ctx, 210, 44, 7, '#f0c098'); // face
+        rect(ctx, 203, 36, 14, 4, '#241610'); // slicked hair
+        rect(ctx, 206, 43, 2, 2, '#14141c');
+        rect(ctx, 212, 43, 2, 2, '#14141c');
+        rect(ctx, 207, 48, 6, 1, '#782828'); // smug smirk
+      }
     },
     hotspots: [
       {
         id: 'elmo_portrait',
         name: 'Portrét CEO Elma Puga',
         aliases: ['portret', 'portrét', 'obraz', 'fotka', 'elmo', 'picture'],
-        rect: { x: 176, y: 22, w: 48, h: 56 },
-        walkTo: { x: 200, y: 138 },
+        rect: { x: 186, y: 24, w: 48, h: 54 },
+        walkTo: { x: 208, y: 136 },
         visible: (s) => !s.flags.sq3ElmoPhotoTaken,
         doLabel: 'Sundat portrét Elma Puga',
         onLook: (api) => api.say('Samolibý olejový portrét ředitele ScumSoftu Elma Puga. Elmo má zrovna poradu, takže kancelář je prázdná!'),
@@ -448,8 +479,8 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
         id: 'vault_scanner',
         name: 'Biometrický skener & Dveře do Žaláře →',
         aliases: ['skener', 'dvere', 'dveře', 'zalar', 'žalář', 'trezor', 'vault', 'scanner'],
-        rect: { x: 234, y: 54, w: 74, h: 82 },
-        walkTo: { x: 256, y: 144 },
+        rect: { x: 264, y: 22, w: 56, h: 100 },
+        walkTo: { x: 274, y: 136 },
         cursor: 'exit',
         doLabel: (s) => (s.flags.sq3VaultUnlocked ? 'Vejít do Žaláře Andromedy' : 'Oklamat biometrický skener'),
         walkLabel: 'Vejít do Žaláře',
@@ -550,7 +581,7 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
         rect(ctx, 62, 92, 32, 14, '#102820');
         rect(ctx, 66, 96, 24, 6, state.flags.sq3GuysRescued ? '#ff4040' : '#55ff88');
       }
-      drawTwoGuysInJello(ctx, 178, 86, time, state.flags.sq3GuysRescued);
+      drawTwoGuysInJello(ctx, 178, 66, time, state.flags.sq3GuysRescued);
       if (state.flags.sq3GuysRescued) {
         drawElmoPugSprite(ctx, 260, 154, time);
       }
@@ -559,9 +590,9 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
       {
         id: 'jello_tank',
         name: 'Nádrž se stázovým želé (Dva chlapíci z Andromedy)',
-        aliases: ['nadrz', 'nádrž', 'zele', 'želé', 'chlapici', 'chlapíci', 'andromeda', 'mark', 'scott', 'jello'],
-        rect: { x: 138, y: 50, w: 80, h: 78 },
-        walkTo: { x: 164, y: 146 },
+        aliases: ['nadrz', 'nádrž', 'zele', 'želé', 'chlapici', 'chlapíci', 'andromeda', 'mark', 'scott', 'jello', 'konzole', 'generator'],
+        rect: { x: 136, y: 24, w: 84, h: 88 },
+        walkTo: { x: 172, y: 148 },
         doLabel: (s) => (s.flags.sq3GuysRescued ? 'Prázdná nádrž' : 'Rozpustit želé Jello-Vaporizérem!'),
         onLook: (api) =>
           api.say(
@@ -654,8 +685,8 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
 
       // Draw BOTH Giant Combat Mechs battling in the arena!
       const punching = state.hazard.sq3MechCooldown > 0;
-      drawCombatMech(ctx, 106, 132, true, time, punching);
-      drawCombatMech(ctx, 214, 132, false, time, !punching && Math.sin(time * 5) > 0.7);
+      drawCombatMech(ctx, 106, 128, true, time, punching);
+      drawCombatMech(ctx, 214, 128, false, time, !punching && Math.sin(time * 5) > 0.7);
 
       // HP bars at top of screen!
       orect(ctx, 14, 10, 118, 14, '#141c28');
@@ -663,19 +694,23 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
       orect(ctx, 188, 10, 118, 14, '#141c28');
       rect(ctx, 190, 12, Math.max(0, (state.hazard.sq3ElmoMechHp / 100) * 114), 10, '#ff3848');
 
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 8px monospace';
-      ctx.fillText(`ROGER MECH: ${state.hazard.sq3PlayerMechHp}%`, 20, 20);
-      ctx.fillText(`ELMO MECH: ${state.hazard.sq3ElmoMechHp}%`, 196, 20);
-
       // Combat Action Buttons along bottom
-      orect(ctx, 14, 144, 92, 30, '#2858a8');
-      orect(ctx, 114, 144, 92, 30, '#c83838');
-      orect(ctx, 214, 144, 92, 30, '#2c7850');
+      orect(ctx, 14, 146, 92, 26, 'rgba(32, 74, 148, 0.92)');
+      orect(ctx, 114, 146, 92, 26, 'rgba(182, 42, 48, 0.92)');
+      orect(ctx, 214, 146, 92, 26, 'rgba(34, 112, 72, 0.92)');
+
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
       ctx.fillStyle = '#ffffff';
-      ctx.fillText('🥊 ÚDER PĚSTÍ', 24, 162);
-      ctx.fillText('⚡ LASEROVÝ PAPRSEK', 118, 162);
-      ctx.fillText('🛡️ ŠTÍT + OPRAVA', 222, 162);
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText(`ROGER MECH: ${state.hazard.sq3PlayerMechHp}%`, 73, 17);
+      ctx.fillText(`ELMO MECH: ${state.hazard.sq3ElmoMechHp}%`, 247, 17);
+      ctx.font = 'bold 6.5px monospace';
+      ctx.fillText('🥊 ÚDER PĚSTÍ', 60, 159);
+      ctx.fillText('⚡ PLAZMOVÝ LASER', 160, 159);
+      ctx.fillText('🛡️ ŠTÍT + OPRAVA', 260, 159);
+      ctx.restore();
     },
     hotspots: [
       {
@@ -802,33 +837,28 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
         vgaRadialGlow(ctx, 224, 62, 8, 68, 'rgba(40, 210, 255, 0.22)');
       }
 
-      // Draw moving ScumSoft Enemy Fighter + targeting reticle!
+      // Draw moving HD ScumSoft Interceptor Fighter + targeting brackets!
       if (state.hazard.sq3FightersLeft > 0) {
-        const fx = state.hazard.sq3FighterX;
-        const fy = state.hazard.sq3FighterY;
-        poly(ctx, [[fx - 20, fy + 4], [fx, fy - 10], [fx + 20, fy + 4], [fx, fy + 8]], '#8894a8');
-        circle(ctx, fx, fy, 5, '#ff3848');
-        // Targeting crosshair
-        ctx.strokeStyle = '#55ff88';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(fx - 24, fy - 14, 48, 28);
-        line(ctx, fx - 28, fy, fx - 18, fy, '#55ff88', 1);
-        line(ctx, fx + 18, fy, fx + 28, fy, '#55ff88', 1);
+        drawScumSoftFighter(ctx, state.hazard.sq3FighterX, state.hazard.sq3FighterY, time);
       }
 
       // Turret HUD
-      orect(ctx, 12, 10, 146, 16, '#101824');
-      orect(ctx, 168, 10, 140, 16, '#101824');
-      ctx.fillStyle = '#55ffff';
-      ctx.font = 'bold 8px monospace';
-      ctx.fillText(`STÍHAČKY SCUMSOFTU: ${state.hazard.sq3FightersLeft}`, 18, 21);
-      ctx.fillStyle = '#55ff88';
-      ctx.fillText(`ŠTÍTY MALLARDU: ${state.hazard.sq3ShipShields}%`, 176, 21);
+      orect(ctx, 16, 10, 138, 15, 'rgba(14, 22, 34, 0.9)');
+      orect(ctx, 166, 10, 138, 15, 'rgba(14, 22, 34, 0.9)');
+      orect(ctx, 68, 148, 184, 24, 'rgba(186, 36, 48, 0.92)');
 
-      // Fire & Hyperjump Console
-      orect(ctx, 64, 144, 192, 30, '#c82838');
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 6.5px monospace';
+      ctx.fillStyle = '#55ffff';
+      ctx.fillText(`STÍHAČKY SCUMSOFTU: ${state.hazard.sq3FightersLeft}`, 85, 18);
+      ctx.fillStyle = '#55ff88';
+      ctx.fillText(`ŠTÍTY MALLARDU: ${state.hazard.sq3ShipShields}%`, 235, 18);
       ctx.fillStyle = '#ffffff';
-      ctx.fillText('🔥 ZAMĚŘIT A VYSTŘELIT LASER!', 84, 162);
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('🔥 ZAMĚŘIT A VYSTŘELIT LASER!', 160, 160);
+      ctx.restore();
     },
     hotspots: [
       {
@@ -903,7 +933,8 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
         rect(ctx, 216, 88, 26, 20, '#ffe888');
         rect(ctx, 252, 88, 26, 20, '#ffe888');
       }
-      drawAluminumMallard(ctx, 94, 124, 1.05, true);
+      drawAluminumMallard(ctx, 96, 114, 1.05, true);
+      drawTwoGuysCelebration(ctx, 214, 148, time);
       // Celebratory fireworks/sparkles
       if (Math.sin(time * 5) > 0) {
         circle(ctx, 160 + Math.sin(time * 3) * 40, 42, 3, '#ffff60');

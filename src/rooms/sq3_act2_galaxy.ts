@@ -53,15 +53,15 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
         orect(ctx, 206, 94, 36, 38, '#183850');
         rect(ctx, 210, 98, 28, 32, '#48c8ff');
       }
-      drawAluminumMallard(ctx, 74, 118, 0.95, true);
+      drawAluminumMallard(ctx, 62, 102, 0.96, true);
     },
     hotspots: [
       {
         id: 'monolith_door',
         name: 'Vchod do Monolith Burgeru →',
         aliases: ['vchod', 'dvere', 'dveře', 'burger', 'monolith', 'restaurace', 'dovnit'],
-        rect: { x: 192, y: 86, w: 62, h: 52 },
-        walkTo: { x: 224, y: 144 },
+        rect: { x: 222, y: 78, w: 54, h: 56 },
+        walkTo: { x: 248, y: 140 },
         cursor: 'exit',
         walkLabel: 'Vejít do Monolith Burgeru',
         onWalk: (api) => {
@@ -77,8 +77,8 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
         id: 'mallard_return',
         name: 'Nastoupit zpět do Aluminum Mallardu',
         aliases: ['lod', 'loď', 'mallard', 'kokpit', 'odletet', 'odletět', 'zpet'],
-        rect: { x: 22, y: 92, w: 104, h: 56 },
-        walkTo: { x: 74, y: 148 },
+        rect: { x: 6, y: 76, w: 114, h: 56 },
+        walkTo: { x: 64, y: 142 },
         cursor: 'exit',
         walkLabel: 'Nastoupit do Aluminum Mallardu',
         onWalk: (api) => {
@@ -152,8 +152,8 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
         id: 'burger_counter',
         name: 'Pokladna Monolith Burgeru',
         aliases: ['pult', 'pokladna', 'prodavac', 'prodavač', 'burger', 'jidlo', 'jídlo', 'menu', 'cashier'],
-        rect: { x: 56, y: 58, w: 120, h: 72 },
-        walkTo: { x: 114, y: 142 },
+        rect: { x: 4, y: 58, w: 130, h: 76 },
+        walkTo: { x: 88, y: 144 },
         doLabel: 'Objednat Monolith Fun Meal (10 BZ)',
         talkLabel: 'Promluvit s pokladním',
         onLook: (api) =>
@@ -194,8 +194,8 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
         id: 'astro_chicken',
         name: 'Arkádový automat ASTRO CHICKEN',
         aliases: ['automat', 'hra', 'astro', 'chicken', 'kure', 'kuře', 'arcade'],
-        rect: { x: 222, y: 46, w: 56, h: 88 },
-        walkTo: { x: 248, y: 144 },
+        rect: { x: 266, y: 52, w: 54, h: 78 },
+        walkTo: { x: 260, y: 140 },
         doLabel: 'Hrát Astro Chicken! (5 BZ)',
         onLook: (api) =>
           api.say('Legendární arkádový automat ASTRO CHICKEN! Prý když vyhraješ, objeví se na obrazovce tajná zpráva...'),
@@ -331,15 +331,15 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
           [1, '#683418'],
         ]);
       }
-      drawAluminumMallard(ctx, 74, 118, 0.95, true);
+      drawAluminumMallard(ctx, 78, 86, 0.96, true);
     },
     hotspots: [
       {
         id: 'to_phleebhut_desert',
         name: 'Pouštní stezka k World o\' Wonders →',
         aliases: ['poust', 'poušť', 'stezka', 'vpravo', 'obchod', 'wonders', 'vychod'],
-        rect: { x: 268, y: 78, w: 52, h: 96 },
-        walkTo: { x: 288, y: 152 },
+        rect: { x: 228, y: 74, w: 92, h: 94 },
+        walkTo: { x: 286, y: 148 },
         cursor: 'exit',
         walkLabel: 'Jít do Bleskové pouště',
         onWalk: (api) => api.goToRoom('sq3_phleebhut_desert', { x: 38, y: 154 }),
@@ -349,8 +349,8 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
         id: 'phleebhut_ship',
         name: 'Nastoupit zpět do Aluminum Mallardu',
         aliases: ['lod', 'loď', 'mallard', 'kokpit', 'odletet', 'zpet'],
-        rect: { x: 20, y: 90, w: 106, h: 56 },
-        walkTo: { x: 74, y: 148 },
+        rect: { x: 16, y: 60, w: 124, h: 58 },
+        walkTo: { x: 84, y: 138 },
         cursor: 'exit',
         walkLabel: 'Nastoupit do Aluminum Mallardu',
         onWalk: (api) => {
@@ -447,8 +447,8 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
         id: 'to_wow',
         name: 'Vchod do obchodu World o\' Wonders →',
         aliases: ['obchod', 'wonders', 'wow', 'fester', 'kupole', 'vpravo', 'dvere'],
-        rect: { x: 242, y: 84, w: 68, h: 66 },
-        walkTo: { x: 272, y: 144 },
+        rect: { x: 226, y: 44, w: 92, h: 86 },
+        walkTo: { x: 270, y: 140 },
         cursor: 'exit',
         walkLabel: 'Vejít do World o\' Wonders',
         onWalk: (api) => {
@@ -464,8 +464,8 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
         id: 'to_mog_cave',
         name: 'Vchod do podzemí sochy Moga ↑',
         aliases: ['jeskyne', 'jeskyně', 'mog', 'podzemi', 'podzemí', 'socha', 'cave'],
-        rect: { x: 122, y: 94, w: 48, h: 42 },
-        walkTo: { x: 146, y: 138 },
+        rect: { x: 136, y: 66, w: 68, h: 60 },
+        walkTo: { x: 168, y: 136 },
         cursor: 'exit',
         walkLabel: 'Vejít do podzemí sochy Moga',
         onWalk: (api) => api.goToRoom('sq3_phleebhut_mog', { x: 54, y: 156 }),
@@ -528,15 +528,15 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
         orect(ctx, 198, 92, 98, 40, '#784828');
         rect(ctx, 198, 92, 98, 5, '#c89854');
       }
-      drawFesterBlatzSprite(ctx, 244, 102, time);
+      drawFesterBlatzSprite(ctx, 250, 96, time);
     },
     hotspots: [
       {
         id: 'fester_blatz',
         name: 'Fester Blatz (Obchodník)',
         aliases: ['fester', 'blatz', 'obchodnik', 'obchodník', 'prodavac', 'prodavač', 'pult'],
-        rect: { x: 196, y: 54, w: 100, h: 78 },
-        walkTo: { x: 224, y: 146 },
+        rect: { x: 174, y: 50, w: 142, h: 82 },
+        walkTo: { x: 234, y: 144 },
         doLabel: 'Obchodovat s Festerem',
         talkLabel: 'Promluvit s Festerem Blatzem',
         onLook: (api) => api.say('Fester Blatz — nejslizštější obchodník se suvenýry v celém sektoru. Oči mu září při pohledu na jakýkoliv drahokam.'),
@@ -640,8 +640,8 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
         id: 'thermo_rack',
         name: 'Stojan s prádlem ThermoWeave',
         aliases: ['stojan', 'pradlo', 'prádlo', 'thermoweave', 'oblek'],
-        rect: { x: 54, y: 60, w: 62, h: 72 },
-        walkTo: { x: 86, y: 142 },
+        rect: { x: 2, y: 32, w: 78, h: 110 },
+        walkTo: { x: 86, y: 144 },
         onLook: (api) =>
           api.say('Stříbrné termoregulační prádlo ThermoWeave™ (390 BZ). Nevyhnutelná ochrana pro návštěvu lávové planety Ortega! Domluv se u pultu s Festerem.'),
       },
@@ -730,14 +730,15 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
       }
 
       if (!state.flags.sq3TerminatorDefeated && state.flags.sq3GemSold) {
-        drawTerminatorSprite(ctx, 184, 154, time, true);
+        drawTerminatorSprite(ctx, 192, 148, time, true);
       }
 
       // Dropped Invisibility Belt gleaming on floor after defeating Terminator!
       if (state.flags.sq3TerminatorDefeated && !state.flags.sq3BeltTaken) {
-        vgaRadialGlow(ctx, 184, 152, 2, 18, 'rgba(85, 255, 255, 0.55)');
-        orect(ctx, 174, 148, 20, 7, '#405068');
-        rect(ctx, 181, 147, 6, 9, '#55ffff');
+        vgaRadialGlow(ctx, 192, 148, 2, 18, 'rgba(85, 255, 255, 0.55)');
+        orect(ctx, 181, 144, 22, 8, '#384860');
+        rect(ctx, 189, 143, 6, 10, '#55ffff');
+        rect(ctx, 191, 145, 2, 6, '#ffffff');
       }
     },
     hotspots: [
@@ -745,8 +746,8 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
         id: 'pulley_lever',
         name: 'Páka uvolnění těžké kladky',
         aliases: ['paka', 'páka', 'kladka', 'past', 'retez', 'řetěz', 'lever', 'pulley'],
-        rect: { x: 234, y: 88, w: 42, h: 52 },
-        walkTo: { x: 248, y: 146 },
+        rect: { x: 252, y: 72, w: 62, h: 68 },
+        walkTo: { x: 254, y: 148 },
         doLabel: 'Zatáhnout za páku kladky!',
         onLook: (api) => api.say('Masivní uvolňovací páka těžké kladky nad centrální plošinou. Jeden tah a půltunové závaží srazí kohokoliv pod ním!'),
         onDo: (api) => {
@@ -773,8 +774,8 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
         id: 'invis_belt_drop',
         name: 'Terminátorův neviditelný pás',
         aliases: ['pas', 'pás', 'opasek', 'belt', 'neviditelny'],
-        rect: { x: 168, y: 138, w: 34, h: 24 },
-        walkTo: { x: 184, y: 152 },
+        rect: { x: 174, y: 136, w: 36, h: 24 },
+        walkTo: { x: 192, y: 150 },
         visible: (s) => s.flags.sq3TerminatorDefeated && !s.flags.sq3BeltTaken,
         doLabel: 'Sebrat Neviditelný pás',
         onLook: (api) => api.say('Špičkový maskovací pás z Terminátora Arnoida! Po aktivaci tě učiní neviditelným pro skenery.'),
@@ -847,26 +848,26 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
         line(ctx, 160, 126, 210, 140, lavaCol, 2);
         line(ctx, 210, 140, 246, 134, lavaCol, 2);
       }
-      drawAluminumMallard(ctx, 74, 118, 0.95, true);
+      drawAluminumMallard(ctx, 74, 108, 1.0, true);
     },
     hotspots: [
       {
         id: 'to_ortega_lava',
         name: 'Cesta k Lávovému kaňonu →',
         aliases: ['lava', 'láva', 'kanon', 'kaňon', 'vpravo', 'vychod', 'stezka'],
-        rect: { x: 268, y: 78, w: 52, h: 96 },
-        walkTo: { x: 288, y: 152 },
+        rect: { x: 266, y: 78, w: 54, h: 96 },
+        walkTo: { x: 288, y: 148 },
         cursor: 'exit',
         walkLabel: 'Jít k Lávovému kaňonu',
-        onWalk: (api) => api.goToRoom('sq3_ortega_lava', { x: 38, y: 154 }),
-        onDo: (api) => api.goToRoom('sq3_ortega_lava', { x: 38, y: 154 }),
+        onWalk: (api) => api.goToRoom('sq3_ortega_lava', { x: 38, y: 142 }),
+        onDo: (api) => api.goToRoom('sq3_ortega_lava', { x: 38, y: 142 }),
       },
       {
         id: 'ortega_ship',
         name: 'Nastoupit zpět do Aluminum Mallardu',
         aliases: ['lod', 'loď', 'mallard', 'kokpit', 'odletet', 'zpet'],
-        rect: { x: 20, y: 90, w: 106, h: 56 },
-        walkTo: { x: 74, y: 148 },
+        rect: { x: 14, y: 82, w: 120, h: 56 },
+        walkTo: { x: 78, y: 142 },
         cursor: 'exit',
         walkLabel: 'Nastoupit do Aluminum Mallardu',
         onWalk: (api) => {
@@ -895,8 +896,8 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
     title: 'Ortega – Lávové pole a kaňon',
     subtitle: 'Rozcestí k dalekohledu a generátoru silového pole',
     music: 'ortega',
-    walkBounds: { minX: 24, maxX: 296, minY: 132, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
-    defaultSpawn: { x: 38, y: 154 },
+    walkBounds: { minX: 24, maxX: 296, minY: 118, maxY: 160, scaleMin: 0.84, scaleMax: 1.06 },
+    defaultSpawn: { x: 38, y: 142 },
     renderBg: (ctx, _state, time) => {
       if (!drawSceneImage(ctx, 'sq3_ortega_lava')) {
         vgaGradRect(ctx, 0, 0, VIEW_W, 118, [
@@ -925,19 +926,19 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
         id: 'to_telescope',
         name: 'Stezka k Táboru ScumSoftu a Dalekohledu ↑',
         aliases: ['tabor', 'tábor', 'dalekohled', 'nahoru', 'telescope', 'scumsoft'],
-        rect: { x: 120, y: 58, w: 80, h: 68 },
-        walkTo: { x: 160, y: 136 },
+        rect: { x: 146, y: 14, w: 92, h: 98 },
+        walkTo: { x: 192, y: 124 },
         cursor: 'exit',
         walkLabel: 'Vystoupat k Táboru s dalekohledem',
-        onWalk: (api) => api.goToRoom('sq3_ortega_telescope', { x: 56, y: 156 }),
-        onDo: (api) => api.goToRoom('sq3_ortega_telescope', { x: 56, y: 156 }),
+        onWalk: (api) => api.goToRoom('sq3_ortega_telescope', { x: 56, y: 150 }),
+        onDo: (api) => api.goToRoom('sq3_ortega_telescope', { x: 56, y: 150 }),
       },
       {
         id: 'to_generator',
         name: 'Cesta ke Generátoru silového pole →',
         aliases: ['generator', 'generátor', 'stit', 'štít', 'vpravo', 'pylon'],
-        rect: { x: 268, y: 78, w: 52, h: 96 },
-        walkTo: { x: 288, y: 152 },
+        rect: { x: 238, y: 10, w: 80, h: 106 },
+        walkTo: { x: 274, y: 124 },
         cursor: 'exit',
         walkLabel: 'Jít ke Generátoru štítu',
         onWalk: (api) => api.goToRoom('sq3_ortega_generator', { x: 42, y: 154 }),
@@ -1005,14 +1006,32 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
         line(ctx, 230, 102, 272, 76, '#c8d8ec', 6);
         circle(ctx, 272, 76, 4, '#55ffff');
       }
+      // Thermal Detonator glowing right on top of the left ScumSoft crate!
+      if (!state.flags.sq3DetonatorTaken) {
+        const pulse = 0.6 + Math.sin(time * 6) * 0.4;
+        vgaRadialGlow(ctx, 28, 97, 1, 12, `rgba(255, 70, 50, ${pulse * 0.6})`);
+        circle(ctx, 28, 97, 5, '#485468');
+        circle(ctx, 28, 97, 3, '#ff3838');
+        rect(ctx, 27, 96, 2, 2, '#ffff88');
+      }
+      // Folding aluminum ladder leaning neatly beside the tent!
+      if (!state.flags.sq3LadderTaken) {
+        line(ctx, 114, 86, 108, 125, '#18202c', 4);
+        line(ctx, 125, 86, 119, 125, '#18202c', 4);
+        line(ctx, 114, 86, 108, 125, '#c8d8ec', 2);
+        line(ctx, 125, 86, 119, 125, '#c8d8ec', 2);
+        for (let i = 0; i < 5; i++) {
+          line(ctx, 113 - i * 1.2, 92 + i * 7, 124 - i * 1.2, 92 + i * 7, '#eef6ff', 1.5);
+        }
+      }
     },
     hotspots: [
       {
         id: 'supply_crate',
         name: 'Bedna s Termálním detonátorem',
         aliases: ['bedna', 'detonator', 'detonátor', 'bomba', 'granat', 'crate'],
-        rect: { x: 68, y: 88, w: 58, h: 48 },
-        walkTo: { x: 96, y: 144 },
+        rect: { x: 2, y: 92, w: 54, h: 42 },
+        walkTo: { x: 58, y: 140 },
         doLabel: (s) => (s.flags.sq3DetonatorTaken ? 'Prohlédnout prázdnou bednu' : 'Sebrat Termální detonátor'),
         onLook: (api) =>
           api.say(
@@ -1035,8 +1054,8 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
         id: 'folding_ladder',
         name: 'Skládací hliníkový žebřík',
         aliases: ['zebrik', 'žebřík', 'ladder'],
-        rect: { x: 136, y: 72, w: 36, h: 64 },
-        walkTo: { x: 152, y: 142 },
+        rect: { x: 104, y: 82, w: 28, h: 48 },
+        walkTo: { x: 124, y: 138 },
         visible: (s) => !s.flags.sq3LadderTaken,
         doLabel: 'Sebrat skládací žebřík',
         onLook: (api) => api.say('Lehký teleskopický žebřík. Bude se hodit u vysoké větrací šachty generátoru!'),
@@ -1051,8 +1070,8 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
         id: 'ortega_telescope',
         name: 'Astronomický dalekohled',
         aliases: ['dalekohled', 'telescope', 'obloha', 'pestulon'],
-        rect: { x: 222, y: 70, w: 60, h: 68 },
-        walkTo: { x: 238, y: 144 },
+        rect: { x: 250, y: 52, w: 62, h: 78 },
+        walkTo: { x: 254, y: 138 },
         doLabel: 'Podívat se dalekohledem',
         onLook: (api) => api.say('Výkonný hvězdný dalekohled namířený přesně na souřadnice tajného měsíce Pestulon.'),
         onDo: (api) => {
@@ -1121,14 +1140,22 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
           vgaRadialGlow(ctx, 183, 86, 4, 30, 'rgba(255, 100, 20, 0.55)');
         }
       }
+      // When generator is destroyed, visibly extinguish the sky beam & ignite fiery smoke inside the shaft!
+      if (state.flags.sq3GeneratorDestroyed) {
+        vgaGradRect(ctx, 196, 0, 44, 36, [
+          [0, 'rgba(18, 12, 26, 0.94)'],
+          [1, 'rgba(32, 16, 24, 0.85)'],
+        ]);
+        vgaRadialGlow(ctx, 266, 110, 4, 28, `rgba(255, 110, 25, ${0.55 + Math.sin(time * 9) * 0.25})`);
+      }
     },
     hotspots: [
       {
         id: 'generator_shaft',
         name: 'Servisní šachta Generátoru silového pole',
         aliases: ['sachta', 'šachta', 'generator', 'generátor', 'otvor', 'pylon', 'stit'],
-        rect: { x: 146, y: 42, w: 76, h: 88 },
-        walkTo: { x: 184, y: 142 },
+        rect: { x: 180, y: 24, w: 132, h: 108 },
+        walkTo: { x: 246, y: 144 },
         doLabel: (s) => (s.flags.sq3GeneratorDestroyed ? 'Zničený generátor' : 'Zničit generátor detonátorem!'),
         onLook: (api) =>
           api.say(

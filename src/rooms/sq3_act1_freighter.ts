@@ -14,6 +14,7 @@ import { drawSceneImage } from '../engine/scenes';
 import {
   drawAluminumMallard,
   drawGiantRatSprite,
+  drawGrabberClaw,
   drawMetalFloor,
   vgaGradRect,
   vgaLightShaft,
@@ -30,8 +31,8 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
     title: 'Smetištní loď – Únikový modul',
     subtitle: 'Nákladový prostor automatického sběrače odpadu',
     music: 'freighter',
-    walkBounds: { minX: 30, maxX: 294, minY: 132, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
-    defaultSpawn: { x: 118, y: 156 },
+    walkBounds: { minX: 24, maxX: 294, minY: 128, maxY: 174, scaleMin: 0.84, scaleMax: 1.08 },
+    defaultSpawn: { x: 124, y: 152 },
     onEnter: (api, from) => {
       if (!from) {
         api.state.flags.sq3PodExited = true;
@@ -90,8 +91,8 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         id: 'escape_pod',
         name: 'Tvá úniková kapsle z SQ2',
         aliases: ['kapsle', 'modul', 'pod', 'lod', 'loď', 'kryo'],
-        rect: { x: 20, y: 92, w: 86, h: 50 },
-        walkTo: { x: 96, y: 148 },
+        rect: { x: 6, y: 74, w: 98, h: 56 },
+        walkTo: { x: 108, y: 140 },
         doLabel: 'Prohledat kapsli',
         onLook: (api) =>
           api.say('Tvoje stará dobrá kryokapsle z Vohaulova asteroidu. Palivo je na nule, motor je roztavený a sedačka smrdí jako tři měsíce bez sprchy.'),
@@ -103,8 +104,8 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         id: 'droid_scrap',
         name: 'Hromada trosek a hlava droida',
         aliases: ['hromada', 'trosky', 'srot', 'šrot', 'hlava', 'droid', 'odpad'],
-        rect: { x: 136, y: 74, w: 82, h: 52 },
-        walkTo: { x: 175, y: 138 },
+        rect: { x: 104, y: 58, w: 132, h: 64 },
+        walkTo: { x: 168, y: 134 },
         onLook: (api) =>
           api.say('Rozbité díly z celé galaxie: zohýbané antény, prázdné sudy po vesmírné kole a hlava nešťastného protokolárního droida.'),
         onDo: (api) =>
@@ -114,8 +115,8 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         id: 'to_scrapyard',
         name: 'Průchod na Hlavní skládku →',
         aliases: ['vychod', 'východ', 'dvere', 'dveře', 'pruchod', 'průchod', 'skladka', 'skládka', 'vpravo'],
-        rect: { x: 262, y: 66, w: 54, h: 86 },
-        walkTo: { x: 282, y: 144 },
+        rect: { x: 256, y: 54, w: 62, h: 74 },
+        walkTo: { x: 282, y: 138 },
         cursor: 'exit',
         walkLabel: 'Jít na Hlavní skládku',
         onWalk: (api) => {
@@ -172,18 +173,25 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         rect(ctx, 280, 72, 28, 5, '#e8b828');
       }
 
-      // Glowing purple Orrium gem in left debris
+      // Glowing purple Orrium gem shimmer at lower-left crystal (x=22, y=118)
       if (!state.flags.sq3GemTaken) {
-        const pulse = 0.65 + Math.sin(time * 5) * 0.35;
-        vgaRadialGlow(ctx, 76, 118, 2, 16, `rgba(210, 90, 255, ${pulse * 0.65})`);
-        poly(ctx, [[76, 111], [82, 118], [76, 125], [70, 118]], '#dd55ff');
-        rect(ctx, 75, 114, 2, 4, '#ffffff');
+        const pulse = 0.5 + Math.sin(time * 5.5) * 0.45;
+        vgaRadialGlow(ctx, 23, 118, 1, 13, `rgba(225, 110, 255, ${pulse * 0.55})`);
+        if (Math.sin(time * 7) > 0.3) {
+          rect(ctx, 21, 113, 5, 1, '#ffffff');
+          rect(ctx, 23, 111, 1, 5, '#ffffff');
+        }
+      } else {
+        // Cover taken crystal with dark scrap rubble
+        ellipse(ctx, 23, 121, 10, 9, '#1b1d28');
+        ellipse(ctx, 21, 123, 7, 5, '#2b2d3c');
       }
 
-      // Bent steel wire on scrap pile
+      // Bent steel wire gleaming on right-center scrap edge
       if (!state.flags.sq3WireTaken) {
-        line(ctx, 214, 124, 232, 112, '#c8d8e8', 2);
-        line(ctx, 232, 112, 236, 118, '#ffffff', 2);
+        line(ctx, 214, 127, 232, 115, '#10141c', 4);
+        line(ctx, 214, 127, 232, 115, '#d8e8f8', 2);
+        line(ctx, 232, 115, 237, 121, '#ffffff', 2);
       }
     },
     hotspots: [
@@ -191,8 +199,8 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         id: 'orrium_gem',
         name: 'Zářící fialový drahokam (Orrium)',
         aliases: ['drahokam', 'orrium', 'krystal', 'kamen', 'kámen', 'gem', 'sperk'],
-        rect: { x: 60, y: 104, w: 32, h: 28 },
-        walkTo: { x: 82, y: 138 },
+        rect: { x: 8, y: 104, w: 30, h: 28 },
+        walkTo: { x: 40, y: 140 },
         visible: (s) => !s.flags.sq3GemTaken,
         doLabel: 'Sebrat drahokam Orrium',
         onLook: (api) =>
@@ -208,8 +216,8 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         id: 'steel_wire',
         name: 'Ocelový drát s hákem',
         aliases: ['drat', 'drát', 'hak', 'hák', 'wire', 'tyc'],
-        rect: { x: 204, y: 106, w: 40, h: 26 },
-        walkTo: { x: 222, y: 138 },
+        rect: { x: 206, y: 108, w: 38, h: 26 },
+        walkTo: { x: 222, y: 140 },
         visible: (s) => !s.flags.sq3WireTaken,
         doLabel: 'Sebrat ocelový drát',
         onLook: (api) => api.say('Pevný kus ohnutého ocelového drátu s izolovanou rukojetí. Hodí se každému vesmírnému kutilovi.'),
@@ -224,11 +232,11 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         id: 'to_tunnel',
         name: 'Větrací tunel (do zadní sekce) ↑',
         aliases: ['tunel', 'potrubi', 'potrubí', 'vetrani', 'větrání', 'otvor', 'dira', 'díra'],
-        rect: { x: 140, y: 80, w: 44, h: 44 },
-        walkTo: { x: 162, y: 134 },
+        rect: { x: 118, y: 24, w: 90, h: 86 },
+        walkTo: { x: 162, y: 136 },
         cursor: 'exit',
         walkLabel: 'Vlézt do větracího tunelu',
-        onLook: (api) => api.say('Tmavé větrací potrubí vede k zadní strojovně a hangáru. Ozývá se odtud podezřelé pištění.'),
+        onLook: (api) => api.say('Obří větrací turbína v zadní stěně vede do potrubí za strojovnou. Ozývá se odtud podezřelé pištění.'),
         onWalk: (api) => api.goToRoom('sq3_freighter_tunnel', { x: 46, y: 152 }),
         onDo: (api) => api.goToRoom('sq3_freighter_tunnel', { x: 46, y: 152 }),
       },
@@ -236,8 +244,8 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         id: 'to_pod',
         name: '← Zpět k Únikovému modulu',
         aliases: ['zpet', 'zpět', 'vlevo', 'modul', 'kapsle'],
-        rect: { x: 0, y: 78, w: 26, h: 96 },
-        walkTo: { x: 24, y: 150 },
+        rect: { x: 0, y: 78, w: 22, h: 96 },
+        walkTo: { x: 24, y: 154 },
         cursor: 'exit',
         walkLabel: 'Jít k Únikovému modulu',
         onWalk: (api) => api.goToRoom('sq3_freighter_pod', { x: 266, y: 150 }),
@@ -246,8 +254,8 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         id: 'to_conveyor',
         name: 'Pásový dopravník & Jeřáb →',
         aliases: ['dopravnik', 'dopravník', 'pas', 'pás', 'jerab', 'jeřáb', 'vpravo', 'dvere'],
-        rect: { x: 270, y: 70, w: 48, h: 86 },
-        walkTo: { x: 288, y: 148 },
+        rect: { x: 272, y: 66, w: 48, h: 68 },
+        walkTo: { x: 288, y: 142 },
         cursor: 'exit',
         walkLabel: 'Jít k Pásovému dopravníku',
         onWalk: (api) => {
@@ -328,14 +336,22 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         }
         drawAlertLight(ctx, 180, 14, time, !state.flags.sq3ConveyorStopped);
       }
+
+      // Live animated status overlay on conveyor & console
+      circle(ctx, 57, 100, 3, state.flags.sq3ConveyorStopped ? '#40ff88' : (Math.sin(time * 8) > 0 ? '#ff3838' : '#881818'));
+      if (!state.flags.sq3ConveyorStopped) {
+        const sx = 86 + ((time * 48) % 162);
+        orect(ctx, sx, 94, 10, 7, '#6a5c50');
+        vgaRadialGlow(ctx, 266, 94, 4, 20, `rgba(255, 140, 30, ${0.35 + Math.sin(time * 10) * 0.2})`);
+      }
     },
     hotspots: [
       {
         id: 'stop_console',
         name: 'Nouzový vypínač dopravníku',
         aliases: ['vypinac', 'vypínač', 'tlacitko', 'tlačítko', 'konzole', 'panel', 'stop'],
-        rect: { x: 48, y: 92, w: 36, h: 42 },
-        walkTo: { x: 66, y: 142 },
+        rect: { x: 4, y: 76, w: 72, h: 58 },
+        walkTo: { x: 56, y: 144 },
         doLabel: (s) => (s.flags.sq3ConveyorStopped ? 'Dopravník je zastaven' : 'Zmáčknout nouzové STOP'),
         onLook: (api) =>
           api.say(
@@ -358,8 +374,8 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         id: 'shredder',
         name: 'Rozžhavený drtič odpadu',
         aliases: ['drtic', 'drtič', 'pec', 'shredder', 'stroj'],
-        rect: { x: 254, y: 52, w: 62, h: 78 },
-        walkTo: { x: 244, y: 144 },
+        rect: { x: 230, y: 38, w: 88, h: 94 },
+        walkTo: { x: 254, y: 144 },
         onLook: (api) => api.say('Obrovské ozubené válce drtí celé vesmírné vraky na prach. Není divu, že je tu takové vedro.'),
         onDo: (api) => {
           if (!api.state.flags.sq3ConveyorStopped) {
@@ -377,8 +393,8 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         id: 'ladder_grabber',
         name: 'Žebřík do kabiny jeřábu (Grabber) ↑',
         aliases: ['zebrik', 'žebřík', 'jerab', 'jeřáb', 'kabina', 'grabber', 'nahoru'],
-        rect: { x: 158, y: 16, w: 46, h: 114 },
-        walkTo: { x: 180, y: 138 },
+        rect: { x: 134, y: 4, w: 34, h: 96 },
+        walkTo: { x: 152, y: 138 },
         cursor: 'exit',
         walkLabel: 'Vylézt do kabiny jeřábu',
         onWalk: (api) => {
@@ -454,7 +470,7 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
       }
 
       if (!state.flags.sq3RatDistracted) {
-        drawGiantRatSprite(ctx, 214, 146, time);
+        drawGiantRatSprite(ctx, 232, 148, time);
       }
     },
     hotspots: [
@@ -462,8 +478,8 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         id: 'giant_rat',
         name: 'Obří vesmírná krysa',
         aliases: ['krysa', 'mys', 'myš', 'rat', 'zvire', 'zvíře', 'bestie'],
-        rect: { x: 186, y: 126, w: 54, h: 36 },
-        walkTo: { x: 162, y: 150 },
+        rect: { x: 204, y: 128, w: 54, h: 36 },
+        walkTo: { x: 176, y: 150 },
         visible: (s) => !s.flags.sq3RatDistracted,
         doLabel: 'Zahnat / Přelstít krysu',
         talkLabel: 'Promluvit na krysu',
@@ -493,11 +509,20 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         },
       },
       {
+        id: 'rat_alcove',
+        name: 'Krysí skrýš s ukradenými cetkami',
+        aliases: ['skrys', 'skrýš', 'vyklenek', 'výklenek', 'cetky', 'poklad'],
+        rect: { x: 196, y: 64, w: 62, h: 58 },
+        walkTo: { x: 224, y: 142 },
+        onLook: (api) =>
+          api.say('Útulná krysí polička plná ukradených ozubených koleček, žárovek a lesklého šrotu. Obří krysa má zjevně vkus na retro interiéry.'),
+      },
+      {
         id: 'to_reactor',
         name: 'Průlez do Strojovny a reaktoru →',
         aliases: ['strojovna', 'reaktor', 'vychod', 'východ', 'vpravo', 'prulez', 'průlez'],
-        rect: { x: 274, y: 74, w: 46, h: 86 },
-        walkTo: { x: 282, y: 148 },
+        rect: { x: 268, y: 68, w: 52, h: 66 },
+        walkTo: { x: 286, y: 148 },
         cursor: 'exit',
         walkLabel: 'Jít do Strojovny',
         onWalk: (api) => {
@@ -578,40 +603,57 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         // Cockpit window frame & control dashboard along bottom
         orect(ctx, 0, 126, VIEW_W, 58, '#283244');
         rect(ctx, 8, 132, VIEW_W - 16, 46, '#1a2230');
-        // Left / Right / Grab buttons on console
-        orect(ctx, 42, 142, 52, 24, '#385888');
-        orect(ctx, 104, 142, 52, 24, '#385888');
-        orect(ctx, 168, 142, 68, 24, '#c83838');
-        orect(ctx, 248, 142, 48, 24, '#406848');
       }
 
-      // Always draw crisp HUD labels on console buttons so it's super intuitive!
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 8px monospace';
-      ctx.fillText('◄ VLEVO', 50, 157);
-      ctx.fillText('VPRAVO ►', 110, 157);
-      ctx.fillText('🧲 CHYTIT!', 177, 157);
-      ctx.fillText('ZPĚT', 260, 157);
+      // Live animated magnetic rail claw sliding along the overhead yellow gantry!
+      const cx = state.hazard.sq3GrabberX;
+      const clawY = state.hazard.sq3GrabberClawDown ? 78 : 44;
+      drawGrabberClaw(ctx, cx, clawY, time);
 
-      // Show alignment indicator
-      const aligned = Math.abs(state.hazard.sq3GrabberX - 224) <= 22;
-      ctx.fillStyle = aligned ? '#55ff88' : '#ffd848';
-      ctx.fillText(
-        state.flags.sq3MotivatorGrabbed
-          ? 'MOTIVÁTOR ZÍSKÁN!'
-          : aligned
-            ? 'CÍL ZAMĚŘEN — STISKNI CHYTIT!'
-            : `POZICE DRÁPU: ${Math.round(state.hazard.sq3GrabberX)} (CÍL ~224)`,
-        24,
-        14
-      );
+      // Subtle glowing pulse on the target Warp Motivator in the painted bay (x~228, y~92)
+      if (!state.flags.sq3MotivatorGrabbed) {
+        const glow = 0.55 + Math.sin(time * 5) * 0.35;
+        vgaRadialGlow(ctx, 228, 92, 4, 24, `rgba(255, 175, 50, ${glow * 0.4})`);
+      }
+
+      // Crisp retro button overlays aligned cleanly onto the painted crane console!
+      orect(ctx, 18, 149, 48, 20, 'rgba(24, 52, 104, 0.92)');
+      orect(ctx, 70, 149, 48, 20, 'rgba(24, 52, 104, 0.92)');
+      orect(ctx, 208, 149, 54, 20, 'rgba(176, 36, 40, 0.94)');
+      orect(ctx, 266, 149, 38, 20, 'rgba(34, 96, 62, 0.92)');
+
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 6px monospace';
+      ctx.fillText('◄ VLEVO', 42, 159);
+      ctx.fillText('VPRAVO ►', 94, 159);
+      ctx.fillText('CHYTIT!', 235, 159);
+      ctx.fillText('ZPĚT', 285, 159);
+
+      // Live green CRT radar readout dead-center inside the painted green monitor (x:132..190, y:141..167)!
+      const aligned = Math.abs(state.hazard.sq3GrabberX - 228) <= 22;
+      ctx.fillStyle = aligned ? '#66ff99' : '#ffe066';
+      ctx.font = 'bold 6px monospace';
+      if (state.flags.sq3MotivatorGrabbed) {
+        ctx.fillText('MOTIVÁTOR', 161, 150);
+        ctx.fillText('ZÍSKÁN!', 161, 160);
+      } else if (aligned) {
+        ctx.fillText('CÍL ZAMĚŘEN', 161, 150);
+        ctx.fillText('STISKNI!', 161, 160);
+      } else {
+        ctx.fillText(`POZICE: ${Math.round(state.hazard.sq3GrabberX)}`, 161, 150);
+        ctx.fillText('CÍL: ~228', 161, 160);
+      }
+      ctx.restore();
     },
     hotspots: [
       {
         id: 'grabber_left',
         name: 'Posunout jeřáb VLEVO ◄',
         aliases: ['vlevo', 'doleva', 'left'],
-        rect: { x: 38, y: 138, w: 60, h: 34 },
+        rect: { x: 16, y: 146, w: 52, h: 28 },
         doLabel: 'Posunout vlevo',
         onDo: (api) => {
           api.state.hazard.sq3GrabberX = Math.max(56, api.state.hazard.sq3GrabberX - 36);
@@ -623,10 +665,10 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         id: 'grabber_right',
         name: 'Posunout jeřáb VPRAVO ►',
         aliases: ['vpravo', 'doprava', 'right'],
-        rect: { x: 100, y: 138, w: 60, h: 34 },
+        rect: { x: 68, y: 146, w: 52, h: 28 },
         doLabel: 'Posunout vpravo',
         onDo: (api) => {
-          api.state.hazard.sq3GrabberX = Math.min(264, api.state.hazard.sq3GrabberX + 36);
+          api.state.hazard.sq3GrabberX = Math.min(268, api.state.hazard.sq3GrabberX + 36);
           api.playSfx('click');
         },
         onLook: (api) => api.say('Páka pro posun kolejového jeřábu doprava — směrem k oranžově zářícímu warpovému motivátoru.'),
@@ -635,7 +677,7 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         id: 'grabber_claw',
         name: 'Spustit magnetický dráp (CHYTIT)',
         aliases: ['chytit', 'drap', 'dráp', 'magnet', 'spustit', 'grab', 'motivator'],
-        rect: { x: 164, y: 138, w: 76, h: 34 },
+        rect: { x: 206, y: 144, w: 58, h: 32 },
         doLabel: 'Spustit dráp!',
         onDo: (api) => {
           if (api.state.flags.sq3MotivatorGrabbed) {
@@ -644,7 +686,7 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
           }
           api.state.hazard.sq3GrabberClawDown = true;
           api.playSfx('door');
-          if (Math.abs(api.state.hazard.sq3GrabberX - 224) <= 24) {
+          if (Math.abs(api.state.hazard.sq3GrabberX - 228) <= 24) {
             api.state.flags.sq3MotivatorGrabbed = true;
             api.giveItem('sq3_motivator');
             api.addScore('sq3_grab_motivator', 20, 'Vytáhl jsi Warpový motivátor (+20 bodů)');
@@ -655,7 +697,7 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
             );
           } else {
             api.say(
-              'Dráp sjel dolů, ale chytil jen zrezivělou plechovku od vesmírných fazolí! Posuň jeřáb přesně nad zářící oranžový modul (pozice ~224) a zkus to znovu.'
+              'Dráp sjel dolů, ale chytil jen zrezivělou plechovku od vesmírných fazolí! Posuň jeřáb přesně nad zářící oranžový modul (pozice ~228) a zkus to znovu.'
             );
           }
           window.setTimeout(() => {
@@ -667,7 +709,7 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         id: 'grabber_exit',
         name: 'Opustit kabinu jeřábu',
         aliases: ['zpet', 'zpět', 'odejit', 'odejít', 'dolu', 'dolů', 'exit'],
-        rect: { x: 244, y: 138, w: 56, h: 34 },
+        rect: { x: 264, y: 146, w: 44, h: 28 },
         cursor: 'exit',
         walkLabel: 'Slézt zpět k dopravníku',
         onWalk: (api) => api.goToRoom('sq3_freighter_conveyor', { x: 180, y: 146 }),
@@ -722,14 +764,21 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         rect(ctx, 282, 72, 28, 52, '#182230');
         drawAlertLight(ctx, 296, 58, time, false);
       }
+      // Subtle glow on the portable reactor power-socket bank (center-right)
+      if (!state.flags.sq3ReactorTaken) {
+        const pulse = 0.5 + Math.sin(time * 5) * 0.35;
+        vgaRadialGlow(ctx, 202, 92, 4, 22, `rgba(65, 255, 195, ${pulse * 0.45})`);
+      } else {
+        orect(ctx, 196, 82, 12, 22, '#141a24');
+      }
     },
     hotspots: [
       {
         id: 'portable_reactor',
         name: 'Přenosný jaderný reaktor',
         aliases: ['reaktor', 'jadro', 'jádro', 'reactor', 'baterie', 'modul'],
-        rect: { x: 206, y: 80, w: 46, h: 48 },
-        walkTo: { x: 224, y: 142 },
+        rect: { x: 174, y: 68, w: 58, h: 52 },
+        walkTo: { x: 202, y: 134 },
         visible: (s) => !s.flags.sq3ReactorTaken,
         doLabel: 'Vyjmout přenosný reaktor',
         onLook: (api) =>
@@ -745,8 +794,8 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         id: 'to_hangar',
         name: 'Hangár lodi Aluminum Mallard →',
         aliases: ['hangar', 'hangár', 'mallard', 'lod', 'loď', 'dvere', 'vpravo'],
-        rect: { x: 272, y: 64, w: 46, h: 86 },
-        walkTo: { x: 286, y: 146 },
+        rect: { x: 248, y: 48, w: 70, h: 78 },
+        walkTo: { x: 278, y: 138 },
         cursor: 'exit',
         walkLabel: 'Jít do Hangáru',
         onWalk: (api) => {
@@ -783,8 +832,8 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
     title: 'Hangár – Loď Aluminum Mallard',
     subtitle: 'Tvoje jediná šance na útěk ze smetiště',
     music: 'freighter',
-    walkBounds: { minX: 24, maxX: 296, minY: 136, maxY: 176, scaleMin: 0.85, scaleMax: 1.08 },
-    defaultSpawn: { x: 42, y: 156 },
+    walkBounds: { minX: 24, maxX: 296, minY: 124, maxY: 174, scaleMin: 0.84, scaleMax: 1.08 },
+    defaultSpawn: { x: 42, y: 152 },
     renderBg: (ctx, state, time) => {
       if (!drawSceneImage(ctx, 'sq3_mallard_hangar')) {
         vgaGradRect(ctx, 0, 0, VIEW_W, 134, [
@@ -792,35 +841,30 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
           [0.5, '#182234'],
           [1, '#262e40'],
         ]);
-        // Huge hangar blast doors in back (or open starry space if blasted!)
-        if (state.flags.sq3HangarDoorsBlasted) {
-          rect(ctx, 64, 16, 192, 92, '#050812');
-          vgaStars(ctx, 303, 55, 108, time);
-        } else {
-          orect(ctx, 64, 16, 192, 92, '#343e50');
-          line(ctx, 160, 16, 160, 108, '#141a24', 4);
-          for (let y = 26; y < 104; y += 18) {
-            line(ctx, 68, y, 252, y, '#263040', 2);
-          }
-        }
+        orect(ctx, 64, 16, 192, 92, '#343e50');
         drawMetalFloor(ctx, 130, '#30384a', '#151a24');
         vgaLightShaft(ctx, 160, 0, 160, 146, 56, 140, 'rgba(130, 190, 255, 0.1)');
       }
 
-      // Draw the iconic Aluminum Mallard right in center!
-      drawAluminumMallard(ctx, 166, 114, 1.32, true);
+      if (state.flags.sq3HangarDoorsBlasted) {
+        orect(ctx, 102, 34, 116, 62, '#050812');
+        vgaStars(ctx, 303, 36, 94, time);
+      }
+
+      // Draw the iconic Aluminum Mallard centered right inside the golden landing ring!
+      drawAluminumMallard(ctx, 160, 102, 1.3, true);
 
       // Engine bay status lights on ship side
-      rect(ctx, 186, 116, 6, 4, state.flags.sq3ReactorInstalled ? '#40ff88' : '#ff3838');
-      rect(ctx, 195, 116, 6, 4, state.flags.sq3MotivatorInstalled ? '#40ff88' : '#ff3838');
+      rect(ctx, 180, 104, 6, 4, state.flags.sq3ReactorInstalled ? '#40ff88' : '#ff3838');
+      rect(ctx, 189, 104, 6, 4, state.flags.sq3MotivatorInstalled ? '#40ff88' : '#ff3838');
     },
     hotspots: [
       {
         id: 'mallard_engine',
         name: 'Motorový prostor lodi Aluminum Mallard',
         aliases: ['motor', 'motory', 'prostor', 'kryt', 'engine', 'reaktor', 'motivator'],
-        rect: { x: 174, y: 102, w: 54, h: 34 },
-        walkTo: { x: 196, y: 146 },
+        rect: { x: 168, y: 88, w: 58, h: 36 },
+        walkTo: { x: 194, y: 138 },
         doLabel: 'Zkontrolovat / Opravit motory',
         onLook: (api) => {
           const r = api.state.flags.sq3ReactorInstalled;
@@ -880,8 +924,8 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         id: 'mallard_ramp',
         name: 'Vstupní rampa do kokpitu Aluminum Mallard',
         aliases: ['rampa', 'vstup', 'kokpit', 'mallard', 'lod', 'loď', 'nastoupit'],
-        rect: { x: 118, y: 98, w: 54, h: 48 },
-        walkTo: { x: 148, y: 148 },
+        rect: { x: 112, y: 86, w: 56, h: 48 },
+        walkTo: { x: 148, y: 138 },
         cursor: 'exit',
         walkLabel: 'Nastoupit do Aluminum Mallardu',
         onLook: (api) =>
@@ -989,34 +1033,69 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         circle(ctx, 160, 144, 9, '#55ffff');
       }
 
-      // Crisp HUD labels on cockpit consoles
-      ctx.fillStyle = '#55ffff';
-      ctx.font = 'bold 8px monospace';
-      ctx.fillText('🗺️ HVĚZDNÁ MAPA', 26, 136);
-      ctx.fillStyle = '#d8f0ff';
-      ctx.fillText(
-        state.flags.sq3EscapedFreighter ? 'Klikni pro výběr cíle' : 'Nejdřív unikni z hangáru',
-        22,
-        150
-      );
+      // Before escaping freighter, show armored blast door blocking the front canopy!
+      if (!state.flags.sq3EscapedFreighter) {
+        poly(ctx, [[56, 20], [264, 20], [290, 102], [30, 102]], 'rgba(28, 34, 46, 0.92)');
+        line(ctx, 160, 20, 160, 102, '#10141c', 4);
+        orect(ctx, 100, 48, 120, 22, '#781820');
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffd848';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText('VRATA ZABLOKOVÁNA!', 160, 59);
+        ctx.restore();
+      }
 
-      ctx.fillStyle = '#ff6868';
-      ctx.fillText(state.flags.sq3EscapedFreighter ? '🚀 PŘISTÁT / VYSTOUPIT' : '🔫 PALUBNÍ LASER', 192, 136);
-      ctx.fillStyle = '#ffd8a8';
-      ctx.fillText(
-        state.flags.sq3EscapedFreighter
-          ? `Orbita: ${state.hazard.sq3CurrentPlanet.toUpperCase()}`
-          : 'Prostřel vrata hangáru!',
-        192,
-        150
-      );
+      // Perspective-matched CRT display readouts centered precisely inside both angled black screens!
+      // Left CRT glass: x=26..74 (center 50), y=117..156 (center 136), slight slant to match bezel
+      ctx.save();
+      ctx.translate(50, 136);
+      ctx.transform(1, -0.055, 0.11, 1, 0, 0);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(70, 235, 255, 0.55)';
+      ctx.shadowBlur = 4;
+      ctx.fillStyle = '#58f0ff';
+      ctx.font = 'bold 6px monospace';
+      ctx.fillText('HVĚZDNÁ', 0, -10);
+      ctx.fillText('MAPA', 0, -1);
+      ctx.fillStyle = '#a8e8ff';
+      ctx.font = '5.5px monospace';
+      ctx.fillText(state.flags.sq3EscapedFreighter ? '▸ VYBRAT CÍL' : '▸ ZABLOKOV.', 0, 11);
+      ctx.restore();
+
+      // Right CRT glass: x=255..302 (center 278), y=117..156 (center 136), mirrored slant to match bezel
+      const planetLabels: Record<string, string> = {
+        space: 'VESMÍR',
+        monolith: 'MONOLITH',
+        phleebhut: 'PHLEEBHUT',
+        ortega: 'ORTEGA',
+        pestulon: 'PESTULON',
+      };
+      const planetName = planetLabels[state.hazard.sq3CurrentPlanet] ?? 'VESMÍR';
+      ctx.save();
+      ctx.translate(278, 136);
+      ctx.transform(1, 0.055, -0.11, 1, 0, 0);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = state.flags.sq3EscapedFreighter ? 'rgba(80, 255, 135, 0.55)' : 'rgba(255, 90, 90, 0.6)';
+      ctx.shadowBlur = 4;
+      ctx.fillStyle = state.flags.sq3EscapedFreighter ? '#58ff90' : '#ff6868';
+      ctx.font = 'bold 6px monospace';
+      ctx.fillText(state.flags.sq3EscapedFreighter ? 'PŘISTÁT' : 'PALUBNÍ', 0, -10);
+      ctx.fillText(state.flags.sq3EscapedFreighter ? 'VYSTOUPIT' : 'LASER!', 0, -1);
+      ctx.fillStyle = '#ffe0a8';
+      ctx.font = '5.5px monospace';
+      ctx.fillText(state.flags.sq3EscapedFreighter ? planetName : '▸ STŘÍLEJ', 0, 11);
+      ctx.restore();
     },
     hotspots: [
       {
         id: 'cockpit_weapons_or_land',
         name: 'Palubní laser / Přistání na planetě',
         aliases: ['laser', 'zbrane', 'zbraně', 'vystrelit', 'vystřelit', 'pristat', 'přistát', 'vystoupit', 'dvere'],
-        rect: { x: 184, y: 118, w: 120, h: 56 },
+        rect: { x: 248, y: 112, w: 62, h: 54 },
         doLabel: (s) => (s.flags.sq3EscapedFreighter ? 'Přistát / Vystoupit z lodi' : 'Vystřelit laserem na vrata!'),
         onLook: (api) =>
           api.say(
@@ -1061,7 +1140,7 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         id: 'cockpit_nav',
         name: 'Hvězdná mapa & Navigační počítač',
         aliases: ['mapa', 'navigace', 'pocitac', 'počítač', 'kurz', 'letet', 'letět', 'planety'],
-        rect: { x: 16, y: 118, w: 120, h: 56 },
+        rect: { x: 18, y: 108, w: 68, h: 58 },
         doLabel: 'Otevřít Hvězdnou mapu',
         onLook: (api) => api.say('Galaktická hvězdná mapa Aluminum Mallardu. Můžeš nastavit kurz na známé lokace v sektoru.'),
         onDo: (api) => {
@@ -1130,7 +1209,7 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
         id: 'cockpit_scan',
         name: 'Skener & Stav lodi',
         aliases: ['skener', 'stav', 'scanner', 'yoke', 'rizeni', 'řízení'],
-        rect: { x: 140, y: 122, w: 40, h: 48 },
+        rect: { x: 116, y: 114, w: 88, h: 64 },
         doLabel: 'Zkontrolovat stav mise',
         onDo: (api) => {
           const f = api.state.flags;
