@@ -11,14 +11,13 @@ import {
   ellipse,
   line,
   orect,
-  poly,
   rect,
   strokeRect,
 } from '../engine/pixel';
 import { drawSceneImage } from '../engine/scenes';
 
 export const ACT3_ROOMS: RoomDef[] = [
-  // 14. DELTAUR EXTERIOR HULL (SPACEWALK)
+  // 20. DELTAUR EXTERIOR HULL (SPACEWALK)
   {
     id: 'deltaur_hull',
     act: 3,
@@ -39,7 +38,6 @@ export const ACT3_ROOMS: RoomDef[] = [
       if (!drawSceneImage(ctx, 'deltaur_hull')) {
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#1a2030', '#0a0e18');
       }
-      // Dynamic open airlock hatch overlay!
       if (state.flags.airlockOpen) {
         orect(ctx, 214, 66, 56, 54, '#08060C');
         ditherRect(ctx, 218, 70, 48, 46, '#281018', '#14080E');
@@ -56,7 +54,7 @@ export const ACT3_ROOMS: RoomDef[] = [
         rect: { x: 186, y: 80, w: 24, h: 34 },
         walkTo: { x: 180, y: 132 },
         doLabel: (s) => (s.flags.airlockOpen ? 'Zkontrolovat panel' : 'Otevřít přechodovou komoru'),
-        onLook: (api) => api.say('Externí nouzové ovládání přechodové komory Deltauru. Sárieni na bezpečnostní zámky zvnějšku moc nedbají.'),
+        onLook: (api) => api.say('Externí nouzové ovládání přechodové komory Deltauru.'),
         onDo: (api) => {
           if (api.state.flags.airlockOpen) {
             api.say('Přechodová komora už je otevřená! Vleť dovnitř.');
@@ -80,7 +78,7 @@ export const ACT3_ROOMS: RoomDef[] = [
         onLook: (api) =>
           api.say(
             api.state.flags.airlockOpen
-              ? 'Otevřená přechodová komora vedoucí do technické sekce Deltauru.'
+              ? 'Otevřená přechodová komora vedoucí do nákladového prostoru Deltauru.'
               : 'Masivní ocelový poklop přechodové komory. Vedle něj vlevo je ovládací panel.'
           ),
         onDo: (api) => enterDeltaurAirlock(api),
@@ -98,7 +96,7 @@ export const ACT3_ROOMS: RoomDef[] = [
           api.playSfx('jetpack');
           api.die(
             'ODNESEN DO HLUBOKÉHO VESMÍRU!',
-            'Přepískl jsi to s jetpackem, odletěl od Deltauru a vyčerpal všechno palivo. Teď budeš obíhat kolem cizí hvězdy dalších milion let.',
+            'Přepískl jsi to s jetpackem, odletěl od Deltauru a vyčerpal všechno palivo.',
             'Tip: Leť doprava k ovládacímu panelu přechodové komory a vlez dovnitř lodi!'
           );
         },
@@ -110,7 +108,115 @@ export const ACT3_ROOMS: RoomDef[] = [
         : 'Vleť otevřeným poklopem přechodové komory dovnitř Deltauru!',
   },
 
-  // 15. DELTAUR LAUNDRY & LOCKER ROOM (Detailed SCI0 EGA Sarien Interior!)
+  // 21. NEW! DELTAUR CARGO BAY & LAUNDRY TRUNK (AUTHENTIC SQ1 STEALTH INFILTRATION!)
+  {
+    id: 'deltaur_cargo',
+    act: 3,
+    title: 'Deltaur – Nákladový prostor',
+    subtitle: 'Senzorová věž & Pojízdný kufr na prádlo',
+    music: 'deltaur',
+    walkBounds: { minX: 24, maxX: 288, minY: 132, maxY: 174, scaleMin: 0.86, scaleMax: 1.08 },
+    defaultSpawn: { x: 48, y: 156 },
+    onEnter: (api, from) => {
+      if (from === 'deltaur_hull') {
+        api.state.roger.outfit = 'janitor';
+        api.say(
+          'Vklouzl jsi do temného nákladového prostoru Deltauru a sundal neskladný skafandr. Východ vpravo ale hlídá automatická laserová senzorová věž! Kdybys jen našel způsob, jak se kolem ní nepozorovaně propašovat...',
+          'Vypravěč',
+          'narrator'
+        );
+      }
+    },
+    onUpdate: (api) => {
+      // Walking right past the ceiling laser turret without hiding in the laundry trunk!
+      if (api.state.roger.x > 224) {
+        api.playSfx('laser');
+        api.die(
+          'ZAMĚŘEN BEZPEČNOSTNÍ VĚŽÍ!',
+          'Senzory nad dveřmi zachytily vetřelce v údržbářské kombinéze a stropní laser z tebe udělal prskavku!',
+          'Tip: Prohlédni si velký pojízdný kufr uprostřed nákladového prostoru — co do něj zkusit vlézt?'
+        );
+      }
+    },
+    renderBg: (ctx, _state, time) => {
+      ditherRect(ctx, 0, 0, VIEW_W, 124, '#2a2434', '#1a1622');
+      for (let bx = 0; bx < VIEW_W; bx += 44) {
+        orect(ctx, bx, 0, 7, 124, '#403c4e');
+      }
+      ditherRect(ctx, 0, 124, VIEW_W, VIEW_H - 124, '#322c3a', '#221e28');
+      for (let fy = 124; fy < VIEW_H; fy += 9) rect(ctx, 0, fy, VIEW_W, 1, '#000000');
+
+      // Stacked dark Sarien cargo crates on left
+      orect(ctx, 56, 78, 38, 44, '#4a4658');
+      orect(ctx, 64, 52, 26, 26, '#5a5266');
+      rect(ctx, 62, 92, 26, 4, '#AA0000');
+
+      // AUTHENTIC SQ1 MOBILE LAUNDRY TRUNK on wheels in center!
+      orect(ctx, 134, 90, 52, 34, '#68748c');
+      rect(ctx, 136, 92, 48, 5, '#8c9ab4'); // lid highlight
+      orect(ctx, 138, 102, 44, 3, '#c83438'); // Sarien laundry stripe
+      orect(ctx, 155, 96, 10, 6, '#e8c444'); // latch
+      circle(ctx, 144, 126, 4, '#181820');
+      circle(ctx, 176, 126, 4, '#181820');
+
+      // Ceiling Automated Laser Sensor Turret guarding right door!
+      orect(ctx, 224, 10, 32, 18, '#545868');
+      const scanX = 240 + Math.sin(time * 4) * 18;
+      circle(ctx, 240, 28, 4, '#FF5555');
+      line(ctx, 240, 28, scanX, 148, 'rgba(255, 60, 60, 0.35)', 2);
+
+      // Right exit door to Laundry
+      orect(ctx, 266, 44, 42, 80, '#4a4654');
+      orect(ctx, 270, 48, 34, 72, '#34303e');
+      drawAlertLight(ctx, 160, 12, time, false);
+    },
+    hotspots: [
+      {
+        id: 'cargo_crates',
+        name: 'Sárienské nákladní bedny',
+        aliases: ['bedny', 'naklad', 'náklad', 'crates'],
+        rect: { x: 54, y: 50, w: 42, h: 74 },
+        walkTo: { x: 82, y: 144 },
+        onLook: (api) => api.say('Těžké zapečetěné bedny plné sárienských konzerv a náhradních dílů do blasterů.'),
+      },
+      {
+        id: 'laundry_trunk',
+        name: 'Pojízdný kufr na špinavé prádlo',
+        aliases: ['kufr', 'vozik', 'vozík', 'pradlo', 'prádlo', 'trunk', 'schovat'],
+        rect: { x: 132, y: 86, w: 56, h: 44 },
+        walkTo: { x: 160, y: 142 },
+        doLabel: 'Vlézt dovnitř a schovat se',
+        onLook: (api) =>
+          api.say(
+            'Velký kovový kufr na kolečkách s nápisem „SÁRIENSKÁ PRÁDELNA – AUTOMATICKÝ SVOZ“. Je dost velký na to, aby se do něj vešel jeden hubený údržbář!'
+          ),
+        onDo: (api) => {
+          api.playSfx('door');
+          api.state.flags.trunkRidden = true;
+          api.addScore('ride_trunk', 5, 'Propašoval ses v kufru na prádlo! (+5 bodů)');
+          api.say(
+            'Naskočil jsi do kufru na prádlo a zaklapl víko!\n\nO chvíli později přijel automatický sárienský transportní droid, popadl kufr a bez problémů tě odvezl přímo pod nosem laserové věže až do Sárienské prádelny!',
+            'Klasická infiltrace!',
+            'narrator',
+            () => {
+              api.goToRoom('deltaur_laundry', { x: 52, y: 156 });
+            }
+          );
+        },
+      },
+      {
+        id: 'sensor_turret',
+        name: 'Stropní laserová věž',
+        aliases: ['vez', 'věž', 'laser', 'senzor', 'turret'],
+        rect: { x: 218, y: 8, w: 46, h: 30 },
+        walkTo: { x: 184, y: 144 },
+        onLook: (api) => api.say('Automatická bezpečnostní laserová věž! Zaměřuje každého vetřelce, který se pokusí projít dveřmi vpravo po svých.'),
+      },
+    ],
+    hint: () => 'Nechoď vpravo pod laserovou věž! Klikni na Pojízdný kufr na prádlo uprostřed a schovej se uvnitř — droid tě proveze do prádelny!',
+  },
+
+  // 22. DELTAUR LAUNDRY & LOCKER ROOM (AUTHENTIC SQ1 WASHER PROGRAM CHOICE!)
   {
     id: 'deltaur_laundry',
     act: 3,
@@ -119,18 +225,7 @@ export const ACT3_ROOMS: RoomDef[] = [
     music: 'deltaur',
     walkBounds: { minX: 28, maxX: 294, minY: 128, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
     defaultSpawn: { x: 52, y: 156 },
-    onEnter: (api, from) => {
-      if (from === 'deltaur_hull') {
-        api.state.roger.outfit = 'janitor';
-        api.say(
-          'Vklouzl jsi z přechodové komory do sárienské prádelny a sundal si neskladný skafandr. Za dveřmi vpravo ale hlídkují ozbrojení Sárieni! V téhle údržbářské kombinéze by tě okamžitě zastřelili — potřebuješ převlek!',
-          'Vypravěč',
-          'narrator'
-        );
-      }
-    },
     renderBg: (ctx, state, time) => {
-      // Sinister black-outlined crimson & steel Sarien bulkhead interior!
       ditherRect(ctx, 0, 0, VIEW_W, 122, '#342A3A', '#221B28');
       for (let bx = 0; bx < VIEW_W; bx += 40) {
         orect(ctx, bx, 0, 8, 122, '#4A4658');
@@ -139,27 +234,22 @@ export const ACT3_ROOMS: RoomDef[] = [
       orect(ctx, 0, 68, VIEW_W, 6, '#AA0000');
       rect(ctx, 0, 70, VIEW_W, 2, '#FF5555');
 
-      // Grated steel perspective floor
       ditherRect(ctx, 0, 122, VIEW_W, VIEW_H - 122, '#363240', '#24202C');
-      for (let fy = 122; fy < VIEW_H; fy += 9) {
-        rect(ctx, 0, fy, VIEW_W, 1, '#000000');
-      }
+      for (let fy = 122; fy < VIEW_H; fy += 9) rect(ctx, 0, fy, VIEW_W, 1, '#000000');
       for (let fx = -60; fx <= VIEW_W + 60; fx += 38) {
         line(ctx, 160 + (fx - 160) * 0.35, 122, fx, VIEW_H, '#000000', 1);
       }
 
-      // Airlock entry door left
       orect(ctx, 12, 48, 36, 74, '#505668');
       orect(ctx, 16, 54, 28, 64, '#383C4C');
 
-      // Giant Sarien Automated Uniform Laundry Machine!
+      // Giant Sarien Automated Washer/Uniform Machine
       orect(ctx, 78, 30, 86, 92, '#60687C');
       ditherRect(ctx, 80, 32, 82, 88, '#50586A', '#40485A');
       orect(ctx, 88, 38, 66, 12, '#141820');
       rect(ctx, 92, 41, 10, 5, '#55FF55');
       rect(ctx, 108, 41, 10, 5, '#FF5555');
       rect(ctx, 124, 41, 22, 5, '#FFFF55');
-      // Big round spinning drum window
       circle(ctx, 121, 82, 23, '#000000');
       circle(ctx, 121, 82, 20, '#182436');
       circle(ctx, 121, 82, 16, '#243C54');
@@ -167,7 +257,7 @@ export const ACT3_ROOMS: RoomDef[] = [
       circle(ctx, 121 + Math.cos(ang) * 7, 82 + Math.sin(ang) * 7, 6, '#AA0000');
       circle(ctx, 121 - Math.cos(ang) * 7, 82 - Math.sin(ang) * 7, 5, '#AAAAAA');
 
-      // Steel military bench with dropped Sarien ID card!
+      // Bench with dropped Sarien ID card
       orect(ctx, 180, 96, 56, 14, '#6A586C');
       orect(ctx, 184, 110, 7, 12, '#3C3242');
       orect(ctx, 225, 110, 7, 12, '#3C3242');
@@ -176,7 +266,6 @@ export const ACT3_ROOMS: RoomDef[] = [
         rect(ctx, 203, 93, 5, 2, '#FFFF55');
       }
 
-      // Blast door to Armory & Corridor (far right)
       orect(ctx, 256, 42, 48, 80, '#544C5C');
       orect(ctx, 260, 46, 19, 74, '#443E4E');
       orect(ctx, 281, 46, 19, 74, '#443E4E');
@@ -186,30 +275,54 @@ export const ACT3_ROOMS: RoomDef[] = [
     hotspots: [
       {
         id: 'laundry_machine',
-        name: 'Sárienská pračka a převlékárna',
+        name: 'Sárienská pračka uniforem',
         aliases: ['pracka', 'pračka', 'pradelna', 'prádelna', 'uniforma', 'uniformu', 'prevlek', 'převlek', 'stroj', 'laundry'],
         rect: { x: 76, y: 28, w: 90, h: 96 },
         walkTo: { x: 120, y: 136 },
-        doLabel: (s) => (s.flags.laundryDone ? 'Prohlédnout pračku' : 'Převléknout se za Sáriena'),
+        doLabel: (s) => (s.flags.laundryDone ? 'Prohlédnout pračku' : 'Použít pračku uniforem'),
         onLook: (api) =>
           api.say(
             api.state.flags.laundryDone
               ? 'Automatická sárienská čistírna uniforem. Díky ní teď vypadáš jako vzorný sárienský pěšák!'
-              : 'Obří automatická pračka plná čerstvě vypraných sárienských uniforem a helem! Kdybys jednu vytáhl, mohl by ses dokonale přestrojit!'
+              : 'Obří automatická pračka plná vypraných sárienských uniforem a helem! Má na sobě několik pracích programů.'
           ),
         onDo: (api) => {
           if (api.state.flags.laundryDone) {
             api.say('Sárienskou uniformu už máš na sobě — a sekne ti!');
             return;
           }
-          api.playSfx('door');
-          api.state.flags.laundryDone = true;
-          api.state.roger.outfit = 'sarien';
-          api.giveItem('sarien_uniform');
-          api.addScore('wear_sarien_uniform', 10, 'Převlékl ses za Sáriena! (+10 bodů)');
-          api.say(
-            'Vytáhl jsi z automatické pračky perfektní sárienskou zbroj a zaklapl neprůhlednou červenou helmu!\n\nTeď tě žádný běžný Sárien nepozná — jen raději moc nemluv a drž si helmu na hlavě.'
-          );
+          api.saveCheckpoint();
+          api.ask({
+            speaker: 'Sárienská pračka uniforem',
+            portrait: 'computer',
+            text: 'Otevřel jsi buben plný sárienských uniforem. Jaký režim na panelu zvolíš?',
+            choices: [
+              {
+                label: '🪖 Vytáhnout suchou uniformu a převléknout se',
+                action: (a) => {
+                  a.playSfx('door');
+                  a.state.flags.laundryDone = true;
+                  a.state.roger.outfit = 'sarien';
+                  a.giveItem('sarien_uniform');
+                  a.addScore('wear_sarien_uniform', 10, 'Převlékl ses za Sáriena! (+10 bodů)');
+                  a.say(
+                    'Vytáhl jsi perfektní sárienskou zbroj a zaklapl neprůhlednou červenou helmu! Teď tě běžná hlídka nepozná — jen moc nemluv.'
+                  );
+                },
+              },
+              {
+                label: '🌀 Vlézt dovnitř a zapnout „Vyvářka 90 °C + Odstředění“',
+                action: (a) => {
+                  a.playSfx('explosion');
+                  a.die(
+                    'ROGER VYPRÁN, VYŽDÍMÁN A VYŽEHLEN!',
+                    'Vlezl jsi dovnitř a omylem zapnul plný prací cyklus s 1800 otáčkami za minutu. Sárienská aviváž tě dokonale zbavila nejen špíny, ale i známek života.',
+                    'Klasická smrt z originálního Space Quest I! Příště zvol raději suchou uniformu.'
+                  );
+                },
+              },
+            ],
+          });
         },
       },
       {
@@ -250,18 +363,18 @@ export const ACT3_ROOMS: RoomDef[] = [
       },
     ],
     hint: (s) => {
-      if (!s.flags.laundryDone) return 'Klikni na obří pračku a převlékni se do sárienské uniformy!';
+      if (!s.flags.laundryDone) return 'Použij sárienskou pračku a převlékni se do suché uniformy (hlavně nezapínej vyvářku!).';
       if (!s.flags.sarienIdTaken) return 'Seber červenou Sárienskou ID kartu z lavice vpravo od pračky!';
-      return 'V převleku projdi dveřmi vpravo do zbrojnice a chodby Deltauru.';
+      return 'V převleku projdi dveřmi vpravo do zbrojnice Deltauru.';
     },
   },
 
-  // 16. DELTAUR ARMORY & PATROLLED CORRIDOR
+  // 23. DELTAUR ARMORY & LOWER CORRIDOR
   {
     id: 'deltaur_armory',
     act: 3,
-    title: 'Deltaur – Zbrojnice & Chodba',
-    subtitle: 'Výdej zbraní • Přístup k Hvězdnému generátoru',
+    title: 'Deltaur – Zbrojnice & Dolní chodba',
+    subtitle: 'Výdej zbraní • Výtah na Horní velitelskou palubu',
     music: 'deltaur',
     walkBounds: { minX: 18, maxX: 300, minY: 134, maxY: 174, scaleMin: 0.86, scaleMax: 1.08 },
     defaultSpawn: { x: 44, y: 156 },
@@ -271,7 +384,7 @@ export const ACT3_ROOMS: RoomDef[] = [
         api.die(
           'PROZRAZEN A ROZPRÁŠEN!',
           'Hlídka u dveří si všimla tvé typické rozpačité údržbářské chůze, strhla ti helmu a vypálila z blasteru!',
-          'Tip: Nejdřív si vyzvedni Pulzní blaster ve zbrojnici vlevo (pomocí Sárienské ID karty) a z dálky na hlídku vystřel!'
+          'Tip: Nejdřív si vyzvedni výzbroj ve zbrojnici vlevo a z dálky na hlídku použij zbraň z batohu!'
         );
       }
     },
@@ -330,16 +443,14 @@ export const ACT3_ROOMS: RoomDef[] = [
         talkLabel: 'Promluvit na hlídku',
         doLabel: 'Zkusit zneškodnit holýma rukama',
         visible: (s) => !s.flags.corridorGuardDead,
-        onLook: (api) => api.say('Ozbrojený sárienský strážný hlídá vstup k Hvězdnému generátoru. Podezřívavě si tě prohlíží a má ruku na spoušti!'),
+        onLook: (api) => api.say('Ozbrojený sárienský strážný hlídá výtah na Horní velitelskou palubu! Podezřívavě si tě prohlíží a má ruku na spoušti.'),
         onTalk: (api) =>
           api.say(
-            '„Hej, četaři! Proč jdeš tak divně? A odkdy mají Sárieni velikost bot 42?! Stůj!“ Raději se k němu nepřibližuj bez nabité zbraně!',
+            '„Hej, četaři! Proč jdeš tak divně? A odkdy mají Sárieni velikost bot 42?! Stůj!“ Raději se k němu nepřibližuj bez zbraně!',
             'Sárienská hlídka',
             'sarien'
           ),
-        onDo: (api) => {
-          api.say('Holýma rukama proti ozbrojenému Sárienovi? Zkus na něj použít něco účinnějšího z batohu!');
-        },
+        onDo: (api) => api.say('Holýma rukama proti ozbrojenému Sárienovi? Zkus na něj použít něco účinnějšího z batohu!'),
         onUseItem: (api, item) => {
           if (item === 'pulseray') {
             shootCorridorGuard(api);
@@ -349,32 +460,144 @@ export const ACT3_ROOMS: RoomDef[] = [
         },
       },
       {
-        id: 'to_generator',
-        name: 'Vstup do sálu Hvězdného generátoru',
-        aliases: ['jadro', 'jádro', 'generator', 'generátor', 'dvere', 'dveře', 'sal', 'sál', 'doprava'],
+        id: 'to_upper_deck',
+        name: 'Výtah na Horní velitelskou palubu',
+        aliases: ['vytah', 'výtah', 'horni', 'paluba', 'dvere', 'dveře', 'doprava'],
         rect: { x: 262, y: 40, w: 54, h: 114 },
         walkTo: { x: 276, y: 146 },
         cursor: 'exit',
-        walkLabel: 'Vstoupit k Hvězdnému generátoru',
-        onLook: (api) => api.say('Masivní zlaté pancéřové dveře do hlavního sálu s ukradeným Hvězdným generátorem!'),
-        onWalk: (api) => enterGeneratorRoom(api),
-        onDo: (api) => enterGeneratorRoom(api),
+        walkLabel: 'Vyjet na Horní velitelskou palubu',
+        onLook: (api) => api.say('Masivní zlaté dveře výtahu na Horní velitelskou palubu, kudy se chodí k Hvězdnému generátoru!'),
+        onWalk: (api) => enterUpperDeck(api),
+        onDo: (api) => enterUpperDeck(api),
       },
     ],
     hint: (s) => {
       if (!s.flags.armoryGearTaken) {
         return s.inventory.includes('sarien_id')
-          ? 'Klikni na zbrojířského droida vlevo a vyzvedni si Pulzní blaster a Granát!'
+          ? 'Použij Sárienskou ID kartu na zbrojířského droida vlevo — dostaneš Pulzní blaster a Granát!'
           : 'Vrať se do prádelny vlevo a seber z lavice Sárienskou ID kartu!';
       }
-      if (!s.flags.corridorGuardDead) {
-        return 'Zastřel podezřívavou sárienskou hlídku vpravo Pulzním blasterem!';
-      }
-      return 'Cesta je volná! Vstup zlatými dveřmi vpravo do sálu Hvězdného generátoru.';
+      if (!s.flags.corridorGuardDead) return 'Použij Pulzní blaster na podezřívavou sárienskou hlídku vpravo!';
+      return 'Vyjeď zlatými dveřmi vpravo na Horní velitelskou palubu Deltauru!';
     },
   },
 
-  // 17. STAR GENERATOR CORE (Detailed SCI0 EGA Reactor Chamber!)
+  // 24. NEW! DELTAUR UPPER DECK (AUTHENTIC SQ1 SHOOTOUT & SHIELD REMOTE CONTROL!)
+  {
+    id: 'deltaur_upper_deck',
+    act: 3,
+    title: 'Deltaur – Horní velitelská paluba',
+    subtitle: 'Sárienský důstojník • Přístup do Sálu Hvězdného generátoru',
+    music: 'deltaur',
+    walkBounds: { minX: 18, maxX: 300, minY: 132, maxY: 174, scaleMin: 0.86, scaleMax: 1.08 },
+    defaultSpawn: { x: 42, y: 156 },
+    onUpdate: (api) => {
+      if (!api.state.flags.upperGuardDead && api.state.roger.x > 172) {
+        api.playSfx('laser');
+        api.die(
+          'ZASTŘELEN SÁRIENSKÝM DŮSTOJNÍKEM!',
+          'Důstojník strážící chodbu k Hvězdnému generátoru okamžitě poznal tvůj falešný pozdrav a vypálil!',
+          'Tip: Drž se vlevo a použij na důstojníka Pulzní blaster!'
+        );
+      }
+    },
+    renderBg: (ctx, state, time) => {
+      if (drawSceneImage(ctx, 'deltaur_armory')) {
+        // Dramatic dark-crimson command deck lighting tint!
+        rect(ctx, 0, 0, VIEW_W, VIEW_H, 'rgba(65, 10, 28, 0.26)');
+      } else {
+        ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#2c1824', '#160c14');
+      }
+      drawAlertLight(ctx, 110, 12, time, state.flags.generatorArmed);
+      drawAlertLight(ctx, 210, 12, time, state.flags.generatorArmed);
+
+      if (!state.flags.upperGuardDead) {
+        drawSarienGuard(ctx, 204, 152, 1.05, true, time * 2.5, true);
+      } else {
+        ellipse(ctx, 204, 154, 18, 5, '#000000');
+        orect(ctx, 196, 148, 16, 5, '#AA0000');
+        // Dropped Shield Remote Control glinting beside defeated officer!
+        if (!state.flags.remoteTaken) {
+          orect(ctx, 218, 149, 8, 6, '#55FFFF');
+          rect(ctx, 220, 150, 3, 2, '#FF5555');
+        }
+      }
+    },
+    hotspots: [
+      {
+        id: 'back_armory_deck',
+        name: 'Výtah zpět do Zbrojnice',
+        aliases: ['vytah', 'výtah', 'zbrojnice', 'zpet', 'zpět', 'vlevo'],
+        rect: { x: 6, y: 46, w: 46, h: 108 },
+        walkTo: { x: 34, y: 150 },
+        cursor: 'exit',
+        walkLabel: 'Sjet zpět do Zbrojnice',
+        onWalk: (api) => api.goToRoom('deltaur_armory', { x: 266, y: 152 }),
+        onDo: (api) => api.goToRoom('deltaur_armory', { x: 266, y: 152 }),
+      },
+      {
+        id: 'upper_officer',
+        name: 'Sárienský bezpečnostní důstojník',
+        aliases: ['dustojnik', 'důstojník', 'straz', 'stráž', 'sarien', 'vojak', 'officer'],
+        rect: { x: 184, y: 108, w: 42, h: 52 },
+        walkTo: { x: 132, y: 152 },
+        talkLabel: 'Promluvit na důstojníka',
+        doLabel: 'Zkusit přemoci holýma rukama',
+        visible: (s) => !s.flags.upperGuardDead,
+        onLook: (api) =>
+          api.say('Elitní sárienský důstojník! U opasku mu visí malý elektronický dálkový ovladač — pravděpodobně od silového pole Hvězdného generátoru!'),
+        onTalk: (api) =>
+          api.say('„Identifikujte se, vojáku! Do Sálu generátoru mají přístup jen důstojníci!“', 'Sárienský důstojník', 'sarien'),
+        onDo: (api) => api.say('Proti elitnímu důstojníkovi s blasterem holýma rukama neuspěješ!'),
+        onUseItem: (api, item) => {
+          if (item === 'pulseray') {
+            api.playSfx('laser');
+            api.state.flags.upperGuardDead = true;
+            api.addScore('defeat_upper_officer', 5, 'Zneškodnil jsi důstojníka (+5 bodů)');
+            api.say('ZÁBLESK! Rychlou ranou z Pulzního blasteru jsi vyřadil důstojníka! Na podlahu mu vypadl malý Dálkový ovladač!');
+            return true;
+          }
+          return false;
+        },
+      },
+      {
+        id: 'dropped_remote',
+        name: 'Dálkový ovladač štítu',
+        aliases: ['ovladac', 'ovladač', 'dalkovy', 'dálkový', 'remote'],
+        rect: { x: 210, y: 140, w: 26, h: 22 },
+        walkTo: { x: 216, y: 158 },
+        doLabel: 'Sebrat Dálkový ovladač',
+        visible: (s) => s.flags.upperGuardDead && !s.flags.remoteTaken,
+        onLook: (api) => api.say('Sárienský dálkový ovladač, který vypadl poraženému důstojníkovi. Určitě ovládá silové pole u Hvězdného generátoru!'),
+        onDo: (api) => {
+          api.state.flags.remoteTaken = true;
+          api.giveItem('remote_control');
+          api.addScore('take_remote', 5, 'Sebral jsi Dálkový ovladač štítu (+5 bodů)');
+          api.say('Sebral jsi Dálkový ovladač štítu! Teď můžeš silové pole u Hvězdného generátoru vypnout úplně potichu a bez výbuchu!');
+        },
+      },
+      {
+        id: 'to_generator_core',
+        name: 'Vstup do Sálu Hvězdného generátoru',
+        aliases: ['jadro', 'jádro', 'generator', 'generátor', 'dvere', 'dveře', 'sal', 'sál', 'doprava'],
+        rect: { x: 262, y: 40, w: 54, h: 114 },
+        walkTo: { x: 276, y: 146 },
+        cursor: 'exit',
+        walkLabel: 'Vstoupit k Hvězdnému generátoru',
+        onLook: (api) => api.say('Pancéřové dveře do hlavního sálu s ukradeným Hvězdným generátorem!'),
+        onWalk: (api) => enterGeneratorRoom(api),
+        onDo: (api) => enterGeneratorRoom(api),
+      },
+    ],
+    hint: (s) => {
+      if (!s.flags.upperGuardDead) return 'Použij Pulzní blaster na sárienského důstojníka vpravo!';
+      if (!s.flags.remoteTaken) return 'Seber Dálkový ovladač štítu, který důstojníkovi vypadl na podlahu!';
+      return 'Vstup zlatými dveřmi vpravo do Sálu Hvězdného generátoru!';
+    },
+  },
+
+  // 25. STAR GENERATOR CORE (DUAL SOLUTION: REMOTE CONTROL OR GRENADE!)
   {
     id: 'deltaur_generator',
     act: 3,
@@ -385,25 +608,19 @@ export const ACT3_ROOMS: RoomDef[] = [
     defaultSpawn: { x: 46, y: 156 },
     renderBg: (ctx, state, time) => {
       ditherRect(ctx, 0, 0, VIEW_W, 122, '#241C34', '#141022');
-      // Towering glowing reactor conduits
       for (let cx = 20; cx < VIEW_W; cx += 46) {
         orect(ctx, cx, 0, 10, 122, '#3A3E54');
         rect(ctx, cx + 3, 4, 4, 114, state.flags.generatorArmed ? '#FF5555' : '#55FFFF');
       }
-      // Perspective steel reactor floor
       ditherRect(ctx, 0, 122, VIEW_W, VIEW_H - 122, '#302C40', '#201C2C');
-      for (let fy = 122; fy < VIEW_H; fy += 9) {
-        rect(ctx, 0, fy, VIEW_W, 1, '#000000');
-      }
+      for (let fy = 122; fy < VIEW_H; fy += 9) rect(ctx, 0, fy, VIEW_W, 1, '#000000');
       for (let fx = -60; fx <= VIEW_W + 60; fx += 38) {
         line(ctx, 160 + (fx - 160) * 0.35, 122, fx, VIEW_H, '#000000', 1);
       }
 
-      // Left entrance door
       orect(ctx, 10, 50, 30, 72, '#505264');
       orect(ctx, 14, 54, 22, 64, '#343648');
 
-      // Shield Emitter Pylon (left of generator)
       orect(ctx, 88, 78, 20, 44, '#586278');
       if (!state.flags.shieldDisabled) {
         circle(ctx, 98, 90, 6, '#000000');
@@ -411,10 +628,8 @@ export const ACT3_ROOMS: RoomDef[] = [
         line(ctx, 104, 90, 126, 90, '#FF55FF', 2);
       } else {
         ellipse(ctx, 98, 116, 12, 4, '#000000');
-        circle(ctx, 98, 84 - ((time * 12) % 16), 3, 'rgba(140,140,150,0.5)');
       }
 
-      // MASSIVE BLACK-OUTLINED STAR GENERATOR PEDESTAL & COILS!
       orect(ctx, 130, 110, 64, 14, '#444C64');
       orect(ctx, 136, 102, 52, 9, '#687490');
       orect(ctx, 138, 52, 7, 52, '#8894B0');
@@ -422,11 +637,9 @@ export const ACT3_ROOMS: RoomDef[] = [
       orect(ctx, 134, 46, 56, 8, '#586480');
       drawStarGeneratorForcefield(ctx, 162, 100, time, !state.flags.shieldDisabled, state.flags.generatorArmed);
 
-      // Control keypad console pedestal
       orect(ctx, 208, 90, 26, 32, '#4C5870');
       orect(ctx, 212, 94, 18, 12, state.flags.generatorArmed ? '#FF5555' : '#55FFFF');
 
-      // Right emergency escape blast door
       orect(ctx, 268, 42, 44, 80, state.flags.generatorArmed ? '#100C14' : '#524C5C');
       strokeRect(ctx, 268, 42, 44, 80, state.flags.generatorArmed ? '#55FF55' : '#FF5555');
       orect(ctx, 272, 32, 36, 9, state.flags.generatorArmed ? '#00AA00' : '#AA0000');
@@ -438,15 +651,15 @@ export const ACT3_ROOMS: RoomDef[] = [
     },
     hotspots: [
       {
-        id: 'back_armory',
-        name: 'Zpět do zbrojnice',
-        aliases: ['zbrojnice', 'zpet', 'zpět', 'vlevo'],
+        id: 'back_upper',
+        name: 'Zpět na Horní velitelskou palubu',
+        aliases: ['horni', 'paluba', 'zpet', 'zpět', 'vlevo'],
         rect: { x: 8, y: 48, w: 34, h: 76 },
         walkTo: { x: 26, y: 142 },
         cursor: 'exit',
-        walkLabel: 'Vrátit se do zbrojnice',
-        onWalk: (api) => api.goToRoom('deltaur_armory', { x: 268, y: 152 }),
-        onDo: (api) => api.goToRoom('deltaur_armory', { x: 268, y: 152 }),
+        walkLabel: 'Vrátit se na Horní palubu',
+        onWalk: (api) => api.goToRoom('deltaur_upper_deck', { x: 266, y: 152 }),
+        onDo: (api) => api.goToRoom('deltaur_upper_deck', { x: 266, y: 152 }),
       },
       {
         id: 'shield_emitter',
@@ -458,24 +671,33 @@ export const ACT3_ROOMS: RoomDef[] = [
         visible: (s) => !s.flags.shieldDisabled,
         onLook: (api) =>
           api.say(
-            'Hvězdný generátor je chráněn silným fialovým silovým polem, které napájí reléový sloupek vlevo! Obyčejný blaster na něj nestačí — chce to něco výbušnějšího!'
+            'Hvězdný generátor je chráněn silným fialovým silovým polem, které napájí reléový sloupek vlevo! Musíš ho vypnout na dálku nebo zničit relé!'
           ),
         onDo: (api) => {
           api.playSfx('laser');
           api.die(
             'USMAŽEN SILOVÝM POLEM!',
             'Sáhl jsi přímo na aktivní fialové silové pole. Tvé vlasy pod helmou se vztyčily do galaktických výšin a pak jsi zhasl.',
-            'Tip: Zkus na silové pole použít výbušný předmět z batohu!'
+            'Tip: Použij na silové pole Dálkový ovladač štítu (nebo Plazmový granát) z batohu!'
           );
         },
         onUseItem: (api, item) => {
+          if (item === 'remote_control') {
+            api.playSfx('beep');
+            api.state.flags.shieldDisabled = true;
+            api.addScore('disable_shield', 10, 'Vypnul jsi silové pole ovladačem! (+10 bodů)');
+            api.say(
+              'PÍP-CVAK! Stiskl jsi červené tlačítko na Dálkovém ovladači a fialové silové pole s tichým bzučením zmizelo! Přesně jako profesionální tajný agent (jen s mopem v kapse)!'
+            );
+            return true;
+          }
           if (item === 'grenade') {
             throwGrenadeAtShield(api);
             return true;
           }
           if (item === 'pulseray') {
             api.playSfx('laser');
-            api.say('Plazmový paprsek se od štítu jen neškodně odrazil! Na tuhle obranu budeš potřebovat Plazmový granát.');
+            api.say('Plazmový paprsek se od štítu jen neškodně odrazil! Zkus Dálkový ovladač nebo Plazmový granát.');
             return true;
           }
           return false;
@@ -490,15 +712,13 @@ export const ACT3_ROOMS: RoomDef[] = [
         doLabel: (s) => (s.flags.generatorArmed ? 'Zkontrolovat odpočet' : 'Zadat autodestrukční kód'),
         onLook: (api) => {
           if (!api.state.flags.shieldDisabled) {
-            api.say('K ovládacímu panelu se nedostaneš, dokud nezničíš silové pole!');
+            api.say('K ovládacímu panelu se nedostaneš, dokud nevypneš silové pole!');
           } else if (api.state.flags.generatorArmed) {
             api.say('Autodestrukce Hvězdného generátoru běží! Rychle vypadni dveřmi vpravo (ÚNIK) k únikové kapsli!');
           } else {
             api.say(
               `Ovládací klávesnice Hvězdného generátoru! Vyžaduje 4místný autodestrukční kód.${
-                api.state.flags.cartridgeDecoded
-                  ? ` (Kód z tvého Deníku je: ${api.state.selfDestructCode}!)`
-                  : ''
+                api.state.flags.cartridgeDecoded ? ` (Kód z tvého Deníku je: ${api.state.selfDestructCode}!)` : ''
               }`
             );
           }
@@ -538,13 +758,13 @@ export const ACT3_ROOMS: RoomDef[] = [
       },
     ],
     hint: (s) => {
-      if (!s.flags.shieldDisabled) return 'Hoď Plazmový granát na fialové silové pole Hvězdného generátoru!';
+      if (!s.flags.shieldDisabled) return 'Použij Dálkový ovladač štítu (nebo Plazmový granát) na fialové silové pole Hvězdného generátoru!';
       if (!s.flags.generatorArmed) return `Klikni na ovládací panel vpravo od generátoru a zadej kód: ${s.selfDestructCode}!`;
       return 'Utíkej dveřmi vpravo (ÚNIK) do únikového hangáru, než Deltaur vybuchne!';
     },
   },
 
-  // 18. DELTAUR ESCAPE POD HANGAR (Detailed Red-Alert SCI0 EGA Hangar!)
+  // 26. DELTAUR ESCAPE POD HANGAR (FINALE!)
   {
     id: 'deltaur_escape',
     act: 3,
@@ -564,7 +784,6 @@ export const ACT3_ROOMS: RoomDef[] = [
       }
     },
     renderBg: (ctx, state, time) => {
-      // Reuse our crisp Hangar base tinted with dramatic red Sarien self-destruct alarm lighting!
       if (drawSceneImage(ctx, 'arcada_hangar')) {
         const pulse = Math.sin(time * 12) > 0 ? 0.34 : 0.22;
         rect(ctx, 0, 0, VIEW_W, VIEW_H, `rgba(170, 0, 20, ${pulse})`);
@@ -574,7 +793,6 @@ export const ACT3_ROOMS: RoomDef[] = [
       drawAlertLight(ctx, 88, 16, time, true);
       drawAlertLight(ctx, 236, 16, time, true);
 
-      // Final Sarien Commander guarding the pod!
       if (!state.flags.finalGuardDead) {
         drawSarienGuard(ctx, 178, 152, 1.08, true, time * 3, true);
       } else {
@@ -594,9 +812,7 @@ export const ACT3_ROOMS: RoomDef[] = [
         visible: (s) => !s.flags.finalGuardDead,
         onLook: (api) => api.say('Poslední překážka! Sárienský velitel míří blasterem přímo na tebe a křičí: „Sabotér! Stůj!“'),
         onTalk: (api) => api.say('„Vy se vzdáváte, pane veliteli?“ Velitel jen cvakl pojistkou blasteru. Čas jednat!', 'Velitel Sárienů', 'sarien'),
-        onDo: (api) => {
-          api.say('Holýma rukama ho nepřemůžeš! Použij na něj zbraň z batohu!');
-        },
+        onDo: (api) => api.say('Holýma rukama ho nepřemůžeš! Použij na něj zbraň z batohu!'),
         onUseItem: (api, item) => {
           if (item === 'pulseray') {
             shootFinalGuard(api);
@@ -623,7 +839,7 @@ export const ACT3_ROOMS: RoomDef[] = [
         : 'Rychle nastup do únikové kapsle vpravo a unikni z vybuchujícího Deltauru!',
   },
 
-  // 19. VICTORY CEREMONY ON XENON!
+  // 27. VICTORY CEREMONY ON XENON!
   {
     id: 'ending_xenon',
     act: 3,
@@ -637,7 +853,6 @@ export const ACT3_ROOMS: RoomDef[] = [
       if (!drawSceneImage(ctx, 'ending_xenon')) {
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#1c2848', '#101830');
       }
-      // Animated fireworks sparkles overhead!
       for (let f = 0; f < 3; f++) {
         const phase = (time * 1.4 + f * 1.1) % 2.2;
         const fx = 64 + f * 96;
@@ -651,7 +866,6 @@ export const ACT3_ROOMS: RoomDef[] = [
           }
         }
       }
-      // Proud Roger Wilco + Shining Golden Mop!
       drawRoger(ctx, 160, 152, 1.25, 'down', 0, 'janitor');
       const shine = Math.sin(time * 8) > 0 ? '#FFFFFF' : '#FFFF55';
       orect(ctx, 182, 110, 3, 36, '#FFFF55');
@@ -670,7 +884,7 @@ export const ACT3_ROOMS: RoomDef[] = [
         onWalk: (api) => api.triggerVictory(),
       },
     ],
-    hint: () => 'Gratulujeme! Zachránil jsi planetu Xenon a vyhrál celý Space Quest I! Klikni kamkoliv pro závěrečnou tabulku.',
+    hint: () => 'Gratulujeme! Zachránil jsi planetu Xenon a vyhrál kompletní Space Quest I! Klikni kamkoliv pro závěrečnou tabulku.',
   },
 ];
 
@@ -683,7 +897,7 @@ function enterDeltaurAirlock(api: import('../types').GameAPI): void {
     api.addScore('enter_airlock', 5, 'Otevřel jsi přechodovou komoru (+5 bodů)');
   }
   api.playSfx('door');
-  api.goToRoom('deltaur_laundry', { x: 52, y: 156 });
+  api.goToRoom('deltaur_cargo', { x: 48, y: 156 });
 }
 
 function enterDeltaurArmory(api: import('../types').GameAPI): void {
@@ -724,7 +938,7 @@ function giveArmoryGear(api: import('../types').GameAPI): void {
   api.giveItem('grenade');
   api.addScore('get_armory_gear', 10, 'Získal jsi Blaster a Granát! (+10 bodů)');
   api.say(
-    '„ID karta četaře K’Zarka ověřena. Vydávám Pulzní blaster a jeden Plazmový granát. Sláva Sárienům!“\n\nS úlevou jsi si schoval obě zbraně a zamířil k východním dveřím.',
+    '„ID karta četaře K’Zarka ověřena. Vydávám Pulzní blaster a jeden Plazmový granát. Sláva Sárienům!“\n\nS úlevou jsi si schoval obě zbraně a zamířil k výtahu na Horní palubu.',
     'Zbrojířský droid',
     'quartermaster'
   );
@@ -734,16 +948,30 @@ function shootCorridorGuard(api: import('../types').GameAPI): void {
   api.playSfx('laser');
   api.state.flags.corridorGuardDead = true;
   api.addScore('defeat_corridor_guard', 5, 'Zneškodnil jsi sárienskou hlídku (+5 bodů)');
-  api.say('Tasil jsi Pulzní blaster rychleji než samotný Han Solo! ZÁBLESK! Z podezřívavého Sáriena zbyla jen hromádka kouřícího prachu. Dveře do sálu Hvězdného generátoru jsou volné!');
+  api.say('Tasil jsi Pulzní blaster rychleji než samotný Han Solo! ZÁBLESK! Z podezřívavého Sáriena zbyla jen hromádka kouřícího prachu. Výtah na Horní palubu je volný!');
 }
 
-function enterGeneratorRoom(api: import('../types').GameAPI): void {
+function enterUpperDeck(api: import('../types').GameAPI): void {
   if (!api.state.flags.corridorGuardDead) {
     api.playSfx('laser');
     api.die(
-      'ZASTŘELEN PŘED JÁDREM!',
+      'ZASTŘELEN U VÝTAHU!',
       'Pokusil ses proklouznout kolem podezřívavé stráže, ale ta ti nedala šanci.',
       'Tip: Zneškodni strážného Pulzním blasterem!'
+    );
+    return;
+  }
+  api.playSfx('door');
+  api.goToRoom('deltaur_upper_deck', { x: 42, y: 156 });
+}
+
+function enterGeneratorRoom(api: import('../types').GameAPI): void {
+  if (!api.state.flags.upperGuardDead) {
+    api.playSfx('laser');
+    api.die(
+      'ZASTŘELEN PŘED JÁDREM!',
+      'Sárienský důstojník ti nedovolil projít do Sálu Hvězdného generátoru!',
+      'Tip: Zneškodni důstojníka Pulzním blasterem a nezapomeň sebrat to, co mu vypadne!'
     );
     return;
   }
@@ -763,7 +991,7 @@ function throwGrenadeAtShield(api: import('../types').GameAPI): void {
 
 function activateGeneratorKeypad(api: import('../types').GameAPI): void {
   if (!api.state.flags.shieldDisabled) {
-    api.say('K panelu nemůžeš — pořád ho kryje aktivní fialové silové pole! Znič ho Plazmovým granátem.');
+    api.say('K panelu nemůžeš — pořád ho kryje aktivní fialové silové pole!');
     return;
   }
   if (api.state.flags.generatorArmed) {
@@ -787,7 +1015,7 @@ function activateGeneratorKeypad(api: import('../types').GameAPI): void {
     () => {
       api.playSfx('beep');
       api.say(
-        `CHYBNÝ KÓD! Zkus to znovu. (Nápověda ze záznamů Datové kazety: správný 4místný kód je ${api.state.selfDestructCode}.)`,
+        `CHYBNÝ KÓD! Zkus to znovu. (Nápověda z tvého Deníku: správný 4místný kód je ${api.state.selfDestructCode}.)`,
         'Ovládací panel',
         'computer'
       );

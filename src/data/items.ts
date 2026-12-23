@@ -37,9 +37,17 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     id: 'survival_kit',
     name: 'Sada přežití',
     aliases: ['sada', 'sadu', 'kit', 'survival kit', 'balicek', 'balíček', 'preziti'],
-    description: 'Nouzová sada z únikového modulu. Už jsi z ní vybalil kapsli dehydratované vody a nůž.',
+    description: 'Nouzová sada z únikového modulu. Vybalil jsi z ní polní čutoru s vodou, kapsli dehydratované vody a nůž.',
     smell: 'Cítíš sterilní obvazy a nouzové sušenky z roku 2314.',
     taste: 'Plastová krabička chutná lépe než samotné sušenky uvnitř.',
+  },
+  canteen: {
+    id: 'canteen',
+    name: 'Polní čutora s vodou',
+    aliases: ['cutora', 'čutora', 'lahev', 'láhev', 'piti', 'pití', 'canteen', 'drink'],
+    description: 'Osobní polní láhev se zásobou pitné vody pro přežití v poušti. Klikni na ni v batohu a použij ji, až budeš mít v poušti žízeň!',
+    smell: 'Čistá destilovaná voda s jemnou stopou plastu.',
+    taste: 'Osvěžující! V rozpálené poušti Kerony má cenu zlata.',
   },
   water_capsule: {
     id: 'water_capsule',
@@ -133,9 +141,17 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     id: 'grenade',
     name: 'Plazmový granát',
     aliases: ['granat', 'granát', 'bomba', 'grenade', 'thermal'],
-    description: 'Kompaktní sárienský termální granát. Ideální na zničení generátorů silového pole.',
+    description: 'Kompaktní sárienský termální granát. Ideální k destrukci těžkých překážek a relé.',
     smell: 'Lehký zápach nestabilní antihmoty.',
     taste: 'Raději drž pojistku pevně na svém místě a jazyk daleko.',
+  },
+  remote_control: {
+    id: 'remote_control',
+    name: 'Dálkový ovladač štítu',
+    aliases: ['ovladac', 'ovladač', 'dalkovy', 'dálkový', 'remote', 'control', 'vypinac'],
+    description: 'Sárienský dálkový deaktivátor silového pole Hvězdného generátoru. Vypne štít čistě a bez hluku!',
+    smell: 'Horká elektronika a sárienská technologie.',
+    taste: 'Mačkat tlačítka jazykem není doporučený postup.',
   },
 };
 
@@ -185,6 +201,12 @@ export function drawItemIcon(ctx: CanvasRenderingContext2D, id: ItemId, size = 3
       px(5, 2, 6, 2, '#902020');
       px(7, 6, 2, 5, '#ffffff');
       px(5, 8, 6, 1, '#ffffff');
+      break;
+    case 'canteen':
+      px(6, 2, 4, 2, '#9aa8b8');
+      px(4, 4, 8, 9, '#3880c8');
+      px(5, 5, 3, 6, '#78c8ff');
+      px(4, 11, 8, 2, '#245890');
       break;
     case 'water_capsule':
       px(5, 2, 6, 12, '#2898e8');
@@ -268,6 +290,15 @@ export function drawItemIcon(ctx: CanvasRenderingContext2D, id: ItemId, size = 3
       px(4, 4, 8, 9, '#385848');
       px(5, 6, 6, 2, '#e83838');
       px(6, 9, 4, 2, '#f0c030');
+      break;
+    case 'remote_control':
+      px(4, 2, 8, 12, '#404a5e');
+      px(5, 3, 6, 10, '#606c84');
+      px(7, 1, 2, 2, '#ff4040');
+      px(6, 5, 4, 2, '#55ffff');
+      px(6, 8, 2, 2, '#ff4848');
+      px(9, 8, 2, 2, '#55ff55');
+      px(6, 11, 5, 1, '#ffe048');
       break;
   }
 }

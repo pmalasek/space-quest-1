@@ -2,7 +2,7 @@ import { ITEMS, drawItemIcon } from '../data/items';
 import { audio } from '../engine/audio';
 import { ContextMenuRequest, HoverInfo, SpaceQuestEngine } from '../engine/game';
 import { VIEW_H, VIEW_W } from '../engine/pixel';
-import { DeathInfo, DialogRequest, GameState, ItemId, RoomDef } from '../types';
+import { DeathInfo, DialogRequest, GameState, ItemId, RoomDef, TextPromptConfig } from '../types';
 
 const PORTRAIT_ICONS: Record<string, string> = {
   roger: '🧑‍🚀',
@@ -37,7 +37,7 @@ export function mountGameShell(root: HTMLElement): void {
         <div class="sq-appbar-right">
           <span class="sq-timer hidden" id="sq-timer">☢️ 10:00</span>
           <span class="sq-stat-pill sq-bz" id="sq-bz" title="Buckazoidy">💰 0 BZ</span>
-          <span class="sq-stat-pill sq-score" id="sq-score" title="Skóre">⭐ 0 / 202</span>
+          <span class="sq-stat-pill sq-score" id="sq-score" title="Skóre">⭐ 0 / 242</span>
           <div class="sq-divider"></div>
           <button class="sq-tool-btn" id="btn-hotspots" title="Zvýraznit aktivní objekty ve scéně (Alt / Tab)">🔍 Objekty</button>
           <button class="sq-tool-btn" id="btn-hint" title="Kniha nápověd">💡 Nápověda</button>
@@ -128,6 +128,7 @@ export function mountGameShell(root: HTMLElement): void {
             </div>
             <div class="sq-inspector-actions hidden" id="sq-insp-actions">
               <button class="sq-mini-btn primary" id="btn-insp-equip">✋ Použít</button>
+              <button class="sq-mini-btn hidden" id="btn-insp-drink" title="Napít se z čutory">💧 Napít se</button>
               <button class="sq-mini-btn" id="btn-insp-smell" title="Přičichnout">👃</button>
               <button class="sq-mini-btn" id="btn-insp-taste" title="Ochutnat">👅</button>
             </div>
@@ -138,6 +139,7 @@ export function mountGameShell(root: HTMLElement): void {
               <span>📋 Deník &amp; Ovládání</span>
               <span class="sq-deaths-badge" id="sq-deaths-badge">☠️ 0</span>
             </div>
+            <div class="sq-code-pill hidden" id="sq-cartridge-pill">📼 Kazeta v archivu: <strong>ASTRAL BODY</strong></div>
             <div class="sq-code-pill hidden" id="sq-code-pill">🔑 Kód generátoru: <strong>6858</strong></div>
             <div class="sq-quick-keys">
               <span><b>Klik na zem</b> chůze</span>
@@ -177,6 +179,8 @@ export function mountGameShell(root: HTMLElement): void {
   const inspDesc = root.querySelector<HTMLDivElement>('#sq-insp-desc')!;
   const inspActions = root.querySelector<HTMLDivElement>('#sq-insp-actions')!;
   const codePill = root.querySelector<HTMLDivElement>('#sq-code-pill')!;
+  const cartridgePill = root.querySelector<HTMLDivElement>('#sq-cartridge-pill')!;
+  const drinkBtn = root.querySelector<HTMLButtonElement>('#btn-insp-drink')!;
   const deathsBadge = root.querySelector<HTMLSpanElement>('#sq-deaths-badge')!;
 
   const crtOverlay = root.querySelector<HTMLDivElement>('#sq-crt-overlay')!;
@@ -349,6 +353,7 @@ export function mountGameShell(root: HTMLElement): void {
     inspActions.classList.remove('hidden');
     const equipBtn = root.querySelector<HTMLButtonElement>('#btn-insp-equip')!;
     equipBtn.textContent = isEquipped ? '↩️ Odložit' : '✋ Vzít do ruky';
+    drinkBtn.classList.toggle('hidden', id !== 'canteen');
   }
 
   function renderSidebarBackpack(state: GameState): void {
@@ -682,6 +687,40 @@ export function mountGameShell(root: HTMLElement): void {
     modalOverlay.querySelector('#btn-kp-close')?.addEventListener('click', () => closeModal(true));
   }
 
+  function openTextPromptModal(cfg: TextPromptConfig): void {
+    modalOverlay.onclick = null;
+    modalOverlay.innerHTML = `
+      <div class="sq-modal sq-prompt-modal">
+        <div class="sq-modal-header">
+          <span class="sq-portrait">🖥️</span>
+          <span class="sq-modal-title">${escapeHtml(cfg.title)}</span>
+          <button class="sq-close-x" id="btn-tp-close">✕</button>
+        </div>
+        <form id="sq-tp-form">
+          <div class="sq-modal-body">
+            <p>${escapeHtml(cfg.prompt)}</p>
+            <input type="text" id="sq-tp-input" class="sq-tp-input" placeholder="${escapeHtml(cfg.placeholder)}" autocomplete="off" />
+          </div>
+          <div class="sq-modal-actions">
+            <button type="submit" class="sq-primary-btn">Vyhledat</button>
+            <button type="button" class="sq-secondary-btn" id="btn-tp-cancel">Zrušit</button>
+          </div>
+        </form>
+      </div>
+    `;
+    modalOverlay.classList.remove('hidden');
+    const inp = modalOverlay.querySelector<HTMLInputElement>('#sq-tp-input')!;
+    inp.focus();
+    modalOverlay.querySelector('#sq-tp-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = inp.value.trim();
+      closeModal(true);
+      if (val) cfg.onSubmit(val);
+    });
+    modalOverlay.querySelector('#btn-tp-close')?.addEventListener('click', () => closeModal(true));
+    modalOverlay.querySelector('#btn-tp-cancel')?.addEventListener('click', () => closeModal(true));
+  }
+
   function openSlotMachineModal(): void {
     modalOverlay.onclick = null;
     const s = engine.state;
@@ -925,6 +964,12 @@ export function mountGameShell(root: HTMLElement): void {
     bzEl.textContent = `💰 ${state.buckazoids} BZ`;
     deathsBadge.textContent = `☠️ ${state.deaths}`;
 
+    if (state.flags.scientistTalked && !state.flags.cartridgeRetrieved) {
+      cartridgePill.classList.remove('hidden');
+    } else {
+      cartridgePill.classList.add('hidden');
+    }
+
     if (state.flags.cartridgeDecoded) {
       codePill.innerHTML = `🔑 Kód generátoru: <strong>${state.selfDestructCode}</strong>`;
       codePill.classList.remove('hidden');
@@ -958,6 +1003,10 @@ export function mountGameShell(root: HTMLElement): void {
     },
     onKeypad: (cfg) => {
       if (cfg) openKeypadModal(cfg);
+      else closeModal(true);
+    },
+    onTextPrompt: (cfg) => {
+      if (cfg) openTextPromptModal(cfg);
       else closeModal(true);
     },
     onSlotMachine: () => openSlotMachineModal(),
@@ -1024,6 +1073,7 @@ export function mountGameShell(root: HTMLElement): void {
       updateInspector(inspectedItem);
     }
   });
+  drinkBtn.addEventListener('click', () => engine.drinkFromCanteen());
   root.querySelector('#btn-insp-smell')?.addEventListener('click', () => {
     if (inspectedItem) updateInspector(inspectedItem, `👃 ${ITEMS[inspectedItem].smell}`);
   });
@@ -1113,7 +1163,8 @@ export function mountGameShell(root: HTMLElement): void {
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Alt') engine.showHotspotsHold = true;
 
-    const typingInInput = document.activeElement === parserInput;
+    const activeEl = document.activeElement;
+    const typingInInput = activeEl === parserInput || (activeEl instanceof HTMLInputElement);
 
     if (e.key === 'Escape') {
       if (contextMenuOpen) {

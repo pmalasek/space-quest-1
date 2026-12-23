@@ -1109,6 +1109,28 @@ body,
   background: #304166;
 }
 
+.sq-tp-input {
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: #081610;
+  border: 2px solid #2e7854;
+  border-radius: 5px;
+  color: #55ff99;
+  font-family: var(--font-retro);
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  outline: none;
+  user-select: text;
+}
+
+.sq-tp-input:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 12px rgba(72, 232, 255, 0.28);
+}
+
 /* Slot Machine Modal */
 .sq-slot-modal {
   max-width: 440px;

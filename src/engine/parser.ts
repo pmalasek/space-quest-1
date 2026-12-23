@@ -113,6 +113,20 @@ export function executeParserCommand(
     return;
   }
 
+  // Drink canteen water shortcut
+  if (verb === 'pij' || verb === 'napij' || verb === 'vypij' || verb === 'drink') {
+    if (api.hasItem('canteen')) {
+      api.state.flags.drankWater = true;
+      api.state.desertThirst = 0;
+      api.playSfx('pickup');
+      api.addScore('drink_water', 5, 'Zahnal jsi žízeň v poušti (+5 bodů)');
+      api.say('Zhluboka ses napil vody z Polní čutory! Žízeň je pryč.');
+    } else {
+      api.say('Nemáš u sebe pitnou vodu! (Kapsle dehydratované vody se rozhodně pít nemá!)');
+    }
+    return;
+  }
+
   // Shoot / Throw shortcut commands!
   if (verb === 'strel' || verb === 'zastrel' || verb === 'vystrel' || verb === 'shoot' || verb === 'kill' || verb === 'zabij') {
     const target = findMatchingHotspot(rest || norm, room, api);

@@ -7,22 +7,33 @@ export type RogerOutfit = 'janitor' | 'spacesuit' | 'sarien';
 export type ActNumber = 1 | 2 | 3;
 
 export type RoomId =
+  // Act I - Arcada (8 rooms)
   | 'arcada_closet'
   | 'arcada_corridor'
   | 'arcada_bridge'
+  | 'arcada_lab'
+  | 'arcada_lower_corridor'
   | 'arcada_archive'
+  | 'arcada_airlock'
   | 'arcada_hangar'
+  // Act II - Kerona & Ulence Flats (11 rooms)
   | 'kerona_crash'
+  | 'kerona_dunes'
   | 'kerona_desert'
+  | 'kerona_acid_passage'
   | 'kerona_cave'
   | 'kerona_orat'
   | 'kerona_skimmer'
   | 'ulence_street'
   | 'ulence_bar'
+  | 'ulence_droids'
   | 'ulence_shop'
+  // Act III - Deltaur & Xenon (8 rooms)
   | 'deltaur_hull'
+  | 'deltaur_cargo'
   | 'deltaur_laundry'
   | 'deltaur_armory'
+  | 'deltaur_upper_deck'
   | 'deltaur_generator'
   | 'deltaur_escape'
   | 'ending_xenon';
@@ -33,6 +44,7 @@ export type ItemId =
   | 'cartridge'
   | 'spacesuit'
   | 'survival_kit'
+  | 'canteen'
   | 'water_capsule'
   | 'knife'
   | 'glass'
@@ -44,7 +56,8 @@ export type ItemId =
   | 'sarien_uniform'
   | 'sarien_id'
   | 'pulseray'
-  | 'grenade';
+  | 'grenade'
+  | 'remote_control';
 
 export interface ItemDef {
   id: ItemId;
@@ -175,15 +188,20 @@ export interface GameFlags {
   closetDoorOpen: boolean;
   crewmanSearched: boolean;
   bridgeChecked: boolean;
+  scientistTalked: boolean;
   cartridgeRetrieved: boolean;
   lockerOpen: boolean;
   wearingSpacesuit: boolean;
+  airlockDepressurized: boolean;
   podBayUnlocked: boolean;
   podLaunched: boolean;
 
-  // Act 2 - Kerona
+  // Act 2 - Kerona & Ulence Flats
   podSearched: boolean;
   glassTaken: boolean;
+  drankWater: boolean;
+  boulderDropped: boolean;
+  spiderDead: boolean;
   magnetTaken: boolean;
   laserDeflected: boolean;
   cartridgeDecoded: boolean;
@@ -201,10 +219,13 @@ export interface GameFlags {
 
   // Act 3 - Deltaur
   airlockOpen: boolean;
+  trunkRidden: boolean;
   laundryDone: boolean;
   sarienIdTaken: boolean;
   armoryGearTaken: boolean;
   corridorGuardDead: boolean;
+  upperGuardDead: boolean;
+  remoteTaken: boolean;
   shieldDisabled: boolean;
   generatorArmed: boolean;
   finalGuardDead: boolean;
@@ -235,23 +256,33 @@ export interface GameState {
   deaths: number;
   playTimeSeconds: number;
   selfDestructCode: string;
-  arcadaTimer: number | null; // seconds remaining
-  deltaurTimer: number | null; // seconds remaining
+  arcadaTimer: number | null;
+  deltaurTimer: number | null;
+  desertThirst: number; // 0..100 thirst meter on Kerona surface!
   roomTime: number;
   flags: GameFlags;
-  // Transient per-room animation/hazard state
   hazard: {
     sarienX: number;
     sarienActive: boolean;
     spiderX: number;
     spiderY: number;
     acidDropY: number;
+    acidDropY2: number;
+    acidDropY3: number;
+    grellTimer: number;
     skimmerX: number;
     skimmerProgress: number;
     skimmerHp: number;
     skimmerRocks: Array<{ x: number; y: number; r: number }>;
     hullOxygen: number;
   };
+}
+
+export interface TextPromptConfig {
+  title: string;
+  prompt: string;
+  placeholder: string;
+  onSubmit: (value: string) => void;
 }
 
 export interface GameAPI {
@@ -266,6 +297,7 @@ export interface GameAPI {
   goToRoom: (roomId: RoomId, spawn?: Point) => void;
   playSfx: (sfx: SfxName) => void;
   openKeypad: (title: string, expectedCode: string, onSuccess: () => void, onFail: () => void) => void;
+  openTextPrompt: (cfg: TextPromptConfig) => void;
   openSlotMachine: () => void;
   showToast: (text: string) => void;
   refreshUI: () => void;

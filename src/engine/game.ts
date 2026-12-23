@@ -13,6 +13,7 @@ import {
   RoomDef,
   RoomId,
   SfxName,
+  TextPromptConfig,
 } from '../types';
 import { audio } from './audio';
 import { executeParserCommand } from './parser';
@@ -49,6 +50,7 @@ export interface UIHooks {
   onDialog: (req: DialogRequest | null) => void;
   onDeath: (info: DeathInfo | null) => void;
   onKeypad: (cfg: { title: string; expectedCode: string; onSuccess: () => void; onFail: () => void } | null) => void;
+  onTextPrompt: (cfg: TextPromptConfig | null) => void;
   onSlotMachine: () => void;
   onContextMenu: (req: ContextMenuRequest | null) => void;
   onToast: (text: string) => void;
@@ -65,14 +67,19 @@ export function createInitialFlags(): GameFlags {
     closetDoorOpen: false,
     crewmanSearched: false,
     bridgeChecked: false,
+    scientistTalked: false,
     cartridgeRetrieved: false,
     lockerOpen: false,
     wearingSpacesuit: false,
+    airlockDepressurized: false,
     podBayUnlocked: false,
     podLaunched: false,
 
     podSearched: false,
     glassTaken: false,
+    drankWater: false,
+    boulderDropped: false,
+    spiderDead: false,
     magnetTaken: false,
     laserDeflected: false,
     cartridgeDecoded: false,
@@ -89,10 +96,13 @@ export function createInitialFlags(): GameFlags {
     shipBought: false,
 
     airlockOpen: false,
+    trunkRidden: false,
     laundryDone: false,
     sarienIdTaken: false,
     armoryGearTaken: false,
     corridorGuardDead: false,
+    upperGuardDead: false,
+    remoteTaken: false,
     shieldDisabled: false,
     generatorArmed: false,
     finalGuardDead: false,
@@ -119,7 +129,7 @@ export function createInitialState(): GameState {
     selectedVerb: 'smart',
     selectedItem: null,
     score: 0,
-    maxScore: 202,
+    maxScore: 242,
     awardedPoints: [],
     buckazoids: 0,
     deaths: 0,
@@ -127,14 +137,18 @@ export function createInitialState(): GameState {
     selfDestructCode: '6858',
     arcadaTimer: null,
     deltaurTimer: null,
+    desertThirst: 0,
     roomTime: 0,
     flags: createInitialFlags(),
     hazard: {
       sarienX: 330,
       sarienActive: false,
-      spiderX: 290,
-      spiderY: 120,
+      spiderX: 276,
+      spiderY: 144,
       acidDropY: 48,
+      acidDropY2: 96,
+      acidDropY3: 136,
+      grellTimer: 0,
       skimmerX: 160,
       skimmerProgress: 0,
       skimmerHp: 3,
@@ -232,6 +246,11 @@ export class SpaceQuestEngine {
         this.paused = true;
         this.hooks.onContextMenu(null);
         this.hooks.onKeypad({ title, expectedCode, onSuccess, onFail });
+      },
+      openTextPrompt: (cfg) => {
+        this.paused = true;
+        this.hooks.onContextMenu(null);
+        this.hooks.onTextPrompt(cfg);
       },
       openSlotMachine: () => {
         this.paused = true;
@@ -652,8 +671,24 @@ export class SpaceQuestEngine {
     this.runUseItemOnHotspot(hs, itemId);
   }
 
+  public drinkFromCanteen(): void {
+    if (!this.api.hasItem('canteen')) {
+      this.api.say('Nemáš u sebe žádnou pitnou vodu!');
+      return;
+    }
+    this.state.flags.drankWater = true;
+    this.state.desertThirst = 0;
+    this.playSfx('pickup');
+    this.api.addScore('drink_water', 5, 'Zahnal jsi žízeň v poušti (+5 bodů)');
+    this.api.say('Zhluboka ses napil osvěžující vody z Polní čutory! Hned se ti v poušti dvou sluncí dýchá mnohem lépe.');
+  }
+
   private runUseItemOnHotspot(hs: Hotspot, itemId: ItemId): void {
-    const isRanged = itemId === 'pulseray' || itemId === 'grenade' || itemId === 'water_capsule';
+    const isRanged =
+      itemId === 'pulseray' ||
+      itemId === 'grenade' ||
+      itemId === 'water_capsule' ||
+      itemId === 'remote_control';
     const perform = () => {
       let handled: boolean | void = false;
       if (hs.onUseItem) {
