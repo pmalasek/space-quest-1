@@ -1,4 +1,4 @@
-export type Verb = 'walk' | 'look' | 'do' | 'talk' | 'smell' | 'taste' | 'item';
+export type Verb = 'smart' | 'walk' | 'look' | 'do' | 'talk' | 'smell' | 'taste' | 'item';
 
 export type Direction = 'left' | 'right' | 'up' | 'down';
 
