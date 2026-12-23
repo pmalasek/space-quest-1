@@ -2,20 +2,22 @@ import { RoomDef } from '../types';
 import {
   VIEW_H,
   VIEW_W,
-  circle,
   ditherRect,
   drawAlertLight,
-  drawInsuranceSalesman,
   drawVohaul,
   drawVohaulDroid,
   line,
-  orect,
-  poly,
   rect,
-  strokeRect,
 } from '../engine/pixel';
 import { drawSceneImage } from '../engine/scenes';
 import { drawManualProp, drawPlungerProp } from '../engine/props';
+import {
+  drawAttachedPlungerHD,
+  drawDirectionChevronHD,
+  drawOxygenMaskHD,
+  drawSoftGlowHD,
+  drawVolumetricSteamHD,
+} from '../engine/sq2_art';
 
 export const SQ2_ACT3_ROOMS: RoomDef[] = [
   // 20. VOHAUL'S ASTEROID - SECRET HANGAR
@@ -42,8 +44,7 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#241c2c', '#16101e');
       }
       if (!state.flags.sq2MaskTaken) {
-        circle(ctx, 181, 92, 7, '#88E0FF');
-        rect(ctx, 178, 96, 6, 5, '#F0C030');
+        drawOxygenMaskHD(ctx, 169, 98, time);
       }
       drawAlertLight(ctx, 275, 44, time, state.flags.sq2VohaulDead);
     },
@@ -144,10 +145,10 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#241c2c', '#16101e');
       }
       if (state.flags.sq2VohaulDead) {
-        rect(ctx, 212, 56, 24, 3, '#55FF55');
+        drawSoftGlowHD(ctx, 224, 58, 12, 'rgba(85, 255, 120, 0.55)');
         drawAlertLight(ctx, 224, 42, time, true);
       }
-      poly(ctx, [[304, 144], [315, 150], [304, 156]], '#FFFF55');
+      drawDirectionChevronHD(ctx, 'right', 308, 150, '#FFFF65', time);
     },
     renderFg: (ctx, state, time) => {
       if (state.hazard.vohaulBotActive) {
@@ -365,21 +366,10 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
       if (!drawSceneImage(ctx, 'sq2_asteroid_vents')) {
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#1c2430', '#0c1018');
       }
-      // Scalding high-pressure steam jet blocking center until sealed with Resin!
-      if (!state.flags.sq2SteamSealed) {
-        for (let i = 0; i < 6; i++) {
-          const sy = 96 + ((time * 42 + i * 11) % 58);
-          const sx = 160 + Math.sin(time * 9 + i) * 7;
-          circle(ctx, sx, sy, 6 + (i % 3), 'rgba(235, 248, 255, 0.55)');
-        }
-        rect(ctx, 152, 82, 16, 4, '#FF5555');
-      } else {
-        // Golden resin patch sealing the pipe!
-        orect(ctx, 148, 80, 24, 14, '#d89820');
-        rect(ctx, 152, 83, 12, 4, '#fff4a0');
-      }
-      poly(ctx, [[16, 146], [5, 152], [16, 158]], '#FFFF55');
-      poly(ctx, [[304, 146], [315, 152], [304, 158]], '#55FF55');
+      // Scalding high-pressure volumetric steam jet blocking center until sealed with Labion Resin!
+      drawVolumetricSteamHD(ctx, 166, 78, time, state.flags.sq2SteamSealed);
+      drawDirectionChevronHD(ctx, 'left', 12, 152, '#FFFF65', time);
+      drawDirectionChevronHD(ctx, 'right', 308, 152, '#65FF75', time);
     },
     hotspots: [
       {
@@ -492,20 +482,19 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
       for (let i = 0; i < 4; i++) {
         const tx = 28 + i * 70;
         if (state.flags.sq2ClonesSabotaged) {
-          rect(ctx, tx + 3, 29, 38, 78, 'rgba(165, 22, 38, 0.42)');
-        }
-        if (!state.flags.sq2ClonesSabotaged) {
+          drawSoftGlowHD(ctx, tx + 22, 68, 26, 'rgba(220, 35, 55, 0.42)');
+        } else {
           const by = 104 - ((time * 22 + i * 18) % 72);
-          circle(ctx, tx + 32, by, 1.5, 'rgba(168, 255, 168, 0.65)');
+          drawSoftGlowHD(ctx, tx + 32, by, 3, 'rgba(168, 255, 175, 0.65)');
         }
       }
       if (state.flags.sq2ClonesSabotaged) {
-        rect(ctx, 118, 108, 34, 12, 'rgba(255, 45, 45, 0.45)');
+        drawSoftGlowHD(ctx, 135, 114, 16, 'rgba(255, 55, 65, 0.45)');
       }
       if (!state.flags.sq2ManualTaken) {
         drawManualProp(ctx, 194, 108);
       }
-      poly(ctx, [[154, 174], [160, 182], [166, 174]], '#55FFFF');
+      drawDirectionChevronHD(ctx, 'down', 160, 176, '#65FFFF', time);
     },
     hotspots: [
       {
@@ -622,13 +611,19 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
           line(ctx, 30, ly, 98, ly, `rgba(255, 210, 180, ${pulse * 0.8})`, 0.7);
         }
       }
-      // Fuse slot indicator on console
-      rect(ctx, 214, 96, 8, 8, state.flags.sq2FuseInstalled ? '#55FFFF' : '#181020');
+      // Fuse slot glow & console status aura
+      drawSoftGlowHD(
+        ctx,
+        218,
+        100,
+        7,
+        state.flags.sq2FuseInstalled ? 'rgba(85, 245, 255, 0.68)' : 'rgba(255, 60, 60, 0.35)'
+      );
       if (state.flags.sq2LasersDisabled) {
-        rect(ctx, 172, 78, 44, 14, 'rgba(85, 255, 110, 0.32)');
+        drawSoftGlowHD(ctx, 194, 86, 20, 'rgba(85, 255, 120, 0.38)');
       }
-      poly(ctx, [[16, 144], [5, 150], [16, 156]], '#FFFF55');
-      poly(ctx, [[304, 144], [315, 150], [304, 156]], '#55FFFF');
+      drawDirectionChevronHD(ctx, 'left', 12, 150, '#FFFF65', time);
+      drawDirectionChevronHD(ctx, 'right', 308, 150, '#65FFFF', time);
     },
     hotspots: [
       {
@@ -809,18 +804,14 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
       if (!drawSceneImage(ctx, 'sq2_asteroid_shaft')) {
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#102030', '#060a14');
       }
-      for (let vy = 58; vy < 92; vy += 6) {
-        rect(ctx, 142, vy, 36, 2, state.flags.sq2ShaftCleared ? '#55FF55' : '#FF5555');
-      }
-      drawAlertLight(ctx, 160, 36, time, !state.flags.sq2ShaftCleared);
+      drawAlertLight(ctx, 160, 8, time, !state.flags.sq2ShaftCleared);
 
       if (state.flags.sq2ShaftCleared) {
-        orect(ctx, 114, 82, 10, 10, '#E83838');
-        line(ctx, 106, 87, 114, 87, '#D89850', 2);
+        drawAttachedPlungerHD(ctx, 118, 96);
       }
 
-      poly(ctx, [[16, 144], [5, 150], [16, 156]], '#FFFF55');
-      poly(ctx, [[304, 144], [315, 150], [304, 156]], '#55FFFF');
+      drawDirectionChevronHD(ctx, 'left', 12, 150, '#FFFF65', time);
+      drawDirectionChevronHD(ctx, 'right', 308, 150, '#65FFFF', time);
     },
     hotspots: [
       {
@@ -939,16 +930,26 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
       if (!drawSceneImage(ctx, 'sq2_vohaul_chamber')) {
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#241c2c', '#16101e');
       }
-      line(ctx, 128, 76, 142, 104, state.flags.sq2VohaulDead ? '#484858' : '#55FF55', 3);
-      line(ctx, 196, 76, 182, 104, state.flags.sq2VohaulDead ? '#484858' : '#55FF55', 3);
-      drawVohaul(ctx, 162, 118, time, state.flags.sq2VohaulDead);
-      circle(ctx, 226, 98, 5, state.flags.sq2VohaulDead ? '#55FFFF' : '#FF55FF');
+      // Subtle life-support pillar orb glows & shrink-ray coil aura matching the painted chamber
+      const orbGlow = 0.28 + Math.sin(time * 4) * 0.14;
+      if (!state.flags.sq2VohaulDead) {
+        drawSoftGlowHD(ctx, 122, 82, 11, `rgba(255, 70, 80, ${orbGlow})`);
+        drawSoftGlowHD(ctx, 198, 82, 11, `rgba(255, 70, 80, ${orbGlow})`);
+      }
+      drawVohaul(ctx, 160, 114, time, state.flags.sq2VohaulDead);
+      drawSoftGlowHD(
+        ctx,
+        288,
+        88,
+        16,
+        state.flags.sq2VohaulDead ? 'rgba(85, 245, 255, 0.35)' : `rgba(255, 85, 245, ${0.32 + orbGlow})`
+      );
 
       if (state.flags.sq2VohaulDead) {
         drawAlertLight(ctx, 34, 34, time, true);
         drawAlertLight(ctx, 286, 34, time, true);
       }
-      poly(ctx, [[16, 144], [5, 150], [16, 156]], '#FFFF55');
+      drawDirectionChevronHD(ctx, 'left', 12, 150, '#FFFF65', time);
     },
     hotspots: [
       {
@@ -1200,12 +1201,12 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
       drawAlertLight(ctx, 280, 30, time, true);
 
       for (let i = 0; i < 8; i++) {
-        const sx = (i * 44 + Math.floor(time * 22)) % VIEW_W;
+        const sx = (i * 44 + time * 22) % VIEW_W;
         const sy = 80 + Math.sin(time * 2 + i) * 32;
-        circle(ctx, sx, sy, 18, 'rgba(140, 180, 60, 0.14)');
+        drawSoftGlowHD(ctx, sx, sy, 26, 'rgba(145, 195, 70, 0.18)');
       }
 
-      poly(ctx, [[16, 144], [5, 150], [16, 156]], '#FFFF55');
+      drawDirectionChevronHD(ctx, 'left', 12, 150, '#FFFF65', time);
     },
     hotspots: [
       {
@@ -1266,9 +1267,9 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
       if (!drawSceneImage(ctx, 'sq2_ending_cryo')) {
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#222c44', '#161e32');
       }
-      const r = 14 + Math.sin(time * 5) * 4;
-      circle(ctx, 114, 56, r + 8, 'rgba(255, 120, 20, 0.22)');
-      circle(ctx, 114, 56, r * 0.45, 'rgba(255, 255, 150, 0.5)');
+      const r = 18 + Math.sin(time * 5) * 4;
+      drawSoftGlowHD(ctx, 114, 56, r + 14, 'rgba(255, 125, 30, 0.34)');
+      drawSoftGlowHD(ctx, 114, 56, r * 0.65, 'rgba(255, 250, 165, 0.6)');
     },
     hotspots: [
       {

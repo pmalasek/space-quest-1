@@ -2,7 +2,6 @@ import { RoomDef } from '../types';
 import {
   VIEW_H,
   VIEW_W,
-  circle,
   ditherRect,
   drawAlienSiren,
   drawCarnivorousPlant,
@@ -14,24 +13,31 @@ import {
   ellipse,
   line,
   orect,
-  poly,
   rect,
 } from '../engine/pixel';
 import { drawSceneImage } from '../engine/scenes';
 import {
   drawFlintProp,
   drawFuseProp,
-  drawGlowCrystalProp,
   drawKeycardProp,
   drawMacheteProp,
   drawRopeProp,
 } from '../engine/props';
+import {
+  drawAcidDropHD,
+  drawDirectionChevronHD,
+  drawHunterNetOverlayHD,
+  drawMeteorHD,
+  drawPrisonerSkeletonHD,
+  drawShinyLureHD,
+  drawSoftGlowHD,
+} from '../engine/sq2_art';
 
 function drawLabionSpores(ctx: CanvasRenderingContext2D, time: number): void {
   for (let i = 0; i < 8; i++) {
-    const sx = (i * 43 + Math.floor(time * 7)) % VIEW_W;
-    const sy = 56 + ((i * 19 + Math.floor(Math.sin(time + i) * 5)) % 68);
-    rect(ctx, sx, sy, 1, 1, i % 2 === 0 ? '#55FFFF' : '#FFFF55');
+    const sx = (i * 43 + time * 7) % VIEW_W;
+    const sy = 56 + ((i * 19 + Math.sin(time + i) * 5) % 68);
+    drawSoftGlowHD(ctx, sx, sy, 3.2, i % 2 === 0 ? 'rgba(95, 255, 255, 0.55)' : 'rgba(255, 255, 110, 0.55)');
   }
 }
 
@@ -69,10 +75,11 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
       }
       drawLabionSpores(ctx, time);
 
-      for (let i = 0; i < 4; i++) {
-        const sy = 84 - ((time * 14 + i * 14) % 44);
-        const sx = 64 + Math.sin(time * 2 + i) * 6;
-        circle(ctx, sx, sy, 4 + (i % 2), 'rgba(70,70,85,0.5)');
+      for (let i = 0; i < 5; i++) {
+        const p = (time * 0.45 + i / 5) % 1;
+        const sy = 86 - p * 46;
+        const sx = 64 + Math.sin(time * 2 + i) * 7 - p * 6;
+        drawSoftGlowHD(ctx, sx, sy, 6 + p * 8, `rgba(95, 105, 125, ${(1 - p) * 0.42})`);
       }
 
       if (!state.flags.sq2RopeTaken) {
@@ -80,9 +87,9 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
       }
 
       // West (Spore Valley), East (Deep Jungle), South (Swamp)
-      poly(ctx, [[16, 144], [5, 150], [16, 156]], '#FF55FF');
-      poly(ctx, [[304, 144], [315, 150], [304, 156]], '#FFFF55');
-      poly(ctx, [[154, 174], [160, 182], [166, 174]], '#55FFFF');
+      drawDirectionChevronHD(ctx, 'left', 12, 150, '#FF75FF', time);
+      drawDirectionChevronHD(ctx, 'right', 308, 150, '#FFFF65', time);
+      drawDirectionChevronHD(ctx, 'down', 160, 176, '#65FFFF', time);
     },
     hotspots: [
       {
@@ -195,19 +202,19 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
       if (!drawSceneImage(ctx, 'sq2_labion_spores')) {
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#162c22', '#0c1812');
       }
-      // Periodic toxic green spore puffs above puffballs
-      const puff = Math.sin(time * 2.2) > 0.3;
-      if (puff) {
-        circle(ctx, 146, 94, 10, 'rgba(100, 220, 100, 0.35)');
-        circle(ctx, 218, 90, 12, 'rgba(100, 220, 100, 0.35)');
+      // Periodic soft volumetric toxic green spore mist above puffballs
+      const puff = Math.max(0, Math.sin(time * 2.2));
+      if (puff > 0.1) {
+        drawSoftGlowHD(ctx, 146, 94 - puff * 6, 14 + puff * 6, `rgba(110, 245, 115, ${puff * 0.36})`);
+        drawSoftGlowHD(ctx, 218, 90 - puff * 6, 16 + puff * 6, `rgba(110, 245, 115, ${puff * 0.36})`);
       }
       // Gleaming sharp flint stone on dark boulder if not taken!
       if (!state.flags.sq2FlintTaken) {
         drawFlintProp(ctx, 184, 152);
       }
       // North exit arrow to Hunter's Camp & East back to Crash Site
-      poly(ctx, [[106, 120], [114, 112], [122, 120]], '#55FF55');
-      poly(ctx, [[304, 144], [315, 150], [304, 156]], '#FFFF55');
+      drawDirectionChevronHD(ctx, 'up', 114, 116, '#68FF68', time);
+      drawDirectionChevronHD(ctx, 'right', 308, 150, '#FFFF65', time);
     },
     hotspots: [
       {
@@ -315,10 +322,10 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
     onEnter: (api) => {
       if (!api.state.flags.sq2HunterEscaped && !api.state.flags.sq2HunterTrapped) {
         api.state.flags.sq2HunterTrapped = true;
-        api.state.roger.x = 160;
-        api.state.roger.y = 104;
-        api.state.roger.targetX = 160;
-        api.state.roger.targetY = 104;
+        api.state.roger.x = 138;
+        api.state.roger.y = 86;
+        api.state.roger.targetX = 138;
+        api.state.roger.targetY = 86;
         api.playSfx('alarm');
         api.say(
           'CVAK!! Sotva jsi vkročil na mýtinu, sklapla pod tebou skrytá lovcova past a vymrštila tě do visící provazové sítě dva metry nad zemí!\n\nLovec si zrovna odskočil pro koření do polévky — máš chvilku na to, abys přeřízl hlavní lano sítě něčím ostrým!',
@@ -335,74 +342,19 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
       if (!state.flags.sq2MacheteTaken) {
         drawMacheteProp(ctx, 256, 114);
       }
-
-      // Overhead rope & back strands of Hunter's net (front mesh drawn in renderFg over Roger!)
-      if (state.flags.sq2HunterTrapped && !state.flags.sq2HunterEscaped) {
-        const sway = Math.sin(time * 2.2) * 1.5;
-        // Twisted hanging rope from branch to knot
-        line(ctx, 160, 32, 160 + sway, 58, '#000000', 4);
-        line(ctx, 160, 32, 160 + sway, 58, '#C89850', 2);
-        for (let ry = 35; ry < 57; ry += 5) {
-          rect(ctx, 159 + sway * ((ry - 32) / 26), ry, 2, 2, '#FFE098');
-        }
-        // Subtle shadow inside rope bag behind Roger
-        ellipse(ctx, 160 + sway, 92, 18, 22, 'rgba(10, 14, 10, 0.22)');
-      } else {
-        // Cut rope dangling harmlessly
-        line(ctx, 160, 32, 160, 52, '#000000', 4);
-        line(ctx, 160, 32, 160, 52, '#E0B870', 2);
-      }
-
-      poly(ctx, [[154, 174], [160, 182], [166, 174]], '#55FFFF');
+      drawDirectionChevronHD(ctx, 'down', 160, 176, '#65FFFF', time);
     },
     renderFg: (ctx, state, time) => {
       if (!state.flags.sq2HunterTrapped || state.flags.sq2HunterEscaped) return;
-      const sway = Math.sin(time * 2.2) * 1.5;
-      const cx = 160 + sway;
-      // Top gathered knot
-      orect(ctx, cx - 4, 55, 8, 5, '#C89850');
-      rect(ctx, cx - 3, 56, 6, 2, '#FFE098');
-
-      // Curved bag-shaped rope silhouette (drawn over Roger!)
-      const leftPts: Array<[number, number]> = [
-        [cx - 3, 60],
-        [cx - 16, 70],
-        [cx - 21, 88],
-        [cx - 18, 105],
-        [cx - 8, 113],
-        [cx + 8, 113],
-        [cx + 18, 105],
-        [cx + 21, 88],
-        [cx + 16, 70],
-        [cx + 3, 60],
-      ];
-      for (let i = 0; i < leftPts.length - 1; i++) {
-        line(ctx, leftPts[i][0], leftPts[i][1], leftPts[i + 1][0], leftPts[i + 1][1], '#000000', 3);
-        line(ctx, leftPts[i][0], leftPts[i][1], leftPts[i + 1][0], leftPts[i + 1][1], '#D8A858', 1);
-      }
-
-      // See-through diagonal diamond rope mesh wrapping around Roger!
-      const diagonals: Array<[number, number, number, number]> = [
-        [cx - 4, 60, cx - 18, 86],
-        [cx + 2, 60, cx - 19, 100],
-        [cx + 10, 66, cx - 12, 111],
-        [cx + 19, 78, cx + 2, 113],
-        [cx + 4, 60, cx + 18, 86],
-        [cx - 2, 60, cx + 19, 100],
-        [cx - 10, 66, cx + 12, 111],
-        [cx - 19, 78, cx - 2, 113],
-      ];
-      for (const [x0, y0, x1, y1] of diagonals) {
-        line(ctx, x0, y0 + 1, x1, y1 + 1, 'rgba(0, 0, 0, 0.55)', 1);
-        line(ctx, x0, y0, x1, y1, '#E0B870', 1);
-      }
+      // Braided foreground rope lattice crossing over Roger inside the painted net at x=138!
+      drawHunterNetOverlayHD(ctx, 138, time);
     },
     hotspots: [
       {
         id: 'net_trap',
         name: 'Provazová síťová past (Lano)',
         aliases: ['sit', 'síť', 'past', 'lano', 'klec', 'net', 'trap', 'rope'],
-        rect: { x: 136, y: 34, w: 48, h: 82 },
+        rect: { x: 102, y: 20, w: 74, h: 78 },
         visible: (s) => s.flags.sq2HunterTrapped && !s.flags.sq2HunterEscaped,
         doLabel: 'Zkusit se vyprostit ze sítě',
         onLook: (api) =>
@@ -492,15 +444,15 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#104c40', '#0a3028');
       }
       if (!state.flags.sq2GemTaken) {
-        const pulse = 8 + Math.sin(time * 4) * 3;
-        circle(ctx, 246, 152, pulse, 'rgba(85, 255, 255, 0.25)');
-        circle(ctx, 246, 152, 3, '#55FFFF');
+        const pulse = 10 + Math.sin(time * 3.8) * 3.5;
+        drawSoftGlowHD(ctx, 246, 152, pulse, 'rgba(85, 255, 235, 0.42)');
       }
       if (!state.flags.sq2ReedTaken) {
-        line(ctx, 116, 138, 116, 88, '#88FF68', 2);
+        const glint = 0.25 + Math.max(0, Math.sin(time * 4.5)) * 0.45;
+        drawSoftGlowHD(ctx, 121, 68, 5, `rgba(180, 255, 130, ${glint})`);
       }
       drawSwampMonster(ctx, 206 + Math.sin(time * 1.1) * 14, 134, time);
-      poly(ctx, [[48, 122], [56, 114], [64, 122]], '#FFFF55');
+      drawDirectionChevronHD(ctx, 'up', 56, 118, '#FFFF65', time);
     },
     hotspots: [
       {
@@ -597,11 +549,11 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
       if (!drawSceneImage(ctx, 'sq2_labion_underwater')) {
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#104c40', '#062028');
       }
-      // Rising air bubbles
+      // Rising shimmering underwater bubbles
       for (let i = 0; i < 8; i++) {
         const bx = 54 + i * 30 + Math.sin(time * 2 + i) * 5;
         const by = 160 - ((time * 24 + i * 23) % 140);
-        circle(ctx, bx, by, 2, 'rgba(152, 244, 255, 0.55)');
+        drawSoftGlowHD(ctx, bx, by, 3.2, 'rgba(155, 245, 255, 0.55)');
       }
       // Patrol Swamp Monster swimming overhead (disgusted by Roger!)
       const mx = 160 + Math.sin(time * 0.9) * 68;
@@ -609,14 +561,14 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
 
       // Glowing Cyan Labionite Crystal sparkle on right coral outcrop (x=282, y=110)!
       if (!state.flags.sq2GemTaken) {
-        const pulse = 0.5 + Math.sin(time * 6) * 0.4;
-        circle(ctx, 282, 110, 10 + pulse * 4, `rgba(85, 255, 235, ${pulse * 0.35})`);
+        const pulse = 0.5 + Math.sin(time * 5.2) * 0.4;
+        drawSoftGlowHD(ctx, 282, 110, 14 + pulse * 6, `rgba(85, 255, 235, ${0.28 + pulse * 0.35})`);
       } else {
         ellipse(ctx, 282, 110, 15, 12, 'rgba(18, 32, 52, 0.88)');
       }
 
       // Surface arrow (Up)
-      poly(ctx, [[78, 22], [86, 12], [94, 22]], '#55FFFF');
+      drawDirectionChevronHD(ctx, 'up', 86, 18, '#65FFFF', time);
     },
     hotspots: [
       {
@@ -700,14 +652,13 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
       }
       drawLabionSpores(ctx, time);
 
-      ellipse(ctx, 92, 164, 12, 4, '#382a18');
-      circle(ctx, 92, 162, 3, Math.sin(time * 7) > 0 ? '#FFFF55' : '#FF5555');
+      drawShinyLureHD(ctx, 92, 162, time);
 
       drawCarnivorousPlant(ctx, 232, 152, time, state.flags.sq2PlantWilted);
 
-      poly(ctx, [[16, 144], [5, 150], [16, 156]], '#FFFF55');
+      drawDirectionChevronHD(ctx, 'left', 12, 150, '#FFFF65', time);
       if (state.flags.sq2PlantWilted) {
-        poly(ctx, [[304, 144], [315, 150], [304, 156]], '#FFFF55');
+        drawDirectionChevronHD(ctx, 'right', 308, 150, '#FFFF65', time);
       }
     },
     hotspots: [
@@ -861,9 +812,9 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#16281c', '#0c1610');
       }
       drawRootMonster(ctx, 184, 152, time, state.flags.sq2RootChopped);
-      poly(ctx, [[16, 144], [5, 150], [16, 156]], '#FFFF55');
+      drawDirectionChevronHD(ctx, 'left', 12, 150, '#FFFF65', time);
       if (state.flags.sq2RootChopped) {
-        poly(ctx, [[304, 144], [315, 150], [304, 156]], '#FFFF55');
+        drawDirectionChevronHD(ctx, 'right', 308, 150, '#FFFF65', time);
       }
     },
     hotspots: [
@@ -996,8 +947,8 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
       drawAlienSiren(ctx, 242, 146, time);
 
       // Left tunnel glow leading deeper into Crystal Labyrinth
-      poly(ctx, [[78, 96], [86, 86], [94, 96]], '#55FFFF');
-      poly(ctx, [[154, 174], [160, 182], [166, 174]], '#55FFFF');
+      drawDirectionChevronHD(ctx, 'up', 86, 92, '#65FFFF', time);
+      drawDirectionChevronHD(ctx, 'down', 160, 176, '#65FFFF', time);
     },
     hotspots: [
       {
@@ -1134,10 +1085,7 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#121828', '#080c18');
       }
       // Fallen prisoner skeleton on right-center holding Vohaul's card
-      orect(ctx, 152, 134, 34, 10, '#c8c4b0');
-      circle(ctx, 156, 136, 5, '#e8e4d0');
-      rect(ctx, 154, 135, 2, 2, '#101418');
-      rect(ctx, 158, 135, 2, 2, '#101418');
+      drawPrisonerSkeletonHD(ctx, 158, 138);
       if (!state.flags.sq2CardTaken) {
         drawKeycardProp(ctx, 182, 138, '#a838e8');
       }
@@ -1147,13 +1095,11 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
         drawFuseProp(ctx, 260, 130, time);
       }
 
-      // Dripping green acid drops!
-      circle(ctx, 134, state.hazard.acidDropY, 3, '#64D868');
-      rect(ctx, 133, state.hazard.acidDropY - 5, 2, 4, '#A8FF98');
-      circle(ctx, 210, state.hazard.acidDropY2, 3, '#64D868');
-      rect(ctx, 209, state.hazard.acidDropY2 - 5, 2, 4, '#A8FF98');
+      // Luminous dripping green acid drops!
+      drawAcidDropHD(ctx, 134, state.hazard.acidDropY);
+      drawAcidDropHD(ctx, 210, state.hazard.acidDropY2);
 
-      poly(ctx, [[16, 144], [5, 150], [16, 156]], '#FFFF55');
+      drawDirectionChevronHD(ctx, 'left', 12, 150, '#FFFF65', time);
     },
     hotspots: [
       {
@@ -1237,9 +1183,9 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
         line(ctx, 158, 22, 158 + sway, 106, '#E0B870', 1.6);
       }
 
-      poly(ctx, [[16, 86], [5, 92], [16, 98]], '#FFFF55');
+      drawDirectionChevronHD(ctx, 'left', 12, 92, '#FFFF65', time);
       if (state.flags.sq2ChasmCrossed) {
-        poly(ctx, [[304, 86], [315, 92], [304, 98]], '#FFFF55');
+        drawDirectionChevronHD(ctx, 'right', 308, 92, '#FFFF65', time);
       }
     },
     hotspots: [
@@ -1358,9 +1304,9 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
         drawTerrorBeast(ctx, 134, 126, time, true);
       }
 
-      poly(ctx, [[16, 144], [5, 150], [16, 156]], '#FFFF55');
+      drawDirectionChevronHD(ctx, 'left', 12, 150, '#FFFF65', time);
       if (state.flags.sq2BeastDistracted) {
-        poly(ctx, [[304, 144], [315, 150], [304, 156]], '#FFFF55');
+        drawDirectionChevronHD(ctx, 'right', 308, 150, '#FFFF65', time);
       }
     },
     hotspots: [
@@ -1462,9 +1408,15 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
       if (!drawSceneImage(ctx, 'sq2_labion_pad')) {
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#1e3038', '#142028');
       }
-      rect(ctx, 236, 106, 5, 7, state.flags.sq2DroidDistracted ? '#55FF55' : '#FF5555');
+      drawSoftGlowHD(
+        ctx,
+        238,
+        109,
+        6,
+        state.flags.sq2DroidDistracted ? 'rgba(85, 255, 110, 0.7)' : 'rgba(255, 65, 75, 0.7)'
+      );
       drawVohaulDroid(ctx, state.flags.sq2DroidDistracted ? 132 : 176, 152, time, state.flags.sq2DroidDistracted);
-      poly(ctx, [[16, 144], [5, 150], [16, 156]], '#FFFF55');
+      drawDirectionChevronHD(ctx, 'left', 12, 150, '#FFFF65', time);
     },
     hotspots: [
       {
@@ -1630,19 +1582,13 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
 
       // Approaching Vohaul's Asteroid Fortress growing on horizon!
       const prog = state.hazard.skimmerProgress / 100;
-      const astR = Math.round(6 + prog * 24);
-      const astY = Math.round(28 + prog * 18);
-      circle(ctx, 160, astY, astR + 2, '#000000');
-      circle(ctx, 160, astY, astR, '#4a3a58');
-      circle(ctx, 160 - astR * 0.25, astY - astR * 0.2, Math.max(2, astR * 0.35), '#766492');
-      rect(ctx, 158, astY, 4, 2, '#FF5555');
+      const astR = 6 + prog * 24;
+      const astY = 28 + prog * 18;
+      drawMeteorHD(ctx, 160, astY, astR, true);
 
-      // Tumbling asteroids!
+      // Shaded cratered tumbling asteroids!
       for (const rock of state.hazard.skimmerRocks) {
-        circle(ctx, rock.x, rock.y, rock.r + 1, '#000000');
-        circle(ctx, rock.x, rock.y, rock.r, '#6a5448');
-        circle(ctx, rock.x - rock.r * 0.28, rock.y - rock.r * 0.28, rock.r * 0.48, '#9a7e6c');
-        circle(ctx, rock.x + rock.r * 0.2, rock.y + rock.r * 0.2, Math.max(2, rock.r * 0.25), '#382a24');
+        drawMeteorHD(ctx, rock.x, rock.y, rock.r, false);
       }
 
       // Player's Vohaul Orbital Shuttle!

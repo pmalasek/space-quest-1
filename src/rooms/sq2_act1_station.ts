@@ -5,13 +5,10 @@ import {
   ditherRect,
   drawAlertLight,
   drawVohaulDroid,
-  ellipse,
-  line,
-  orect,
-  rect,
 } from '../engine/pixel';
 import { drawSceneImage } from '../engine/scenes';
 import { drawMopProp, drawOilSpillProp, drawPaperclipProp } from '../engine/props';
+import { drawOpenLockerInteriorHD, drawShuttlePanelHD, drawSoftGlowHD } from '../engine/sq2_art';
 
 export const SQ2_ACT1_ROOMS: RoomDef[] = [
   // 1. ORBITAL STATION 4 - DOCKING BAY 4
@@ -45,11 +42,10 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
 
       if (!state.flags.sq2DockCleaned) {
         drawOilSpillProp(ctx, 162, 152, time);
-      } else if (Math.sin(time * 6) > 0) {
-        rect(ctx, 154, 150, 5, 1, '#FFFFFF');
-        rect(ctx, 156, 148, 1, 5, '#FFFFFF');
-        rect(ctx, 170, 154, 5, 1, '#55FFFF');
-        rect(ctx, 172, 152, 1, 5, '#55FFFF');
+      } else {
+        const shine = 0.25 + Math.max(0, Math.sin(time * 5)) * 0.45;
+        drawSoftGlowHD(ctx, 156, 150, 7, `rgba(255, 255, 255, ${shine})`);
+        drawSoftGlowHD(ctx, 172, 154, 6, `rgba(95, 245, 255, ${shine})`);
       }
     },
     hotspots: [
@@ -178,9 +174,15 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
       if (!drawSceneImage(ctx, 'sq2_station_corridor')) {
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#283654', '#1a243a');
       }
-      const pulseY = 66 + Math.floor((time * 28) % 34);
-      rect(ctx, 173, pulseY, 13, 3, 'rgba(180, 250, 255, 0.55)');
-      rect(ctx, 175, 121, 9, 4, state.flags.sq2WhistleMailed ? '#55FF55' : '#55FFFF');
+      const pulseY = 66 + ((time * 28) % 34);
+      drawSoftGlowHD(ctx, 180, pulseY, 10, 'rgba(130, 248, 255, 0.45)');
+      drawSoftGlowHD(
+        ctx,
+        180,
+        122,
+        8,
+        state.flags.sq2WhistleMailed ? 'rgba(85, 255, 120, 0.55)' : 'rgba(85, 240, 255, 0.55)'
+      );
       drawAlertLight(ctx, 254, 52, time, true);
     },
     hotspots: [
@@ -417,17 +419,8 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
       if (!drawSceneImage(ctx, 'sq2_station_locker')) {
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#263448', '#1a2434');
       }
-      const lx = 160;
       if (state.flags.sq2LockerOpen) {
-        orect(ctx, lx + 1, 44, 23, 81, '#141c2c');
-        rect(ctx, lx + 2, 70, 21, 1.5, '#4a5a74');
-        rect(ctx, lx + 2, 96, 21, 1.5, '#4a5a74');
-        if (!state.flags.sq2LockerLooted) {
-          rect(ctx, lx + 5, 58, 6, 9, '#f0ecd8');
-          rect(ctx, lx + 14, 60, 6, 6, '#e83838');
-          rect(ctx, lx + 16, 62, 2, 2, '#ffff55');
-          rect(ctx, lx + 7, 84, 10, 7, '#d8d4c4');
-        }
+        drawOpenLockerInteriorHD(ctx, 161, 45, 23, 79, state.flags.sq2LockerLooted);
       }
     },
     hotspots: [
@@ -601,16 +594,7 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
       drawVohaulDroid(ctx, 274, 144, time, false);
 
       // Cover plate drawn over the left-wall wiring cavity UNTIL pried open with paperclip!
-      if (!state.flags.sq2PanelPried) {
-        orect(ctx, 14, 38, 34, 60, '#505c72', '#1c2230');
-        rect(ctx, 17, 41, 2, 2, '#181e2c');
-        rect(ctx, 43, 41, 2, 2, '#181e2c');
-        rect(ctx, 17, 92, 2, 2, '#181e2c');
-        rect(ctx, 43, 92, 2, 2, '#181e2c');
-      } else if (Math.sin(time * 12) > 0.35) {
-        rect(ctx, 29, 64, 3, 3, '#FFFF55');
-        rect(ctx, 35, 70, 2, 2, '#55FFFF');
-      }
+      drawShuttlePanelHD(ctx, 14, 34, 35, 64, time, state.flags.sq2PanelPried);
 
       if (state.flags.sq2ShuttleCrashed) {
         drawAlertLight(ctx, 160, 20, time, true);
