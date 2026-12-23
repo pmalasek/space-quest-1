@@ -12,6 +12,7 @@ import {
   orect,
   poly,
   rect,
+  strokeRect,
 } from '../engine/pixel';
 import { drawSceneImage } from '../engine/scenes';
 
@@ -1045,13 +1046,14 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
       if (!drawSceneImage(ctx, 'sq2_vohaul_jar')) {
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#4a5468', '#1a1628');
       }
-      if (!state.flags.sq2JarEscaped) {
-        orect(ctx, 50, 96, 48, 66, 'rgba(120, 220, 255, 0.28)', '#88F0FF');
-        orect(ctx, 54, 88, 40, 10, '#808898');
-        rect(ctx, 56, 100, 5, 56, 'rgba(255,255,255,0.4)');
-      } else {
-        orect(ctx, 22, 118, 54, 34, 'rgba(120, 220, 255, 0.22)', '#88F0FF');
-        orect(ctx, 80, 134, 14, 24, '#808898');
+      // Tipped jar behind/beside Roger once escaped (upright transparent jar is drawn in renderFg over Roger!)
+      if (state.flags.sq2JarEscaped) {
+        rect(ctx, 22, 120, 54, 34, 'rgba(120, 220, 255, 0.22)');
+        strokeRect(ctx, 21, 119, 56, 36, '#000000');
+        strokeRect(ctx, 22, 120, 54, 34, '#88F0FF');
+        rect(ctx, 26, 124, 46, 3, 'rgba(255, 255, 255, 0.45)');
+        orect(ctx, 82, 134, 12, 24, '#808898');
+        rect(ctx, 84, 136, 3, 20, '#b2c2da');
       }
 
       if (!state.flags.sq2VohaulDead) {
@@ -1063,6 +1065,23 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
       circle(ctx, 161, 106, 9, state.flags.sq2VohaulDead ? '#606878' : '#E83838');
       line(ctx, 154, 106, 168, 106, '#FFFF55', 2);
       line(ctx, 161, 99, 161, 113, '#FFFF55', 2);
+    },
+    renderFg: (ctx, state) => {
+      if (state.flags.sq2JarEscaped) return;
+      // Crystal-clear transparent glass jar drawn IN FRONT OF shrunken Roger!
+      rect(ctx, 50, 98, 48, 64, 'rgba(120, 225, 255, 0.18)');
+      strokeRect(ctx, 49, 97, 50, 66, '#000000');
+      strokeRect(ctx, 50, 98, 48, 64, '#88F0FF');
+      // Crisp specular glass reflections
+      rect(ctx, 54, 102, 3, 56, 'rgba(255, 255, 255, 0.42)');
+      rect(ctx, 59, 104, 1, 50, 'rgba(255, 255, 255, 0.25)');
+      rect(ctx, 93, 104, 2, 52, 'rgba(152, 244, 255, 0.35)');
+      // Metallic screw-on jar lid on top
+      orect(ctx, 53, 88, 42, 10, '#78889c');
+      rect(ctx, 55, 90, 38, 2, '#c8d4e4');
+      for (let lx = 57; lx < 93; lx += 5) {
+        rect(ctx, lx, 92, 1, 5, '#404c5e');
+      }
     },
     hotspots: [
       {

@@ -338,18 +338,66 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
         rect(ctx, 258, 122, 5, 6, '#7a4820');
       }
 
-      // Hanging rope net trap!
+      // Overhead rope & back strands of Hunter's net (front mesh drawn in renderFg over Roger!)
       if (state.flags.sq2HunterTrapped && !state.flags.sq2HunterEscaped) {
-        line(ctx, 160, 32, 160, 70, '#E0B870', 2);
-        orect(ctx, 140, 70, 40, 42, 'rgba(180, 140, 70, 0.25)', '#C89850');
-        for (let nx = 148; nx <= 172; nx += 8) line(ctx, nx, 70, nx, 112, '#C89850', 1);
-        for (let ny = 78; ny <= 104; ny += 8) line(ctx, 140, ny, 180, ny, '#C89850', 1);
+        const sway = Math.sin(time * 2.2) * 1.5;
+        // Twisted hanging rope from branch to knot
+        line(ctx, 160, 32, 160 + sway, 58, '#000000', 4);
+        line(ctx, 160, 32, 160 + sway, 58, '#C89850', 2);
+        for (let ry = 35; ry < 57; ry += 5) {
+          rect(ctx, 159 + sway * ((ry - 32) / 26), ry, 2, 2, '#FFE098');
+        }
+        // Subtle shadow inside rope bag behind Roger
+        ellipse(ctx, 160 + sway, 92, 18, 22, 'rgba(10, 14, 10, 0.22)');
       } else {
         // Cut rope dangling harmlessly
+        line(ctx, 160, 32, 160, 52, '#000000', 4);
         line(ctx, 160, 32, 160, 52, '#E0B870', 2);
       }
 
       poly(ctx, [[154, 174], [160, 182], [166, 174]], '#55FFFF');
+    },
+    renderFg: (ctx, state, time) => {
+      if (!state.flags.sq2HunterTrapped || state.flags.sq2HunterEscaped) return;
+      const sway = Math.sin(time * 2.2) * 1.5;
+      const cx = 160 + sway;
+      // Top gathered knot
+      orect(ctx, cx - 4, 55, 8, 5, '#C89850');
+      rect(ctx, cx - 3, 56, 6, 2, '#FFE098');
+
+      // Curved bag-shaped rope silhouette (drawn over Roger!)
+      const leftPts: Array<[number, number]> = [
+        [cx - 3, 60],
+        [cx - 16, 70],
+        [cx - 21, 88],
+        [cx - 18, 105],
+        [cx - 8, 113],
+        [cx + 8, 113],
+        [cx + 18, 105],
+        [cx + 21, 88],
+        [cx + 16, 70],
+        [cx + 3, 60],
+      ];
+      for (let i = 0; i < leftPts.length - 1; i++) {
+        line(ctx, leftPts[i][0], leftPts[i][1], leftPts[i + 1][0], leftPts[i + 1][1], '#000000', 3);
+        line(ctx, leftPts[i][0], leftPts[i][1], leftPts[i + 1][0], leftPts[i + 1][1], '#D8A858', 1);
+      }
+
+      // See-through diagonal diamond rope mesh wrapping around Roger!
+      const diagonals: Array<[number, number, number, number]> = [
+        [cx - 4, 60, cx - 18, 86],
+        [cx + 2, 60, cx - 19, 100],
+        [cx + 10, 66, cx - 12, 111],
+        [cx + 19, 78, cx + 2, 113],
+        [cx + 4, 60, cx + 18, 86],
+        [cx - 2, 60, cx + 19, 100],
+        [cx - 10, 66, cx + 12, 111],
+        [cx - 19, 78, cx - 2, 113],
+      ];
+      for (const [x0, y0, x1, y1] of diagonals) {
+        line(ctx, x0, y0 + 1, x1, y1 + 1, 'rgba(0, 0, 0, 0.55)', 1);
+        line(ctx, x0, y0, x1, y1, '#E0B870', 1);
+      }
     },
     hotspots: [
       {
