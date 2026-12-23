@@ -1,6 +1,13 @@
 import { ITEMS } from '../data/items';
 import { GameAPI, Hotspot, ItemId, RoomDef } from '../types';
 
+const CZECH_STOPWORDS = new Set([
+  'se', 'si', 'na', 'do', 've', 'v', 's', 'z', 'ze', 'k', 'ke', 'o', 'u',
+  'od', 'po', 'pod', 'nad', 'pred', 'za', 'pro', 'pri', 'bez', 'pres',
+  'ten', 'ta', 'to', 'toho', 'tu', 'tim', 'tou', 'ty', 'ti', 'tohle',
+  'a', 'i', 'at', 'the', 'to', 'at', 'on', 'in', 'with', 'of', 'my',
+]);
+
 function normalize(str: string): string {
   return str
     .toLowerCase()
@@ -11,37 +18,122 @@ function normalize(str: string): string {
     .trim();
 }
 
-function findMatchingItem(text: string, inventory: ItemId[]): ItemId | null {
-  const norm = normalize(text);
-  for (const id of inventory) {
-    const def = ITEMS[id];
-    const candidates = [def.name, ...def.aliases].map(normalize);
-    if (candidates.some((c) => c && norm.includes(c))) {
-      return id;
+// Lightweight Czech declension stemmer (handles all 7 cases + fleeting -e- like vědec/vědce!)
+function czechStem(word: string): string {
+  if (word.length <= 3) return word;
+  let w = word;
+
+  // Strip longest matching Czech inflectional suffixes
+  const suffixes = [
+    'ovymi', 'ovych', 'oveho', 'ovemu', 'ovym', 'ovou', 'ove', 'ovi', 'ova', 'ovy',
+    'iho', 'imu', 'imi', 'ich', 'eho', 'emu', 'emi', 'ech', 'ami', 'ama', 'ata',
+    'ho', 'mu', 'mi', 'ou', 'em', 'am', 'um', 'ym', 'im', 'om',
+    'a', 'e', 'i', 'o', 'u', 'y',
+  ];
+  for (const suf of suffixes) {
+    if (w.length - suf.length >= 3 && w.endsWith(suf)) {
+      w = w.slice(0, -suf.length);
+      break;
     }
   }
-  return null;
+
+  // Handle Czech fleeting 'e' before final consonant (vedec -> vedc, kousek -> kousk)
+  if (w.length >= 4 && /[^aeiouy]e[cklnrt]$/.test(w)) {
+    w = w.slice(0, -2) + w.slice(-1);
+  }
+  return w;
+}
+
+function tokenizeContent(text: string): string[] {
+  return normalize(text)
+    .split(' ')
+    .filter((w) => w.length > 0 && !CZECH_STOPWORDS.has(w));
+}
+
+function wordsMatch(a: string, b: string): boolean {
+  if (a === b) return true;
+  const sa = czechStem(a);
+  const sb = czechStem(b);
+  if (sa === sb) return true;
+  // Prefix match for longer roots (e.g. "hlavniho" vs "hlavni", "zranenym" vs "zraneny")
+  if (sa.length >= 4 && sb.length >= 4 && (sa.startsWith(sb) || sb.startsWith(sa))) {
+    return true;
+  }
+  // Allow 1-character typo / consonant alternation (k/c, h/z, r/r, etc.) for words >= 5 chars
+  if (sa.length >= 4 && sb.length >= 4 && Math.abs(sa.length - sb.length) <= 1) {
+    let diff = 0;
+    const minLen = Math.min(sa.length, sb.length);
+    for (let i = 0; i < minLen; i++) {
+      if (sa[i] !== sb[i]) diff++;
+    }
+    diff += Math.abs(sa.length - sb.length);
+    if (diff <= 1) return true;
+  }
+  return false;
+}
+
+function scoreCandidate(queryTokens: string[], rawQuery: string, candidates: string[]): number {
+  const normQuery = normalize(rawQuery);
+  let best = 0;
+
+  for (const cand of candidates) {
+    const normCand = normalize(cand);
+    if (!normCand) continue;
+    if (normQuery === normCand) return 100;
+    if (normQuery.includes(normCand) && normCand.length >= 3) {
+      best = Math.max(best, 50 + normCand.length);
+    }
+
+    const candTokens = tokenizeContent(normCand);
+    if (candTokens.length === 0) continue;
+
+    let matched = 0;
+    for (const qt of queryTokens) {
+      if (candTokens.some((ct) => wordsMatch(qt, ct))) {
+        matched++;
+      }
+    }
+    if (matched > 0) {
+      const score = matched * 20 + (matched === candTokens.length ? 10 : 0);
+      best = Math.max(best, score);
+    }
+  }
+  return best;
+}
+
+function findMatchingItem(text: string, inventory: ItemId[]): ItemId | null {
+  const qTokens = tokenizeContent(text);
+  if (qTokens.length === 0) return null;
+  let bestId: ItemId | null = null;
+  let bestScore = 0;
+
+  for (const id of inventory) {
+    const def = ITEMS[id];
+    const score = scoreCandidate(qTokens, text, [def.name, ...def.aliases]);
+    if (score > bestScore) {
+      bestScore = score;
+      bestId = id;
+    }
+  }
+  return bestScore > 0 ? bestId : null;
 }
 
 function findMatchingHotspot(text: string, room: RoomDef, api: GameAPI): Hotspot | null {
-  const norm = normalize(text);
-  const visibleHotspots = room.hotspots.filter((h) => !h.visible || h.visible(api.state));
-  for (const h of visibleHotspots) {
-    const candidates = [h.name, ...h.aliases].map(normalize);
-    if (candidates.some((c) => c && norm.includes(c))) {
-      return h;
+  const qTokens = tokenizeContent(text);
+  if (qTokens.length === 0) return null;
+
+  const pool = room.hotspots.filter((h) => !h.visible || h.visible(api.state) || (h.rect.w === 0 && h.rect.h === 0));
+  let bestHs: Hotspot | null = null;
+  let bestScore = 0;
+
+  for (const h of pool) {
+    const score = scoreCandidate(qTokens, text, [h.name, ...h.aliases]);
+    if (score > bestScore) {
+      bestScore = score;
+      bestHs = h;
     }
   }
-  // Also allow matching hidden non-clickable parser hints (like spider droid)
-  for (const h of room.hotspots) {
-    if (h.rect.w === 0 && h.rect.h === 0) {
-      const candidates = [h.name, ...h.aliases].map(normalize);
-      if (candidates.some((c) => c && norm.includes(c))) {
-        return h;
-      }
-    }
-  }
-  return null;
+  return bestScore > 0 ? bestHs : null;
 }
 
 export function executeParserCommand(
@@ -84,7 +176,7 @@ export function executeParserCommand(
     uiCallbacks.openHint();
     return;
   }
-  if (norm === 'inv' || norm === 'i' || norm.startsWith('inventar') || norm === 'inventory') {
+  if (norm === 'inv' || norm === 'i' || norm.startsWith('inventar') || norm.startsWith('batoh') || norm === 'inventory') {
     uiCallbacks.openInventory();
     return;
   }
@@ -104,7 +196,10 @@ export function executeParserCommand(
   const rest = words.slice(1).join(' ');
 
   // Bare "look" / "rozhledni se"
-  if ((verb === 'look' || verb === 'rozhledni' || verb === 'koukni' || verb === 'prozkoumej') && (!rest || rest === 'se' || rest === 'kolem' || rest === 'around')) {
+  if (
+    (verb === 'look' || verb === 'rozhledni' || verb === 'koukni' || verb === 'prozkoumej') &&
+    (!rest || rest === 'se' || rest === 'kolem' || rest === 'around')
+  ) {
     const visibleNames = room.hotspots
       .filter((h) => (!h.visible || h.visible(api.state)) && h.rect.w > 0)
       .map((h) => `• ${h.name}`)
@@ -127,7 +222,7 @@ export function executeParserCommand(
     return;
   }
 
-  // Shoot / Throw shortcut commands!
+  // Shoot / Throw shortcut commands
   if (verb === 'strel' || verb === 'zastrel' || verb === 'vystrel' || verb === 'shoot' || verb === 'kill' || verb === 'zabij') {
     const target = findMatchingHotspot(rest || norm, room, api);
     if (!api.hasItem('pulseray')) {
@@ -143,16 +238,7 @@ export function executeParserCommand(
 
   // Use <item> on <target> / Hod <item> na <target>
   if (
-    verb === 'pouzij' ||
-    verb === 'use' ||
-    verb === 'hod' ||
-    verb === 'throw' ||
-    verb === 'dej' ||
-    verb === 'give' ||
-    verb === 'ukaz' ||
-    verb === 'show' ||
-    verb === 'vloz' ||
-    verb === 'insert'
+    ['pouzij', 'use', 'hod', 'throw', 'dej', 'give', 'ukaz', 'show', 'vloz', 'insert', 'strc', 'priloz'].includes(verb)
   ) {
     const item = findMatchingItem(rest, api.state.inventory);
     const target = findMatchingHotspot(rest, room, api);
@@ -169,7 +255,7 @@ export function executeParserCommand(
       api.state.desertThirst = 0;
       api.playSfx('pickup');
       api.addScore('drink_water', 5, 'Zahnal jsi žízeň v poušti (+5 bodů)');
-      api.say('Zhluboka ses napil osvěžující vody z Polní čutory! Žízeň je pryč.');
+      api.say('Zhluboka ses napil vody z Polní čutory! Žízeň je pryč.');
       return;
     }
     if (item && !target) {
@@ -177,13 +263,15 @@ export function executeParserCommand(
       return;
     }
     if (item && target) {
-      api.say(`Použít „${ITEMS[item].name}“ na „${target.name}“ nedává moc smysl.`);
+      api.say(`Použít „${ITEMS[item].name}“ na „${target.name}“ nijak nepomohlo.`);
       return;
     }
   }
 
   // Look at item or hotspot
-  if (verb === 'look' || verb === 'prozkoumej' || verb === 'prohledni' || verb === 'podivej' || verb === 'examine' || verb === 'l') {
+  if (
+    ['look', 'prozkoumej', 'prohledni', 'podivej', 'examine', 'l', 'mrkni', 'koukni', 'zkontroluj'].includes(verb)
+  ) {
     const target = findMatchingHotspot(rest, room, api);
     if (target) {
       if (target.onLook) target.onLook(api);
@@ -198,7 +286,7 @@ export function executeParserCommand(
   }
 
   // Talk to hotspot
-  if (verb === 'mluv' || verb === 'promluv' || verb === 'talk' || verb === 'speak' || verb === 'zeptej' || verb === 'ask') {
+  if (['mluv', 'promluv', 'talk', 'speak', 'zeptej', 'ask', 'rekni', 'pozdrav', 'zavolej'].includes(verb)) {
     const target = findMatchingHotspot(rest, room, api);
     if (target) {
       if (target.onTalk) target.onTalk(api);
@@ -208,7 +296,7 @@ export function executeParserCommand(
   }
 
   // Smell / Taste
-  if (verb === 'cichej' || verb === 'pricichni' || verb === 'smell') {
+  if (verb === 'cichej' || verb === 'pricichni' || verb === 'ocichej' || verb === 'smell') {
     const target = findMatchingHotspot(rest, room, api);
     if (target?.onSmell) {
       target.onSmell(api);
@@ -239,7 +327,9 @@ export function executeParserCommand(
   }
 
   // Walk / Go
-  if (verb === 'jdi' || verb === 'go' || verb === 'walk' || verb === 'vstup' || verb === 'enter' || verb === 'odejdi') {
+  if (
+    ['jdi', 'go', 'walk', 'vstup', 'enter', 'odejdi', 'projdi', 'vejdi', 'vyjdi', 'sjed', 'vyjed', 'vlet'].includes(verb)
+  ) {
     const target = findMatchingHotspot(rest, room, api);
     if (target) {
       if (target.onWalk) target.onWalk(api);
@@ -248,11 +338,13 @@ export function executeParserCommand(
     }
   }
 
-  // Take / Open / Push / Wear / Search / Buy -> maps to onDo!
+  // Take / Open / Push / Wear / Search / Buy / Drop boulder -> maps to onDo!
   if (
-    ['vezmi', 'seber', 'vem', 'get', 'take', 'otevri', 'open', 'zmackni', 'stiskni', 'push', 'press', 'prohledej', 'search', 'oblekni', 'wear', 'kup', 'buy', 'prodej', 'sell', 'nastup', 'nasedni', 'board', 'hraj', 'play'].includes(
-      verb
-    )
+    [
+      'vezmi', 'seber', 'vem', 'get', 'take', 'otevri', 'open', 'zmackni', 'stiskni', 'push', 'press',
+      'prohledej', 'search', 'oblekni', 'wear', 'kup', 'buy', 'prodej', 'sell', 'nastup', 'nasedni',
+      'board', 'hraj', 'play', 'shod', 'strc', 'zatlac', 'vlez', 'schovej', 'pomoz', 'vylom', 'vymontuj',
+    ].includes(verb)
   ) {
     const target = findMatchingHotspot(rest, room, api);
     if (target) {
@@ -263,7 +355,7 @@ export function executeParserCommand(
     }
   }
 
-  // Fallback: maybe user just typed a hotspot name directly?
+  // Fallback: maybe user typed a hotspot name directly?
   const direct = findMatchingHotspot(norm, room, api);
   if (direct) {
     if (direct.onDo) direct.onDo(api);
