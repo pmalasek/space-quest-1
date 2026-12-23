@@ -228,7 +228,7 @@ export function executeParserCommand(
       api.state.flags.sq2BerriesRubbed = true;
       api.removeItem('sq2_berries');
       api.playSfx('acid');
-      api.addScore('sq2_rub_berries', 10, 'Potřel ses smradlavými bobulemi (+10 bodů)');
+      api.addScore('sq2_rub_berries', 5, 'Potřel ses smradlavými bobulemi (+5 bodů)');
       api.say('Rozmačkal jsi modré bobule a potřel se jimi od hlavy k patě! Žádná bažinná příšera se k tobě nepřiblíží!');
     } else {
       api.say('Nemáš u sebe žádné modré bobule.');
@@ -245,7 +245,7 @@ export function executeParserCommand(
     if (room.id === 'sq2_labion_clearing' && !api.state.flags.sq2BeastDistracted) {
       api.playSfx('beep');
       api.state.flags.sq2BeastDistracted = true;
-      api.addScore('sq2_distract_beast', 15, 'Odlákal jsi Teror-bestii vábničkou (+15 bodů)');
+      api.addScore('sq2_distract_beast', 10, 'Odlákal jsi Teror-bestii vábničkou (+10 bodů)');
       api.say('*FÍÍÍ-VŮŮŮŮ!* Zapískal jsi na Vábničku! Teror-bestie se zamilovala do kvetoucí kapradiny a odhopkala stranou!');
     } else {
       api.playSfx('beep');
@@ -294,7 +294,7 @@ export function executeParserCommand(
       api.state.flags.sq2BerriesRubbed = true;
       api.removeItem('sq2_berries');
       api.playSfx('acid');
-      api.addScore('sq2_rub_berries', 10, 'Potřel ses smradlavými bobulemi (+10 bodů)');
+      api.addScore('sq2_rub_berries', 5, 'Potřel ses smradlavými bobulemi (+5 bodů)');
       api.say('Potřel ses rozmačkanými modrými bobulemi! Smrdíš příšerně — bažinná příšera se k tobě ani nepřiblíží!');
       return;
     }
@@ -302,7 +302,7 @@ export function executeParserCommand(
       if (room.id === 'sq2_labion_clearing' && !api.state.flags.sq2BeastDistracted) {
         api.playSfx('beep');
         api.state.flags.sq2BeastDistracted = true;
-        api.addScore('sq2_distract_beast', 15, 'Odlákal jsi Teror-bestii vábničkou (+15 bodů)');
+        api.addScore('sq2_distract_beast', 10, 'Odlákal jsi Teror-bestii vábničkou (+10 bodů)');
         api.say('*FÍÍÍ-VŮŮŮŮ!* Zapískal jsi na Vábničku! Teror-bestie se zamilovala do kapradiny a uvolnila cestu!');
       } else {
         api.playSfx('beep');

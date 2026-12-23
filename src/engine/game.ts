@@ -116,28 +116,43 @@ export function createInitialFlags(): GameFlags {
 
     // Space Quest II
     sq2DockCleaned: false,
+    sq2LockerPinKnown: false,
+    sq2PaperclipTaken: false,
     sq2LockerOpen: false,
     sq2LockerLooted: false,
     sq2WhistleMailed: false,
     sq2Abducted: false,
+    sq2PanelPried: false,
     sq2ShuttleCrashed: false,
     sq2RopeTaken: false,
     sq2BerriesTaken: false,
     sq2BerriesRubbed: false,
+    sq2ResinTaken: false,
+    sq2FlintTaken: false,
+    sq2HunterTrapped: false,
+    sq2HunterEscaped: false,
+    sq2MacheteTaken: false,
     sq2ReedTaken: false,
     sq2GemTaken: false,
     sq2PlantWilted: false,
+    sq2RootChopped: false,
     sq2CaveLit: false,
     sq2CardTaken: false,
+    sq2FuseTaken: false,
     sq2ChasmCrossed: false,
     sq2BeastDistracted: false,
     sq2DroidDistracted: false,
     sq2ShuttleLaunched: false,
+    sq2FlightCompleted: false,
     sq2MaskTaken: false,
     sq2MaskWorn: false,
     sq2PlungerTaken: false,
+    sq2LaserPinKnown: false,
+    sq2SteamSealed: false,
     sq2ClonesSabotaged: false,
     sq2ManualTaken: false,
+    sq2FuseInstalled: false,
+    sq2LasersDisabled: false,
     sq2ShaftCleared: false,
     sq2VohaulShrunk: false,
     sq2JarEscaped: false,
@@ -171,7 +186,7 @@ export function createInitialState(gameId: GameId = 'sq1'): GameState {
     selectedVerb: 'smart',
     selectedItem: null,
     score: 0,
-    maxScore: isSq2 ? 250 : 242,
+    maxScore: EPISODES[gameId].maxScore,
     awardedPoints: [],
     buckazoids: 0,
     deaths: 0,
@@ -421,7 +436,7 @@ export class SpaceQuestEngine {
       restored.hazard.spiderX = 292;
       restored.hazard.spiderY = 126;
       restored.hazard.acidDropY = 48;
-      if (restored.roomId === 'kerona_skimmer') {
+      if (restored.roomId === 'kerona_skimmer' || restored.roomId === 'sq2_space_approach') {
         restored.hazard.skimmerX = 160;
         restored.hazard.skimmerProgress = 0;
         restored.hazard.skimmerHp = 3;
@@ -804,7 +819,7 @@ export class SpaceQuestEngine {
     this.state.flags.sq2BerriesRubbed = true;
     this.api.removeItem('sq2_berries');
     this.playSfx('acid');
-    this.api.addScore('sq2_rub_berries', 10, 'Potřel ses smradlavými bobulemi (+10 bodů)');
+    this.api.addScore('sq2_rub_berries', 5, 'Potřel ses smradlavými bobulemi (+5 bodů)');
     this.notifyUI();
     this.api.say(
       'Rozmačkal jsi modré bobule a důkladně se jejich šťávou potřel od hlavy až k patě! Teď smrdíš tak příšerně, že se k tobě žádná bažinná příšera ani nepřiblíží!'
@@ -819,7 +834,7 @@ export class SpaceQuestEngine {
     if (this.state.roomId === 'sq2_labion_clearing' && !this.state.flags.sq2BeastDistracted) {
       this.playSfx('beep');
       this.state.flags.sq2BeastDistracted = true;
-      this.api.addScore('sq2_distract_beast', 15, 'Odlákal jsi Teror-bestii vábničkou (+15 bodů)');
+      this.api.addScore('sq2_distract_beast', 10, 'Odlákal jsi Teror-bestii vábničkou (+10 bodů)');
       this.notifyUI();
       this.api.say(
         'Z plných plic jsi zapískal na Vábničku na Teror-bestii! *FÍÍÍ-VŮŮŮŮ!*\n\nZuřivá bestie se okamžitě zamilovala do kvetoucí kapradiny v pozadí a odhopkala za ní! Cesta na východ k přistávací rampě je volná!'
@@ -1052,11 +1067,19 @@ export class SpaceQuestEngine {
         y: Math.max(148, Math.min(158, y)),
       };
     }
+    // Keep Roger suspended in Hunter's net until he cuts free with flint!
+    if (this.state.roomId === 'sq2_labion_hunter' && this.state.flags.sq2HunterTrapped && !this.state.flags.sq2HunterEscaped) {
+      return { x: 160, y: 104 };
+    }
     const b = this.currentRoom.walkBounds;
-    return {
-      x: Math.max(b.minX, Math.min(b.maxX, x)),
-      y: Math.max(b.minY, Math.min(b.maxY, y)),
-    };
+    let cx = Math.max(b.minX, Math.min(b.maxX, x));
+    const cy = Math.max(b.minY, Math.min(b.maxY, y));
+    // Active laser grid splits Asteroid Security room cleanly into West & East sides!
+    if (this.state.roomId === 'sq2_asteroid_security' && !this.state.flags.sq2LasersDisabled) {
+      if (this.state.roger.x < 128) cx = Math.min(114, cx);
+      else cx = Math.max(144, cx);
+    }
+    return { x: cx, y: cy };
   }
 
   private walkTo(x: number, y: number, onArrive?: () => void): void {
@@ -1353,8 +1376,8 @@ export class SpaceQuestEngine {
         rect(ctx, 0, 0, VIEW_W, VIEW_H, `rgba(255, 110, 30, ${0.05 + thirstAlpha})`);
       } else if (room.id === 'ulence_bar') {
         rect(ctx, 0, 0, VIEW_W, VIEW_H, 'rgba(130, 50, 180, 0.05)');
-      } else if (room.id === 'sq2_labion_swamp') {
-        rect(ctx, 0, 0, VIEW_W, VIEW_H, 'rgba(20, 140, 100, 0.06)');
+      } else if (room.id === 'sq2_labion_swamp' || room.id === 'sq2_labion_underwater') {
+        rect(ctx, 0, 0, VIEW_W, VIEW_H, room.id === 'sq2_labion_underwater' ? 'rgba(20, 180, 170, 0.1)' : 'rgba(20, 140, 100, 0.06)');
       }
     }
 

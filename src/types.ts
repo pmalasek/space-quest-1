@@ -40,24 +40,35 @@ export type RoomId =
   | 'deltaur_generator'
   | 'deltaur_escape'
   | 'ending_xenon'
-  // === SPACE QUEST II: VOHAUL'S REVENGE ===
-  // Act I - Orbital Station 4 & Abduction (4 rooms)
+  // === SPACE QUEST II: VOHAUL'S REVENGE (30 rooms!) ===
+  // Act I - Orbital Station 4 & Abduction (6 rooms)
   | 'sq2_station_dock'
-  | 'sq2_station_locker'
   | 'sq2_station_corridor'
+  | 'sq2_station_office'
+  | 'sq2_station_locker'
+  | 'sq2_station_airlock'
   | 'sq2_prison_shuttle'
-  // Act II - Planet Labion (7 rooms)
+  // Act II - Planet Labion & Asteroid Flight (13 rooms)
   | 'sq2_labion_crash'
+  | 'sq2_labion_spores'
+  | 'sq2_labion_hunter'
   | 'sq2_labion_swamp'
+  | 'sq2_labion_underwater'
   | 'sq2_labion_jungle'
+  | 'sq2_labion_root'
   | 'sq2_labion_cave'
+  | 'sq2_labion_labyrinth'
   | 'sq2_labion_chasm'
   | 'sq2_labion_clearing'
   | 'sq2_labion_pad'
-  // Act III - Vohaul's Asteroid & Ending (8 rooms)
+  | 'sq2_space_approach'
+  // Act III - Vohaul's Asteroid & Ending (11 rooms)
   | 'sq2_asteroid_hangar'
   | 'sq2_asteroid_corridor'
+  | 'sq2_asteroid_restroom'
+  | 'sq2_asteroid_vents'
   | 'sq2_asteroid_clones'
+  | 'sq2_asteroid_security'
   | 'sq2_asteroid_shaft'
   | 'sq2_vohaul_chamber'
   | 'sq2_vohaul_jar'
@@ -85,17 +96,22 @@ export type ItemId =
   | 'pulseray'
   | 'grenade'
   | 'remote_control'
-  // Space Quest II
+  // Space Quest II (18 items!)
   | 'sq2_mop'
+  | 'sq2_paperclip'
   | 'sq2_order_form'
   | 'sq2_whistle'
   | 'sq2_jockstrap'
   | 'sq2_rubiks_cube'
   | 'sq2_rope'
   | 'sq2_berries'
+  | 'sq2_resin'
+  | 'sq2_flint'
+  | 'sq2_machete'
   | 'sq2_reed'
   | 'sq2_glow_gem'
   | 'sq2_vohaul_card'
+  | 'sq2_fuse'
   | 'sq2_plunger'
   | 'sq2_oxygen_mask'
   | 'sq2_manual';
@@ -293,30 +309,45 @@ export interface GameFlags {
   // === SPACE QUEST II FLAGS ===
   // Act 1 - Station 4 & Abduction
   sq2DockCleaned: boolean;
+  sq2LockerPinKnown: boolean;
+  sq2PaperclipTaken: boolean;
   sq2LockerOpen: boolean;
   sq2LockerLooted: boolean;
   sq2WhistleMailed: boolean;
   sq2Abducted: boolean;
+  sq2PanelPried: boolean;
   sq2ShuttleCrashed: boolean;
-  // Act 2 - Planet Labion
+  // Act 2 - Planet Labion & Space Flight
   sq2RopeTaken: boolean;
   sq2BerriesTaken: boolean;
   sq2BerriesRubbed: boolean;
+  sq2ResinTaken: boolean;
+  sq2FlintTaken: boolean;
+  sq2HunterTrapped: boolean;
+  sq2HunterEscaped: boolean;
+  sq2MacheteTaken: boolean;
   sq2ReedTaken: boolean;
   sq2GemTaken: boolean;
   sq2PlantWilted: boolean;
+  sq2RootChopped: boolean;
   sq2CaveLit: boolean;
   sq2CardTaken: boolean;
+  sq2FuseTaken: boolean;
   sq2ChasmCrossed: boolean;
   sq2BeastDistracted: boolean;
   sq2DroidDistracted: boolean;
   sq2ShuttleLaunched: boolean;
+  sq2FlightCompleted: boolean;
   // Act 3 - Vohaul's Asteroid
   sq2MaskTaken: boolean;
   sq2MaskWorn: boolean;
   sq2PlungerTaken: boolean;
+  sq2LaserPinKnown: boolean;
+  sq2SteamSealed: boolean;
   sq2ClonesSabotaged: boolean;
   sq2ManualTaken: boolean;
+  sq2FuseInstalled: boolean;
+  sq2LasersDisabled: boolean;
   sq2ShaftCleared: boolean;
   sq2VohaulShrunk: boolean;
   sq2JarEscaped: boolean;

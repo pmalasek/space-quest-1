@@ -1477,3 +1477,96 @@ export function drawAlienSirenSprite(ctx: CanvasRenderingContext2D, x: number, y
   drawSpriteAnchored(ctx, sprite, x, y + bob, 1.0, 1.35);
 }
 
+// 8. LABION ROOT MONSTER (Living Tangled Jungle Roots!)
+const ROOT_PAL: Palette = {
+  o: '#100c08',
+  B: '#9a5c32', // bark highlight
+  b: '#6a3c22', // bark mid
+  d: '#3c2010', // bark dark
+  G: '#64d868', // glowing moss
+  R: '#ff4848', // angry eyes
+  Y: '#ffff55', // glowing spores
+};
+
+const ROOT_MONSTER_ALIVE: string[] = [
+  '.....oo......oo.....',
+  '....oBbo....obBo....',
+  '...oBbbboooobbbBo...',
+  '..oBbbGGGGGGGGbbBo..',
+  '.oBbdbbbbbbbbbbdbBo.',
+  '.oBbdRRbbbbbbRRdbBo.',
+  '.oBbdYYbbbbbbYYdbBo.',
+  '..oBdbbbddddbbbdbBo.',
+  '.ooBbbbdooooodbbbBoo',
+  'oBBbdbbbboobbbbdbBBo',
+  'oBbdoBbbdbbdbbBodBbo',
+  '.oo.oBbd.oo.dbBo.oo.',
+  '...oBbd......dbBo...',
+  '..oBbdo......odbBo..',
+  '..oooo........oooo..',
+];
+
+const ROOT_MONSTER_CHOPPED: string[] = [
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....ooo......ooo....',
+  '..ooBBbo....obBBoo..',
+  '.oBbbddo....oddbbBo.',
+  'oBbddo........oddbBo',
+  'ooooo..........ooooo',
+];
+
+export function drawRootMonsterSprite(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  time: number,
+  chopped: boolean
+): void {
+  const sway = chopped ? 0 : Math.sin(time * 5) * 1.4;
+  const sprite = bakeSprite(chopped ? 'root_chopped' : 'root_alive', chopped ? ROOT_MONSTER_CHOPPED : ROOT_MONSTER_ALIVE, ROOT_PAL);
+  drawSpriteAnchored(ctx, sprite, x + sway, y, 1.0, 1.65);
+}
+
+// 9. VOHAUL SHUTTLE (Top-Down Arcade Minigame Sprite!)
+const SHUTTLE_TOP_PAL: Palette = {
+  o: '#10141c',
+  W: '#e8f0ff', // bright hull
+  M: '#909eb4', // mid steel
+  d: '#485468', // shadow steel
+  R: '#cc343c', // crimson stripe
+  C: '#88f4ff', // canopy highlight
+  c: '#2880b8', // canopy mid
+  F: '#ff8828', // engine flame
+  Y: '#ffff55', // flame core
+};
+
+const SHUTTLE_TOPDOWN: string[] = [
+  '........oo........',
+  '.......oWWo.......',
+  '......oWMMWo......',
+  '.....oWCCCCWo.....',
+  '.....oWcCCcWo.....',
+  '....oWWccccWWo....',
+  '...oWRRMMMMRRWo...',
+  '..oWWRRMMMMRRWWo..',
+  '.oWMMRRMMMMRRMMWo.',
+  'oWMMdRRMMMMRRdMMWo',
+  'oWdddRRMMMMRRdddWo',
+  '.oooo..oMMo..oooo.',
+  '.......oFFo.......',
+  '.......oYYo.......',
+];
+
+export function drawShuttleTopDownSprite(ctx: CanvasRenderingContext2D, x: number, y: number, time: number): void {
+  const sprite = bakeSprite('shuttle_topdown', SHUTTLE_TOPDOWN, SHUTTLE_TOP_PAL);
+  const jitter = Math.sin(time * 24) * 0.6;
+  drawSpriteAnchored(ctx, sprite, x, y + 12 + jitter, 1.0, 1.4);
+}
+

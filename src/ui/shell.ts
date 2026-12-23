@@ -136,6 +136,8 @@ export function mountGameShell(root: HTMLElement): void {
             </div>
             <div class="sq-code-pill hidden" id="sq-cartridge-pill">📼 Kazeta v archivu: <strong>ASTRAL BODY</strong></div>
             <div class="sq-code-pill hidden" id="sq-code-pill">🔑 Kód generátoru: <strong>6858</strong></div>
+            <div class="sq-code-pill hidden" id="sq-pin42-pill">🔢 PIN skříňky #42: <strong>4207</strong></div>
+            <div class="sq-code-pill hidden" id="sq-laserpin-pill">🔐 PIN laserů: <strong>7391</strong></div>
             <div class="sq-code-pill hidden" id="sq-enlarge-pill">📖 Heslo Zvětšovače: <strong>ENLARGE</strong></div>
             <div class="sq-quick-keys">
               <span><b>Klik na zem</b> chůze</span>
@@ -182,6 +184,8 @@ export function mountGameShell(root: HTMLElement): void {
   const inspActions = root.querySelector<HTMLDivElement>('#sq-insp-actions')!;
   const codePill = root.querySelector<HTMLDivElement>('#sq-code-pill')!;
   const cartridgePill = root.querySelector<HTMLDivElement>('#sq-cartridge-pill')!;
+  const pin42Pill = root.querySelector<HTMLDivElement>('#sq-pin42-pill')!;
+  const laserPinPill = root.querySelector<HTMLDivElement>('#sq-laserpin-pill')!;
   const enlargePill = root.querySelector<HTMLDivElement>('#sq-enlarge-pill')!;
   const drinkBtn = root.querySelector<HTMLButtonElement>('#btn-insp-drink')!;
   const rubBtn = root.querySelector<HTMLButtonElement>('#btn-insp-rub')!;
@@ -912,6 +916,16 @@ export function mountGameShell(root: HTMLElement): void {
               : ''
           }
           ${
+            engine.state.gameId === 'sq2' && engine.state.flags.sq2LockerPinKnown && !engine.state.flags.sq2LockerOpen
+              ? `<p class="sq-code-note">🔢 PIN skříňky #42: <strong>4207</strong>.</p>`
+              : ''
+          }
+          ${
+            engine.state.gameId === 'sq2' && engine.state.flags.sq2LaserPinKnown && !engine.state.flags.sq2LasersDisabled
+              ? `<p class="sq-code-note">🔐 PIN laserové mříže: <strong>7391</strong>.</p>`
+              : ''
+          }
+          ${
             engine.state.gameId === 'sq2' && engine.state.flags.sq2ManualTaken
               ? `<p class="sq-code-note">📖 Heslo Zvětšovacího paprsku: <strong>ENLARGE</strong>.</p>`
               : ''
@@ -963,9 +977,9 @@ export function mountGameShell(root: HTMLElement): void {
     const mins = Math.floor(s.playTimeSeconds / 60);
     const secs = Math.floor(s.playTimeSeconds % 60);
     const rank = isSq2
-      ? s.score >= 235
+      ? s.score >= 280
         ? '🏆 Legendární Přemožitel Vohaula'
-        : s.score >= 190
+        : s.score >= 220
           ? '⭐ Galaktický Mistr Plunžru'
           : '🧹 Přeživší Džungle Labionu'
       : s.score >= 220
@@ -1212,6 +1226,8 @@ export function mountGameShell(root: HTMLElement): void {
       codePill.classList.add('hidden');
     }
 
+    pin42Pill.classList.toggle('hidden', !(isSq2 && state.flags.sq2LockerPinKnown && !state.flags.sq2LockerOpen));
+    laserPinPill.classList.toggle('hidden', !(isSq2 && state.flags.sq2LaserPinKnown && !state.flags.sq2LasersDisabled));
     enlargePill.classList.toggle('hidden', !(isSq2 && state.flags.sq2ManualTaken));
 
     const activeTimer = getActiveCountdown(state, room);

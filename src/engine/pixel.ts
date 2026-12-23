@@ -9,8 +9,10 @@ import {
   drawInsuranceSalesmanSprite,
   drawOratSprite,
   drawRogerSprite,
+  drawRootMonsterSprite,
   drawSarienGuardSprite,
   drawShadyTraderSprite,
+  drawShuttleTopDownSprite,
   drawSkimmerSprite,
   drawSpiderDroidSprite,
   drawSwampMonsterSprite,
@@ -291,6 +293,14 @@ export function drawInsuranceSalesman(ctx: CanvasRenderingContext2D, x: number, 
 
 export function drawAlienSiren(ctx: CanvasRenderingContext2D, x: number, y: number, time: number): void {
   drawAlienSirenSprite(ctx, x, y, time);
+}
+
+export function drawRootMonster(ctx: CanvasRenderingContext2D, x: number, y: number, time: number, chopped = false): void {
+  drawRootMonsterSprite(ctx, x, y, time, chopped);
+}
+
+export function drawShuttleTopDown(ctx: CanvasRenderingContext2D, x: number, y: number, time: number): void {
+  drawShuttleTopDownSprite(ctx, x, y, time);
 }
 
 export function drawAlertLight(ctx: CanvasRenderingContext2D, x: number, y: number, time: number, urgent = false): void {

@@ -162,6 +162,14 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     smell: 'Voní po prestiži, mosazném leštidle a minimální mzdě.',
     taste: 'Trochu kovová příchuť slávy, ale jinak obyčejný hadr.',
   },
+  sq2_paperclip: {
+    id: 'sq2_paperclip',
+    name: 'Ocelová sponka na papír',
+    aliases: ['sponka', 'sponku', 'kancelarska sponka', 'kancelářská sponka', 'dratek', 'drátek', 'paperclip', 'clip'],
+    description: 'Pevná kancelářská sponka ze šéfova stolu. Každý správný vesmírný MacGyver ví, že se s ní dá vypáčit kryt nebo šroubek!',
+    smell: 'Kancelářská byrokracie a chladná ocel.',
+    taste: 'Kovová pachuť. Raději ji nepolykej.',
+  },
   sq2_order_form: {
     id: 'sq2_order_form',
     name: 'Objednávka píšťalky',
@@ -210,6 +218,30 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     smell: 'Směs zkažených vajec, síry a bažinného tlení. Bažinné bestie to nesnáší!',
     taste: 'NEJEZ JE! Jsou příšerně hořké — patří na kůži jako repelent, ne do žaludku!',
   },
+  sq2_resin: {
+    id: 'sq2_resin',
+    name: 'Lepivá džunglová pryskyřice',
+    aliases: ['pryskyrice', 'pryskyřice', 'miza', 'míza', 'lepidlo', 'smola', 'resin', 'sap'],
+    description: 'Extrémně hustá, žáruvzdorná mimozemská pryskyřice z Údolí hub. Dokonale zalepí jakoukoliv díru či prasklé parní potrubí!',
+    smell: 'Sladká borovice smíchaná s průmyslovým epoxidem.',
+    taste: 'Málem sis slepil horní a dolní čelist dohromady!',
+  },
+  sq2_flint: {
+    id: 'sq2_flint',
+    name: 'Ostrý vulkanický pazourek',
+    aliases: ['pazourek', 'kamen', 'kámen', 'ostry kamen', 'ostrý kámen', 'flint', 'stone'],
+    description: 'Břitce ostrý úlomek sopečného skla z Údolí hub. Přeřízne silná lana a sítě jako máslo!',
+    smell: 'Vlhký mech a sopečný prach.',
+    taste: 'Velmi tvrdé a velmi ostré. Au!',
+  },
+  sq2_machete: {
+    id: 'sq2_machete',
+    name: 'Lovecká mačeta',
+    aliases: ['maceta', 'mačeta', 'nuz', 'nůž', 'sekyra', 'cepel', 'machete', 'blade', 'knife'],
+    description: 'Těžká mimozemská lovecká mačeta ukořistěná z tábora domorodého lovce. Přesekne i ty nejhouževnatější živé kořeny!',
+    smell: 'Pryskyřice, železo a divoká džungle.',
+    taste: 'Olizovat ostří mačety je skvělý způsob, jak zkrátit jazyk o polovinu.',
+  },
   sq2_reed: {
     id: 'sq2_reed',
     name: 'Duté rákosové stéblo',
@@ -233,6 +265,14 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     description: 'Šifrovaná přístupová karta Sludga Vohaula. Otevírá jeho orbitální raketoplány i bezpečnostní přepážky na asteroidu!',
     smell: 'Jemný zápach temné tyranie a magnetické pásky.',
     taste: 'Chutná po padoušském egocentrismu.',
+  },
+  sq2_fuse: {
+    id: 'sq2_fuse',
+    name: 'Plazmová pojistka',
+    aliases: ['pojistka', 'pojistku', 'plazmova pojistka', 'plazmová pojistka', 'trubice', 'fuse', 'cell'],
+    description: 'Vysokonapěťová pojistka s modrým plazmovým jádrem z podzemí Labionu. Dokáže oživit vypnutý bezpečnostní terminál!',
+    smell: 'Jemný pach ozónu a nabitých iontů.',
+    taste: 'BZZZT! Mravenčení na jazyku potvrzuje, že je plně nabitá.',
   },
   sq2_plunger: {
     id: 'sq2_plunger',
@@ -414,6 +454,13 @@ export function drawItemIcon(ctx: CanvasRenderingContext2D, id: ItemId, size = 3
       px(8, 14, 2, 2, '#e8c040');
       px(11, 14, 2, 2, '#e8c040');
       break;
+    case 'sq2_paperclip':
+      px(5, 2, 6, 2, '#c8d4e4');
+      px(4, 3, 2, 10, '#98a8bc');
+      px(10, 3, 2, 8, '#c8d4e4');
+      px(5, 12, 5, 2, '#c8d4e4');
+      px(7, 5, 2, 6, '#e8f4ff');
+      break;
     case 'sq2_order_form':
       px(3, 2, 10, 12, '#f0ecd8');
       px(4, 4, 8, 1, '#3050a8');
@@ -466,6 +513,27 @@ export function drawItemIcon(ctx: CanvasRenderingContext2D, id: ItemId, size = 3
       px(5, 6, 1, 1, '#a0d0ff');
       px(9, 7, 1, 1, '#a0d0ff');
       break;
+    case 'sq2_resin':
+      px(6, 2, 4, 3, '#f8d448');
+      px(4, 5, 8, 5, '#d89820');
+      px(3, 8, 10, 5, '#b87014');
+      px(5, 13, 6, 2, '#884c0c');
+      px(6, 6, 2, 3, '#fff4a0');
+      break;
+    case 'sq2_flint':
+      px(7, 2, 3, 3, '#98a8bc');
+      px(5, 5, 6, 4, '#607084');
+      px(4, 9, 8, 4, '#384454');
+      px(6, 13, 4, 2, '#202834');
+      px(8, 4, 2, 5, '#e8f4ff');
+      break;
+    case 'sq2_machete':
+      px(2, 10, 4, 4, '#7a4820');
+      px(4, 9, 2, 2, '#d89820');
+      px(6, 7, 4, 3, '#a0b0c4');
+      px(9, 4, 5, 4, '#d8e6f4');
+      px(12, 2, 3, 3, '#ffffff');
+      break;
     case 'sq2_reed':
       px(7, 1, 2, 14, '#58b848');
       px(8, 2, 1, 12, '#88e868');
@@ -486,6 +554,12 @@ export function drawItemIcon(ctx: CanvasRenderingContext2D, id: ItemId, size = 3
       px(4, 6, 3, 4, '#55ff55');
       px(8, 6, 4, 1, '#f0d040');
       px(8, 8, 4, 1, '#ffffff');
+      break;
+    case 'sq2_fuse':
+      px(5, 2, 6, 2, '#c8d4e4');
+      px(6, 4, 4, 8, '#2898e8');
+      px(7, 5, 2, 6, '#98f4ff');
+      px(5, 12, 6, 2, '#c8d4e4');
       break;
     case 'sq2_plunger':
       px(7, 1, 2, 9, '#d89850');
