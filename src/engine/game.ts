@@ -16,7 +16,7 @@ import {
 } from '../types';
 import { audio } from './audio';
 import { executeParserCommand } from './parser';
-import { VIEW_H, VIEW_W, drawRoger, rect, strokeRect } from './pixel';
+import { RENDER_SCALE, VIEW_H, VIEW_W, drawRoger, rect, strokeRect } from './pixel';
 import { preloadAllScenes } from './scenes';
 
 const SAVE_PREFIX = 'sq1_vga_save_slot_';
@@ -169,8 +169,8 @@ export class SpaceQuestEngine {
 
   constructor(canvas: HTMLCanvasElement, hooks: UIHooks) {
     this.canvas = canvas;
-    this.canvas.width = VIEW_W;
-    this.canvas.height = VIEW_H;
+    this.canvas.width = VIEW_W * RENDER_SCALE;
+    this.canvas.height = VIEW_H * RENDER_SCALE;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Could not acquire 2D canvas context');
     this.ctx = ctx;
@@ -933,6 +933,8 @@ export class SpaceQuestEngine {
 
   private render(): void {
     const ctx = this.ctx;
+    ctx.save();
+    ctx.scale(RENDER_SCALE, RENDER_SCALE);
     ctx.imageSmoothingEnabled = false;
     const room = this.currentRoom;
 
@@ -970,6 +972,18 @@ export class SpaceQuestEngine {
       room.renderFg(ctx, this.state, this.totalTime);
     }
 
+    // Subtle atmospheric lighting pass so sprites harmonize seamlessly with room ambiance!
+    if (this.state.started && !room.isMinigame) {
+      if (room.id === 'arcada_closet' || room.id === 'arcada_corridor' || room.id === 'deltaur_escape') {
+        const pulse = 0.04 + Math.max(0, Math.sin(this.totalTime * 7)) * 0.05;
+        rect(ctx, 0, 0, VIEW_W, VIEW_H, `rgba(255, 40, 40, ${pulse})`);
+      } else if (room.act === 2 && (room.id === 'kerona_crash' || room.id === 'kerona_desert' || room.id === 'ulence_street' || room.id === 'ulence_shop')) {
+        rect(ctx, 0, 0, VIEW_W, VIEW_H, 'rgba(255, 130, 40, 0.05)');
+      } else if (room.id === 'ulence_bar') {
+        rect(ctx, 0, 0, VIEW_W, VIEW_H, 'rgba(130, 50, 180, 0.05)');
+      }
+    }
+
     // Highlight active objects when Alt held, 🔍 Objekty toggled, or dragging/holding an item
     if (this.state.started && !room.isMinigame) {
       const showAll = this.showHotspotsPinned || this.showHotspotsHold;
@@ -998,6 +1012,8 @@ export class SpaceQuestEngine {
         }
       }
     }
+
+    ctx.restore();
   }
 
   private notifyUI(): void {

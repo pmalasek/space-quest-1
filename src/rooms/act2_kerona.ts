@@ -799,8 +799,8 @@ export const ACT2_ROOMS: RoomDef[] = [
       }
       // Animated 3-eyed Bartender behind the bar!
       drawAlienBartender(ctx, 114, 102, time);
-      // Animated Alien Cantina Band on the neon stage!
-      drawAlienBand(ctx, 224, 108, time);
+      // Animated Alien Cantina Band planted squarely on the wooden stage under the neon arch!
+      drawAlienBand(ctx, 224, 102, time);
       // Magnet stuck to the side of Slots-O-Death if rigged!
       if (state.flags.slotRigged) {
         orect(ctx, 265, 112, 8, 9, '#FF5555');

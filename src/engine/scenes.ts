@@ -43,7 +43,7 @@ export function drawSceneImage(ctx: CanvasRenderingContext2D, id: RoomId): boole
     return false;
   }
   ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'low';
+  ctx.imageSmoothingQuality = 'medium';
   ctx.drawImage(img, 0, 0, VIEW_W, VIEW_H);
   ctx.imageSmoothingEnabled = false;
   return true;
