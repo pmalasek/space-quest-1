@@ -10,6 +10,7 @@ import {
   rect,
 } from '../engine/pixel';
 import { drawSceneImage } from '../engine/scenes';
+import { drawFoldingLadderProp, drawInvisBeltProp, drawThermalDetonatorProp } from '../engine/props';
 import {
   drawAluminumMallard,
   drawFesterBlatzSprite,
@@ -717,10 +718,7 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
 
       // Dropped Invisibility Belt gleaming on floor after defeating Terminator!
       if (state.flags.sq3TerminatorDefeated && !state.flags.sq3BeltTaken) {
-        vgaRadialGlow(ctx, 192, 148, 2, 18, 'rgba(85, 255, 255, 0.55)');
-        orect(ctx, 181, 144, 22, 8, '#384860');
-        rect(ctx, 189, 143, 6, 10, '#55ffff');
-        rect(ctx, 191, 145, 2, 6, '#ffffff');
+        drawInvisBeltProp(ctx, 192, 148, time);
       }
     },
     hotspots: [
@@ -990,21 +988,11 @@ export const SQ3_ACT2_ROOMS: RoomDef[] = [
       }
       // Thermal Detonator glowing right on top of the left ScumSoft crate!
       if (!state.flags.sq3DetonatorTaken) {
-        const pulse = 0.6 + Math.sin(time * 6) * 0.4;
-        vgaRadialGlow(ctx, 28, 97, 1, 12, `rgba(255, 70, 50, ${pulse * 0.6})`);
-        circle(ctx, 28, 97, 5, '#485468');
-        circle(ctx, 28, 97, 3, '#ff3838');
-        rect(ctx, 27, 96, 2, 2, '#ffff88');
+        drawThermalDetonatorProp(ctx, 28, 97, time);
       }
       // Folding aluminum ladder leaning neatly beside the tent!
       if (!state.flags.sq3LadderTaken) {
-        line(ctx, 114, 86, 108, 125, '#18202c', 4);
-        line(ctx, 125, 86, 119, 125, '#18202c', 4);
-        line(ctx, 114, 86, 108, 125, '#c8d8ec', 2);
-        line(ctx, 125, 86, 119, 125, '#c8d8ec', 2);
-        for (let i = 0; i < 5; i++) {
-          line(ctx, 113 - i * 1.2, 92 + i * 7, 124 - i * 1.2, 92 + i * 7, '#eef6ff', 1.5);
-        }
+        drawFoldingLadderProp(ctx, 116, 105);
       }
     },
     hotspots: [

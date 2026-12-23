@@ -18,6 +18,14 @@ import {
   rect,
 } from '../engine/pixel';
 import { drawSceneImage } from '../engine/scenes';
+import {
+  drawFlintProp,
+  drawFuseProp,
+  drawGlowCrystalProp,
+  drawKeycardProp,
+  drawMacheteProp,
+  drawRopeProp,
+} from '../engine/props';
 
 function drawLabionSpores(ctx: CanvasRenderingContext2D, time: number): void {
   for (let i = 0; i < 8; i++) {
@@ -36,7 +44,15 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
     title: 'Labion – Místo havárie',
     subtitle: 'Vrak transportéru v mimozemské džungli',
     music: 'labion',
-    walkBounds: { minX: 16, maxX: 300, minY: 132, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
+    walkBounds: {
+      minX: 16,
+      maxX: 300,
+      minY: 140,
+      maxY: 174,
+      scaleMin: 0.85,
+      scaleMax: 1.08,
+      obstacles: [{ x: 242, y: 120, w: 78, h: 24 }],
+    },
     defaultSpawn: { x: 162, y: 158 },
     onEnter: (api, from) => {
       if (from === 'sq2_prison_shuttle') {
@@ -60,16 +76,7 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
       }
 
       if (!state.flags.sq2RopeTaken) {
-        line(ctx, 116, 106, 128, 136, '#000000', 4);
-        line(ctx, 116, 106, 128, 136, '#E0B870', 2);
-        orect(ctx, 122, 132, 12, 8, '#C89850');
-      }
-
-      if (!state.flags.sq2BerriesTaken) {
-        circle(ctx, 236, 112, 3, '#3868FF');
-        circle(ctx, 248, 108, 3, '#5588FF');
-        circle(ctx, 256, 116, 3, '#3868FF');
-        circle(ctx, 242, 120, 3, '#5588FF');
+        drawRopeProp(ctx, 56, 128);
       }
 
       // West (Spore Valley), East (Deep Jungle), South (Swamp)
@@ -82,7 +89,7 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
         id: 'shuttle_wreck',
         name: 'Vrak transportéru a padákové lano',
         aliases: ['vrak', 'transportér', 'transporter', 'lano', 'padak', 'padák', 'rope', 'shuttle'],
-        rect: { x: 24, y: 84, w: 112, h: 56 },
+        rect: { x: 6, y: 46, w: 186, h: 84 },
         walkTo: { x: 118, y: 146 },
         doLabel: (s) => (s.flags.sq2RopeTaken ? 'Prohledat vrak' : 'Odříznout pevné lano z padáku'),
         onLook: (api) =>
@@ -106,8 +113,8 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
         id: 'berry_bush',
         name: 'Keř s modrými bobulemi',
         aliases: ['ker', 'keř', 'bobule', 'ovoce', 'berries', 'bush'],
-        rect: { x: 218, y: 94, w: 56, h: 36 },
-        walkTo: { x: 244, y: 138 },
+        rect: { x: 244, y: 74, w: 74, h: 66 },
+        walkTo: { x: 242, y: 146 },
         doLabel: (s) => (s.flags.sq2BerriesTaken ? 'Prohlédnout keř' : 'Natrhat modré bobule'),
         onLook: (api) =>
           api.say(
@@ -182,7 +189,7 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
     title: 'Labion – Údolí jedovatých hub',
     subtitle: 'Pýchavky • Pryskyřičný strom • Cesta k Táboru lovce',
     music: 'labion',
-    walkBounds: { minX: 24, maxX: 298, minY: 132, maxY: 174, scaleMin: 0.86, scaleMax: 1.08 },
+    walkBounds: { minX: 24, maxX: 298, minY: 138, maxY: 174, scaleMin: 0.86, scaleMax: 1.08 },
     defaultSpawn: { x: 282, y: 152 },
     renderBg: (ctx, state, time) => {
       if (!drawSceneImage(ctx, 'sq2_labion_spores')) {
@@ -196,9 +203,7 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
       }
       // Gleaming sharp flint stone on dark boulder if not taken!
       if (!state.flags.sq2FlintTaken) {
-        const glint = Math.sin(time * 7) > 0 ? '#FFFFFF' : '#98F4FF';
-        orect(ctx, 180, 150, 9, 7, '#607084');
-        rect(ctx, 183, 151, 3, 2, glint);
+        drawFlintProp(ctx, 184, 152);
       }
       // North exit arrow to Hunter's Camp & East back to Crash Site
       poly(ctx, [[106, 120], [114, 112], [122, 120]], '#55FF55');
@@ -209,8 +214,8 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
         id: 'sap_tree',
         name: 'Zářící pryskyřičný strom',
         aliases: ['strom', 'pryskyrice', 'pryskyřice', 'miza', 'míza', 'sap', 'resin', 'tree'],
-        rect: { x: 34, y: 66, w: 38, h: 66 },
-        walkTo: { x: 56, y: 140 },
+        rect: { x: 4, y: 18, w: 88, h: 114 },
+        walkTo: { x: 82, y: 144 },
         doLabel: (s) => (s.flags.sq2ResinTaken ? 'Prohlédnout kmen' : 'Seškrábnout Lepivou pryskyřici'),
         onLook: (api) =>
           api.say(
@@ -326,16 +331,9 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
       if (!drawSceneImage(ctx, 'sq2_labion_hunter')) {
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#1e4828', '#14341c');
       }
-      // Flickering campfire flame
-      const f = Math.sin(time * 12) * 2;
-      circle(ctx, 94, 142 + f * 0.4, 5, '#FF5520');
-      circle(ctx, 94, 141, 3, '#FFFF55');
-
       // Hunter's Machete leaning on trophy rack!
       if (!state.flags.sq2MacheteTaken) {
-        line(ctx, 250, 96, 260, 126, '#000000', 4);
-        line(ctx, 250, 96, 260, 126, '#D8E6F4', 2);
-        rect(ctx, 258, 122, 5, 6, '#7a4820');
+        drawMacheteProp(ctx, 256, 114);
       }
 
       // Overhead rope & back strands of Hunter's net (front mesh drawn in renderFg over Roger!)
@@ -609,12 +607,12 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
       const mx = 160 + Math.sin(time * 0.9) * 68;
       drawSwampMonster(ctx, mx, 62, time);
 
-      // Glowing Cyan Labionite Crystal embedded in coral reef!
+      // Glowing Cyan Labionite Crystal sparkle on right coral outcrop (x=282, y=110)!
       if (!state.flags.sq2GemTaken) {
-        const pulse = 9 + Math.sin(time * 6) * 3;
-        circle(ctx, 234, 130, pulse, 'rgba(85, 255, 255, 0.32)');
-        poly(ctx, [[234, 120], [241, 130], [234, 138], [227, 130]], '#55FFFF');
-        rect(ctx, 232, 125, 2, 6, '#FFFFFF');
+        const pulse = 0.5 + Math.sin(time * 6) * 0.4;
+        circle(ctx, 282, 110, 10 + pulse * 4, `rgba(85, 255, 235, ${pulse * 0.35})`);
+      } else {
+        ellipse(ctx, 282, 110, 15, 12, 'rgba(18, 32, 52, 0.88)');
       }
 
       // Surface arrow (Up)
@@ -625,8 +623,8 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
         id: 'underwater_crystal',
         name: 'Zářící krystal Labionitu v korálu',
         aliases: ['krystal', 'drahokam', 'labionit', 'koral', 'korál', 'crystal', 'gem'],
-        rect: { x: 206, y: 114, w: 56, h: 38 },
-        walkTo: { x: 222, y: 146 },
+        rect: { x: 256, y: 88, w: 54, h: 46 },
+        walkTo: { x: 246, y: 146 },
         doLabel: (s) => (s.flags.sq2GemTaken ? 'Prohlédnout prázdný korál' : 'Vylomit Zářící krystal Labionitu'),
         onLook: (api) =>
           api.say(
@@ -694,7 +692,7 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
     title: 'Labion – Hluboká džungle',
     subtitle: 'Masožravá Chňapavka • Vchod do Temné jeskyně',
     music: 'labion',
-    walkBounds: { minX: 18, maxX: 300, minY: 132, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
+    walkBounds: { minX: 18, maxX: 300, minY: 142, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
     defaultSpawn: { x: 38, y: 154 },
     renderBg: (ctx, state, time) => {
       if (!drawSceneImage(ctx, 'sq2_labion_jungle')) {
@@ -856,7 +854,7 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
     title: 'Labion – Hvozd Kořenové příšery',
     subtitle: 'Úzký průsmyk ovládaný živými kořeny',
     music: 'labion',
-    walkBounds: { minX: 18, maxX: 300, minY: 132, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
+    walkBounds: { minX: 18, maxX: 300, minY: 140, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
     defaultSpawn: { x: 38, y: 152 },
     renderBg: (ctx, state, time) => {
       if (!drawSceneImage(ctx, 'sq2_labion_root')) {
@@ -1141,15 +1139,12 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
       rect(ctx, 154, 135, 2, 2, '#101418');
       rect(ctx, 158, 135, 2, 2, '#101418');
       if (!state.flags.sq2CardTaken) {
-        const glint = Math.sin(time * 8) > 0 ? '#FFFFFF' : '#FF55FF';
-        orect(ctx, 178, 136, 10, 7, '#9020a8');
-        rect(ctx, 180, 138, 3, 3, glint);
+        drawKeycardProp(ctx, 182, 138, '#a838e8');
       }
 
       // Glowing blue Plasma Fuse on far-right crystal altar!
       if (!state.flags.sq2FuseTaken) {
-        orect(ctx, 254, 128, 14, 7, '#c8d4e4');
-        rect(ctx, 257, 129, 8, 5, Math.sin(time * 9) > 0 ? '#98F4FF' : '#2898E8');
+        drawFuseProp(ctx, 260, 130, time);
       }
 
       // Dripping green acid drops!
@@ -1230,21 +1225,21 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
     title: 'Labion – Bezedná propast',
     subtitle: 'Kaňon nad džunglí a převislá větev',
     music: 'labion',
-    walkBounds: { minX: 18, maxX: 98, minY: 134, maxY: 172, scaleMin: 0.86, scaleMax: 1.06 },
-    defaultSpawn: { x: 46, y: 150 },
+    walkBounds: { minX: 16, maxX: 84, minY: 86, maxY: 96, scaleMin: 0.78, scaleMax: 0.9 },
+    defaultSpawn: { x: 46, y: 92 },
     renderBg: (ctx, state, time) => {
       if (!drawSceneImage(ctx, 'sq2_labion_chasm')) {
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#682058', '#100c1c');
       }
       if (state.flags.sq2ChasmCrossed) {
         const sway = Math.sin(time * 2.4) * 6;
-        line(ctx, 158, 32, 158 + sway, 134, '#000000', 4);
-        line(ctx, 158, 32, 158 + sway, 134, '#E0B870', 2);
+        line(ctx, 158, 22, 158 + sway, 106, '#24180c', 3);
+        line(ctx, 158, 22, 158 + sway, 106, '#E0B870', 1.6);
       }
 
-      poly(ctx, [[16, 144], [5, 150], [16, 156]], '#FFFF55');
+      poly(ctx, [[16, 86], [5, 92], [16, 98]], '#FFFF55');
       if (state.flags.sq2ChasmCrossed) {
-        poly(ctx, [[304, 144], [315, 150], [304, 156]], '#FFFF55');
+        poly(ctx, [[304, 86], [315, 92], [304, 98]], '#FFFF55');
       }
     },
     hotspots: [
@@ -1252,8 +1247,8 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
         id: 'overhanging_branch',
         name: 'Silná převislá větev nad propastí',
         aliases: ['vetev', 'větev', 'strom', 'lano', 'branch', 'tree', 'swing'],
-        rect: { x: 100, y: 12, w: 104, h: 42 },
-        walkTo: { x: 88, y: 146 },
+        rect: { x: 84, y: 4, w: 148, h: 38 },
+        walkTo: { x: 74, y: 92 },
         doLabel: (s) => (s.flags.sq2ChasmCrossed ? 'Přehoupnout se na druhou stranu' : 'Prohlédnout větev'),
         onLook: (api) =>
           api.say(
@@ -1278,8 +1273,8 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
         id: 'chasm_abyss',
         name: 'Bezedná propast',
         aliases: ['propast', 'kanon', 'kaňon', 'dolu', 'skok', 'chasm', 'jump'],
-        rect: { x: 106, y: 106, w: 112, h: 74 },
-        walkTo: { x: 96, y: 152 },
+        rect: { x: 88, y: 80, w: 152, h: 100 },
+        walkTo: { x: 76, y: 92 },
         doLabel: (s) => (s.flags.sq2ChasmCrossed ? 'Přehoupnout se na laně' : 'Zkusit přeskočit propast'),
         onLook: (api) => api.say('Hluboká, zdánlivě bezedná propast. Přeskočit tohle bez lana by zvládl jen někdo s křídly.'),
         onDo: (api) => {
@@ -1306,8 +1301,8 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
         id: 'east_cliff',
         name: 'Východní okraj propasti (Mýtina)',
         aliases: ['vychod', 'východ', 'druha strana', 'druhá strana', 'utes', 'útes', 'east'],
-        rect: { x: 220, y: 116, w: 98, h: 64 },
-        walkTo: { x: 94, y: 150 },
+        rect: { x: 242, y: 74, w: 78, h: 96 },
+        walkTo: { x: 78, y: 92 },
         cursor: 'exit',
         walkLabel: (s) => (s.flags.sq2ChasmCrossed ? 'Přehoupnout se na Mýtinu' : 'Přeskočit (nebezpečné!)'),
         onLook: (api) => api.say('Druhá strana propasti. Za ní vidíš mýtinu a v dálce vrchol startovací rampy!'),
@@ -1326,8 +1321,8 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
         id: 'to_root',
         name: 'Zpět do Hvozdu Kořenové příšery (západ)',
         aliases: ['zapad', 'západ', 'zpet', 'zpět', 'hvozd', 'west'],
-        rect: { x: 0, y: 120, w: 26, h: 56 },
-        walkTo: { x: 22, y: 150 },
+        rect: { x: 0, y: 72, w: 28, h: 44 },
+        walkTo: { x: 22, y: 92 },
         cursor: 'exit',
         walkLabel: 'Zpět do Hvozdu',
         onLook: (api) => api.say('Cesta zpět na západ do Hvozdu Kořenové příšery.'),
@@ -1461,7 +1456,7 @@ export const SQ2_ACT2_ROOMS: RoomDef[] = [
     title: 'Labion – Přistávací rampa',
     subtitle: 'Vohaulův orbitální raketoplán • Strážný droid V-900',
     music: 'labion',
-    walkBounds: { minX: 18, maxX: 288, minY: 132, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
+    walkBounds: { minX: 18, maxX: 288, minY: 138, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
     defaultSpawn: { x: 42, y: 156 },
     renderBg: (ctx, state, time) => {
       if (!drawSceneImage(ctx, 'sq2_labion_pad')) {

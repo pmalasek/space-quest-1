@@ -24,7 +24,7 @@ import {
 
 export const VIEW_W = 320;
 export const VIEW_H = 184;
-export const RENDER_SCALE = 2; // Crisp 640x368 pixel-art stage!
+export const RENDER_SCALE = 4; // Native 1280x736 HD stage matching the 1280x736 VGA artwork 1:1!
 
 // Authentic Space Quest III (1989 SCI0) 16-Color EGA Palette
 export const EGA = {
@@ -77,7 +77,7 @@ export function strokeRect(
   ctx.fillRect(rx + rw - 1, ry, 1, rh);
 }
 
-// Helper for crisp black-ink outlined pixel rectangles (classic SCI0 look!)
+// Helper for crisp smooth HD ink-outlined rectangles (renders cleanly at 1280x736!)
 export function orect(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -85,16 +85,17 @@ export function orect(
   w: number,
   h: number,
   fill: string,
-  outline = '#000000'
+  outline = 'rgba(16, 18, 28, 0.88)'
 ): void {
-  const rx = Math.round(x);
-  const ry = Math.round(y);
-  const rw = Math.max(1, Math.round(w));
-  const rh = Math.max(1, Math.round(h));
-  ctx.fillStyle = outline;
-  ctx.fillRect(rx - 1, ry - 1, rw + 2, rh + 2);
+  ctx.save();
   ctx.fillStyle = fill;
-  ctx.fillRect(rx, ry, rw, rh);
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = 0.75;
+  ctx.beginPath();
+  ctx.roundRect(x, y, Math.max(0.5, w), Math.max(0.5, h), Math.min(1.2, w * 0.15, h * 0.15));
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
 }
 
 export function ditherRect(
@@ -126,14 +127,11 @@ export function circle(
   r: number,
   color: string
 ): void {
+  if (r <= 0) return;
   ctx.fillStyle = color;
-  const ix = Math.round(cx);
-  const iy = Math.round(cy);
-  const ir = Math.round(r);
-  for (let dy = -ir; dy <= ir; dy++) {
-    const dx = Math.floor(Math.sqrt(ir * ir - dy * dy));
-    ctx.fillRect(ix - dx, iy + dy, dx * 2 + 1, 1);
-  }
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 export function ellipse(
@@ -144,25 +142,20 @@ export function ellipse(
   ry: number,
   color: string
 ): void {
+  if (rx <= 0 || ry <= 0) return;
   ctx.fillStyle = color;
-  const icx = Math.round(cx);
-  const icy = Math.round(cy);
-  const irx = Math.max(1, Math.round(rx));
-  const iry = Math.max(1, Math.round(ry));
-  for (let dy = -iry; dy <= iry; dy++) {
-    const ratio = dy / iry;
-    const dx = Math.floor(irx * Math.sqrt(Math.max(0, 1 - ratio * ratio)));
-    ctx.fillRect(icx - dx, icy + dy, dx * 2 + 1, 1);
-  }
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 export function poly(ctx: CanvasRenderingContext2D, pts: Array<[number, number]>, color: string): void {
   if (pts.length < 3) return;
   ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.moveTo(Math.round(pts[0][0]), Math.round(pts[0][1]));
+  ctx.moveTo(pts[0][0], pts[0][1]);
   for (let i = 1; i < pts.length; i++) {
-    ctx.lineTo(Math.round(pts[i][0]), Math.round(pts[i][1]));
+    ctx.lineTo(pts[i][0], pts[i][1]);
   }
   ctx.closePath();
   ctx.fill();
@@ -177,29 +170,15 @@ export function line(
   color: string,
   thickness = 1
 ): void {
-  ctx.fillStyle = color;
-  let ix0 = Math.round(x0);
-  let iy0 = Math.round(y0);
-  const ix1 = Math.round(x1);
-  const iy1 = Math.round(y1);
-  const dx = Math.abs(ix1 - ix0);
-  const dy = Math.abs(iy1 - iy0);
-  const sx = ix0 < ix1 ? 1 : -1;
-  const sy = iy0 < iy1 ? 1 : -1;
-  let err = dx - dy;
-  while (true) {
-    ctx.fillRect(ix0, iy0, thickness, thickness);
-    if (ix0 === ix1 && iy0 === iy1) break;
-    const e2 = 2 * err;
-    if (e2 > -dy) {
-      err -= dy;
-      ix0 += sx;
-    }
-    if (e2 < dx) {
-      err += dx;
-      iy0 += sy;
-    }
-  }
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = thickness;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+  ctx.restore();
 }
 
 // =========================================================================
@@ -304,11 +283,18 @@ export function drawShuttleTopDown(ctx: CanvasRenderingContext2D, x: number, y: 
 }
 
 export function drawAlertLight(ctx: CanvasRenderingContext2D, x: number, y: number, time: number, urgent = false): void {
-  const on = Math.sin(time * (urgent ? 14 : 7)) > 0;
-  if (on) {
-    circle(ctx, x, y, urgent ? 15 : 11, 'rgba(255, 45, 45, 0.25)');
-    circle(ctx, x, y, 3, '#FF5555');
-  }
+  const pulse = 0.5 + 0.5 * Math.sin(time * (urgent ? 12 : 6));
+  if (pulse < 0.15) return;
+  const r = urgent ? 18 : 13;
+  const g = ctx.createRadialGradient(x, y, 0.5, x, y, r);
+  g.addColorStop(0, `rgba(255, 110, 90, ${pulse * 0.65})`);
+  g.addColorStop(0.45, `rgba(255, 45, 45, ${pulse * 0.25})`);
+  g.addColorStop(1, 'rgba(255, 30, 30, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  circle(ctx, x, y, 2.2, `rgba(255, 190, 170, ${pulse})`);
 }
 
 export function drawStarGeneratorForcefield(

@@ -14,6 +14,7 @@ import {
   strokeRect,
 } from '../engine/pixel';
 import { drawSceneImage } from '../engine/scenes';
+import { drawMopProp } from '../engine/props';
 
 export const ACT1_ROOMS: RoomDef[] = [
   // 1. BROOM CLOSET
@@ -42,10 +43,7 @@ export const ACT1_ROOMS: RoomDef[] = [
       drawAlertLight(ctx, 160, 22, time, true);
 
       if (!state.inventory.includes('mop')) {
-        line(ctx, 152, 74, 144, 134, '#000000', 4);
-        line(ctx, 152, 74, 144, 134, '#AA5500', 2);
-        orect(ctx, 138, 132, 12, 6, '#FFFFFF');
-        rect(ctx, 139, 134, 10, 2, '#AAAAAA');
+        drawMopProp(ctx, 145, 132, false);
       }
 
       if (state.flags.closetDoorOpen) {
@@ -188,15 +186,20 @@ export const ACT1_ROOMS: RoomDef[] = [
         }
       }
     },
-    renderBg: (ctx, _state, time) => {
+    renderBg: (ctx, state, time) => {
       if (!drawSceneImage(ctx, 'arcada_corridor')) {
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#303848', '#202634');
       }
       drawAlertLight(ctx, 26, 40, time, true);
       drawAlertLight(ctx, 290, 40, time, true);
-      drawDeadCrewman(ctx, 158, 146);
+      if (state.roger.y >= 146) {
+        drawDeadCrewman(ctx, 158, 146);
+      }
     },
     renderFg: (ctx, state, time) => {
+      if (state.roger.y < 146) {
+        drawDeadCrewman(ctx, 158, 146);
+      }
       if (state.hazard.sarienActive) {
         drawSarienGuard(ctx, state.hazard.sarienX, 152, 1.0, true, time * 5, true);
       }
@@ -399,7 +402,7 @@ export const ACT1_ROOMS: RoomDef[] = [
     music: 'arcada',
     walkBounds: { minX: 28, maxX: 292, minY: 128, maxY: 174, scaleMin: 0.86, scaleMax: 1.08 },
     defaultSpawn: { x: 52, y: 156 },
-    renderBg: (ctx, _state, time) => {
+    renderBg: (ctx, state, time) => {
       // Detailed SCI0 EGA devastated Star Generator lab
       ditherRect(ctx, 0, 0, VIEW_W, 122, '#222c40', '#161e2e');
       for (let bx = 0; bx < VIEW_W; bx += 48) {
@@ -444,9 +447,16 @@ export const ACT1_ROOMS: RoomDef[] = [
         circle(ctx, 160 + Math.sin(time * 2 + i) * 6, sy, 3, 'rgba(130,140,155,0.45)');
       }
 
-      // Dying Chief Scientist leaning near the right console!
-      drawDeadCrewman(ctx, 236, 142);
+      // Dying Chief Scientist leaning near the right console (Z-sorted with Roger!)
+      if (state.roger.y >= 142) {
+        drawDeadCrewman(ctx, 236, 142);
+      }
       drawAlertLight(ctx, 160, 12, time, true);
+    },
+    renderFg: (ctx, state) => {
+      if (state.roger.y < 142) {
+        drawDeadCrewman(ctx, 236, 142);
+      }
     },
     hotspots: [
       {

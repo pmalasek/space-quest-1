@@ -11,6 +11,7 @@ import {
   rect,
 } from '../engine/pixel';
 import { drawSceneImage } from '../engine/scenes';
+import { drawCoverallProp, drawElmoPortraitProp, drawVaporizerProp } from '../engine/props';
 import {
   drawAluminumMallard,
   drawCombatMech,
@@ -272,12 +273,9 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
         rect(ctx, 281, 62, 17, 62, '#202a38');
         drawAlertLight(ctx, 280, 48, time, !state.flags.sq3CoverallWorn);
       }
-      // Subtle glowing janitor coverall hanging neatly inside the left supply closet!
+      // Shaded janitor coverall hanging neatly inside the left supply closet!
       if (!state.flags.sq3CoverallWorn) {
-        orect(ctx, 25, 74, 15, 24, '#5a687c', '#10141c');
-        rect(ctx, 28, 76, 9, 4, '#d83848');
-        rect(ctx, 27, 81, 11, 14, '#708096');
-        rect(ctx, 31, 86, 3, 10, '#3a4658');
+        drawCoverallProp(ctx, 32, 86);
       }
     },
     hotspots: [
@@ -389,11 +387,7 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
       }
       // Crisp glowing Jello-Vaporizer sitting on top of the rolling maintenance cart!
       if (!state.flags.sq3VaporizerTaken) {
-        const pulse = 0.55 + Math.sin(time * 6) * 0.35;
-        vgaRadialGlow(ctx, 246, 94, 2, 14, `rgba(85, 255, 136, ${pulse * 0.5})`);
-        orect(ctx, 236, 91, 16, 6, '#387858', '#101820');
-        rect(ctx, 248, 92, 6, 4, '#55ff88');
-        rect(ctx, 239, 96, 4, 5, '#263444');
+        drawVaporizerProp(ctx, 246, 94, time);
       }
     },
     hotspots: [
@@ -535,20 +529,9 @@ export const SQ3_ACT3_ROOMS: RoomDef[] = [
         orect(ctx, 236, 84, 14, 20, '#202838');
         rect(ctx, 239, 88, 8, 12, state.flags.sq3VaultUnlocked ? '#55ff88' : '#ff3838');
       }
-      // Ornate gold-framed portrait of CEO Elmo Pug hanging directly under the wall spotlight!
+      // Ornate gold-framed oil portrait of CEO Elmo Pug hanging directly under the wall spotlight!
       if (!state.flags.sq3ElmoPhotoTaken) {
-        orect(ctx, 192, 26, 36, 46, '#c89428', '#1c1208');
-        rect(ctx, 194, 28, 32, 42, '#f0c850');
-        orect(ctx, 196, 30, 28, 38, '#1e283c', '#583810');
-        // Elmo Pug painted bust inside frame
-        rect(ctx, 200, 52, 20, 15, '#8e1c30'); // crimson suit
-        rect(ctx, 207, 52, 6, 12, '#f4f4fc'); // shirt
-        rect(ctx, 209, 53, 2, 9, '#f0c830'); // gold tie
-        circle(ctx, 210, 44, 7, '#f0c098'); // face
-        rect(ctx, 203, 36, 14, 4, '#241610'); // slicked hair
-        rect(ctx, 206, 43, 2, 2, '#14141c');
-        rect(ctx, 212, 43, 2, 2, '#14141c');
-        rect(ctx, 207, 48, 6, 1, '#782828'); // smug smirk
+        drawElmoPortraitProp(ctx, 210, 49);
       }
     },
     hotspots: [

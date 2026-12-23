@@ -86,20 +86,57 @@ export function getRouteFromLocation(): AppRoute {
   const queryEp = (params.get('ep') ?? params.get('episode') ?? '').toLowerCase();
   const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
 
-  if (path.endsWith('/sq3') || path.endsWith('/sq3/index.html') || queryEp === 'sq3' || queryEp === '3' || hash === 'sq3') {
+  if (
+    path.endsWith('/sq3') ||
+    path.endsWith('/sq3/index.html') ||
+    path.endsWith('/space-quest-3') ||
+    path.endsWith('/space-quest-3/index.html') ||
+    queryEp === 'sq3' ||
+    queryEp === '3' ||
+    hash === 'sq3'
+  ) {
     return 'sq3';
   }
-  if (path.endsWith('/sq2') || path.endsWith('/sq2/index.html') || queryEp === 'sq2' || queryEp === '2' || hash === 'sq2') {
+  if (
+    path.endsWith('/sq2') ||
+    path.endsWith('/sq2/index.html') ||
+    path.endsWith('/space-quest-2') ||
+    path.endsWith('/space-quest-2/index.html') ||
+    queryEp === 'sq2' ||
+    queryEp === '2' ||
+    hash === 'sq2'
+  ) {
     return 'sq2';
   }
-  if (path.endsWith('/sq1') || path.endsWith('/sq1/index.html') || queryEp === 'sq1' || queryEp === '1' || hash === 'sq1') {
+  if (
+    path.endsWith('/sq1') ||
+    path.endsWith('/sq1/index.html') ||
+    path.endsWith('/space-quest-1') ||
+    path.endsWith('/space-quest-1/index.html') ||
+    queryEp === 'sq1' ||
+    queryEp === '1' ||
+    hash === 'sq1'
+  ) {
     return 'sq1';
   }
   return 'hub';
 }
 
 export function pushRoute(route: AppRoute): void {
-  const targetPath = route === 'hub' ? '/' : EPISODES[route].routePath;
+  const base = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
+  const isSubpath = base.length > 0;
+  // When embedded at e.g. /games/space-quest-1/, avoid rewriting URL if it already matches the route.
+  if (isSubpath && getRouteFromLocation() === route) return;
+
+  const targetPath =
+    route === 'hub'
+      ? isSubpath
+        ? `${base}/`
+        : '/'
+      : isSubpath
+        ? `${base}${EPISODES[route].routePath}/`
+        : EPISODES[route].routePath;
+
   if (window.location.pathname === targetPath && !window.location.search) return;
   try {
     window.history.pushState({ route }, '', targetPath);

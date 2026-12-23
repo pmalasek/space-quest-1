@@ -260,6 +260,7 @@ export interface WalkBounds {
   maxY: number;
   scaleMin?: number;
   scaleMax?: number;
+  obstacles?: Rect[];
 }
 
 export interface RoomDef {

@@ -11,6 +11,7 @@ import {
   rect,
 } from '../engine/pixel';
 import { drawSceneImage } from '../engine/scenes';
+import { drawMopProp, drawOilSpillProp, drawPaperclipProp } from '../engine/props';
 
 export const SQ2_ACT1_ROOMS: RoomDef[] = [
   // 1. ORBITAL STATION 4 - DOCKING BAY 4
@@ -39,16 +40,11 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
       drawAlertLight(ctx, 24, 48, time, false);
 
       if (!state.inventory.includes('sq2_mop')) {
-        line(ctx, 98, 84, 94, 126, '#000000', 4);
-        line(ctx, 98, 84, 94, 126, '#F0C830', 2);
-        orect(ctx, 88, 124, 12, 6, '#FFF0A0');
-        rect(ctx, 89, 126, 10, 2, '#D89820');
+        drawMopProp(ctx, 108, 121, true);
       }
 
       if (!state.flags.sq2DockCleaned) {
-        ellipse(ctx, 162, 152, 22, 7, '#0c1018');
-        ellipse(ctx, 158, 150, 10, 3, '#384878');
-        ellipse(ctx, 168, 153, 6, 2, '#AA00AA');
+        drawOilSpillProp(ctx, 162, 152, time);
       } else if (Math.sin(time * 6) > 0) {
         rect(ctx, 154, 150, 5, 1, '#FFFFFF');
         rect(ctx, 156, 148, 1, 5, '#FFFFFF');
@@ -61,8 +57,8 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
         id: 'golden_mop',
         name: 'Zlatý služební mop',
         aliases: ['mop', 'zlaty mop', 'zlatý mop', 'koste', 'koště'],
-        rect: { x: 86, y: 80, w: 22, h: 52 },
-        walkTo: { x: 100, y: 136 },
+        rect: { x: 96, y: 76, w: 24, h: 50 },
+        walkTo: { x: 112, y: 136 },
         doLabel: 'Sebrat Zlatý mop',
         visible: (s) => !s.inventory.includes('sq2_mop'),
         onLook: (api) =>
@@ -109,7 +105,7 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
         id: 'xenon_window',
         name: 'Vyhlídkové okno na Xenon',
         aliases: ['okno', 'vyhled', 'výhled', 'xenon', 'vesmir', 'vesmír', 'window'],
-        rect: { x: 42, y: 16, w: 178, h: 66 },
+        rect: { x: 52, y: 16, w: 194, h: 64 },
         onLook: (api) =>
           api.say('Pod tebou se v hlubokém vesmíru otáčí modrozelený Xenon — planeta, kterou jsi v Epizodě I zachránil před Sárieny!'),
       },
@@ -117,8 +113,8 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
         id: 'hover_sweeper',
         name: 'Vznášecí zametací vozík',
         aliases: ['vozik', 'vozík', 'zametac', 'zametač', 'sweeper', 'stroj'],
-        rect: { x: 198, y: 98, w: 38, h: 28 },
-        walkTo: { x: 214, y: 136 },
+        rect: { x: 216, y: 86, w: 56, h: 40 },
+        walkTo: { x: 236, y: 136 },
         doLabel: 'Zkontrolovat vozík',
         onLook: (api) => api.say('Tvůj služební zametací vznášedlový vozík. Má vybitou baterii, takže jsi zase odkázán na mop.'),
         onDo: (api) => api.say('Zkusil jsi nastartovat zametač — jen smutně zakašlal a vyhodil obláček prachu.'),
@@ -127,8 +123,8 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
         id: 'outer_airlock',
         name: 'Nouzový výstup do vakua',
         aliases: ['vakuum', 'prechodova', 'komora', 'airlock', 'vystup'],
-        rect: { x: 10, y: 50, w: 30, h: 70 },
-        walkTo: { x: 34, y: 136 },
+        rect: { x: 2, y: 46, w: 42, h: 78 },
+        walkTo: { x: 36, y: 138 },
         doLabel: 'Otevřít výstup do vesmíru',
         onLook: (api) => api.say('Červená přechodová komora přímo do vesmírného vakua. Velký nápis varuje: „BEZ SKAFANDRU NEOTVÍRAT!“'),
         onDo: (api) => {
@@ -144,8 +140,8 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
         id: 'to_corridor',
         name: 'Dveře na chodbu stanice',
         aliases: ['dvere', 'dveře', 'chodba', 'chodbu', 'vychod', 'východ', 'corridor', 'door'],
-        rect: { x: 246, y: 50, w: 56, h: 76 },
-        walkTo: { x: 274, y: 136 },
+        rect: { x: 268, y: 46, w: 52, h: 78 },
+        walkTo: { x: 286, y: 138 },
         cursor: 'exit',
         walkLabel: 'Jít na chodbu stanice',
         doLabel: 'Jít na chodbu stanice',
@@ -176,24 +172,24 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
     title: 'Stanice 4 – Chodba a Pošta',
     subtitle: 'Hangár • Kancelář šéfa • Šatna • Galaktická pošta • Dok 2',
     music: 'station',
-    walkBounds: { minX: 18, maxX: 298, minY: 132, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
+    walkBounds: { minX: 18, maxX: 298, minY: 142, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
     defaultSpawn: { x: 32, y: 152 },
     renderBg: (ctx, state, time) => {
       if (!drawSceneImage(ctx, 'sq2_station_corridor')) {
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#283654', '#1a243a');
       }
-      const pulseY = 22 + Math.floor((time * 40) % 68);
-      rect(ctx, 182, pulseY, 14, 5, 'rgba(255, 255, 255, 0.72)');
-      rect(ctx, 181, 100, 16, 6, state.flags.sq2WhistleMailed ? '#55FF55' : '#FFFF55');
-      drawAlertLight(ctx, 264, 34, time, true);
+      const pulseY = 66 + Math.floor((time * 28) % 34);
+      rect(ctx, 173, pulseY, 13, 3, 'rgba(180, 250, 255, 0.55)');
+      rect(ctx, 175, 121, 9, 4, state.flags.sq2WhistleMailed ? '#55FF55' : '#55FFFF');
+      drawAlertLight(ctx, 254, 52, time, true);
     },
     hotspots: [
       {
         id: 'to_hangar',
         name: 'Hangár 4',
         aliases: ['hangar', 'hangár', 'zpet', 'zpět', 'vlevo'],
-        rect: { x: 8, y: 54, w: 40, h: 72 },
-        walkTo: { x: 28, y: 138 },
+        rect: { x: 0, y: 60, w: 42, h: 76 },
+        walkTo: { x: 26, y: 146 },
         cursor: 'exit',
         walkLabel: 'Zpět do Hangáru 4',
         onLook: (api) => api.say('Dveře zpět do Hangáru 4.'),
@@ -210,11 +206,11 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
         id: 'to_office',
         name: 'Kancelář šéfa údržby',
         aliases: ['kancelar', 'kancelář', 'sef', 'šéf', 'office', 'boss'],
-        rect: { x: 56, y: 54, w: 44, h: 72 },
-        walkTo: { x: 78, y: 138 },
+        rect: { x: 56, y: 76, w: 36, h: 60 },
+        walkTo: { x: 74, y: 146 },
         cursor: 'exit',
         walkLabel: 'Vejít do Kanceláře šéfa',
-        onLook: (api) => api.say('Fialově orámované dveře s cedulkou „VRCHNÍ VELITEL ÚDRŽBY – ZAKLEPAT!“. Určitě tam visí nový PIN k tvé skříňce.'),
+        onLook: (api) => api.say('Dveře s cedulkou „VRCHNÍ VELITEL ÚDRŽBY – ZAKLEPAT!“. Určitě tam visí nový PIN k tvé skříňce.'),
         onWalk: (api) => {
           api.playSfx('door');
           api.goToRoom('sq2_station_office', { x: 46, y: 152 });
@@ -228,8 +224,8 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
         id: 'to_locker',
         name: 'Šatna údržbářů',
         aliases: ['satna', 'šatna', 'skrinky', 'skříňky', 'locker'],
-        rect: { x: 110, y: 54, w: 48, h: 72 },
-        walkTo: { x: 134, y: 138 },
+        rect: { x: 112, y: 76, w: 36, h: 60 },
+        walkTo: { x: 130, y: 146 },
         cursor: 'exit',
         walkLabel: 'Vejít do Šatny',
         onLook: (api) => api.say('Vstup do Šatny údržbářů. Máš tam svou věrnou skříňku #42.'),
@@ -246,8 +242,8 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
         id: 'mail_tube',
         name: 'Galaktická potrubní pošta',
         aliases: ['posta', 'pošta', 'potrubi', 'potrubí', 'trubka', 'mail', 'tube', 'expres'],
-        rect: { x: 168, y: 20, w: 42, h: 100 },
-        walkTo: { x: 188, y: 138 },
+        rect: { x: 158, y: 38, w: 46, h: 100 },
+        walkTo: { x: 180, y: 148 },
         doLabel: (s) => (s.flags.sq2WhistleMailed ? 'Zkontrolovat poštu' : 'Použít potrubní poštu'),
         onLook: (api) =>
           api.say(
@@ -278,8 +274,8 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
         id: 'dock2_airlock',
         name: 'Přechodová komora – Dok 2',
         aliases: ['dok', 'dok 2', 'komora', 'airlock', 'vpravo', 'dvere', 'dveře'],
-        rect: { x: 226, y: 46, w: 74, h: 80 },
-        walkTo: { x: 262, y: 138 },
+        rect: { x: 206, y: 54, w: 98, h: 84 },
+        walkTo: { x: 256, y: 146 },
         cursor: 'exit',
         walkLabel: 'Vstoupit do Doku 2',
         doLabel: 'Vstoupit do Doku 2',
@@ -306,16 +302,23 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
     title: 'Stanice 4 – Kancelář šéfa údržby',
     subtitle: 'Nástěnka se vzkazy • Šéfův pracovní stůl',
     music: 'station',
-    walkBounds: { minX: 28, maxX: 290, minY: 132, maxY: 174, scaleMin: 0.86, scaleMax: 1.08 },
-    defaultSpawn: { x: 46, y: 152 },
+    walkBounds: {
+      minX: 24,
+      maxX: 292,
+      minY: 138,
+      maxY: 174,
+      scaleMin: 0.85,
+      scaleMax: 1.08,
+      obstacles: [{ x: 102, y: 120, w: 154, h: 33 }],
+    },
+    defaultSpawn: { x: 46, y: 154 },
     renderBg: (ctx, state) => {
       if (!drawSceneImage(ctx, 'sq2_station_office')) {
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#222e48', '#141c2c');
       }
       // Shiny Steel Paperclip resting on Boss's Desk!
       if (!state.flags.sq2PaperclipTaken) {
-        orect(ctx, 232, 82, 8, 5, '#e8f4ff');
-        rect(ctx, 234, 83, 4, 2, '#55FFFF');
+        drawPaperclipProp(ctx, 184, 114);
       }
     },
     hotspots: [
@@ -323,26 +326,26 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
         id: 'to_corridor',
         name: 'Dveře zpět na chodbu',
         aliases: ['dvere', 'dveře', 'chodba', 'zpet', 'zpět', 'vychod', 'východ'],
-        rect: { x: 14, y: 52, w: 44, h: 76 },
-        walkTo: { x: 38, y: 142 },
+        rect: { x: 16, y: 56, w: 46, h: 80 },
+        walkTo: { x: 40, y: 146 },
         cursor: 'exit',
         walkLabel: 'Zpět na chodbu',
         onLook: (api) => api.say('Východ zpět na hlavní chodbu Stanice 4.'),
         onWalk: (api) => {
           api.playSfx('door');
-          api.goToRoom('sq2_station_corridor', { x: 78, y: 146 });
+          api.goToRoom('sq2_station_corridor', { x: 74, y: 148 });
         },
         onDo: (api) => {
           api.playSfx('door');
-          api.goToRoom('sq2_station_corridor', { x: 78, y: 146 });
+          api.goToRoom('sq2_station_corridor', { x: 74, y: 148 });
         },
       },
       {
         id: 'bulletin_board',
         name: 'Nástěnka se služebními vzkazy',
         aliases: ['nastenka', 'nástěnka', 'vzkaz', 'vzkazy', 'pin', 'kod', 'kód', 'board', 'memo'],
-        rect: { x: 74, y: 40, w: 74, h: 56 },
-        walkTo: { x: 110, y: 138 },
+        rect: { x: 80, y: 36, w: 102, h: 56 },
+        walkTo: { x: 112, y: 146 },
         doLabel: 'Přečíst vzkazy na nástěnce',
         onLook: (api) => readOfficeBulletin(api),
         onDo: (api) => readOfficeBulletin(api),
@@ -351,8 +354,8 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
         id: 'boss_desk',
         name: 'Šéfův stůl a ocelová sponka',
         aliases: ['stul', 'stůl', 'sponka', 'sponku', 'desk', 'paperclip', 'terminal'],
-        rect: { x: 162, y: 60, w: 112, h: 68 },
-        walkTo: { x: 218, y: 138 },
+        rect: { x: 108, y: 82, w: 142, h: 68 },
+        walkTo: { x: 178, y: 156 },
         doLabel: (s) => (s.flags.sq2PaperclipTaken ? 'Prohlédnout šéfův stůl' : 'Sebrat Ocelovou sponku'),
         onLook: (api) =>
           api.say(
@@ -375,8 +378,8 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
         id: 'coffee_maker',
         name: 'Šéfův kávovar',
         aliases: ['kavovar', 'kávovar', 'kava', 'káva', 'coffee'],
-        rect: { x: 274, y: 60, w: 38, h: 66 },
-        walkTo: { x: 274, y: 140 },
+        rect: { x: 256, y: 70, w: 62, h: 68 },
+        walkTo: { x: 278, y: 148 },
         doLabel: 'Ochutnat šéfovu kávu',
         onLook: (api) => api.say('Kávovar plný černé husté břečky, která tu bublá minimálně od minulého týdne.'),
         onDo: (api) => api.say('Upil jsi kapku šéfovy kávy! Okamžitě ti vzrostl tep na 240 a vlasy se postavily do pozoru.'),
@@ -400,22 +403,30 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
     title: 'Stanice 4 – Šatna údržbářů',
     subtitle: 'Tvoje skříňka č. 42 na číselný kód',
     music: 'station',
-    walkBounds: { minX: 34, maxX: 284, minY: 134, maxY: 174, scaleMin: 0.88, scaleMax: 1.1 },
+    walkBounds: {
+      minX: 30,
+      maxX: 288,
+      minY: 134,
+      maxY: 174,
+      scaleMin: 0.86,
+      scaleMax: 1.1,
+      obstacles: [{ x: 196, y: 122, w: 118, h: 24 }],
+    },
     defaultSpawn: { x: 58, y: 154 },
     renderBg: (ctx, state) => {
       if (!drawSceneImage(ctx, 'sq2_station_locker')) {
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#263448', '#1a2434');
       }
-      const lx = 142;
+      const lx = 160;
       if (state.flags.sq2LockerOpen) {
-        orect(ctx, lx + 2, 36, 30, 88, '#141c2c');
-        rect(ctx, lx + 3, 66, 28, 2, '#4a5a74');
-        rect(ctx, lx + 3, 94, 28, 2, '#4a5a74');
+        orect(ctx, lx + 1, 44, 23, 81, '#141c2c');
+        rect(ctx, lx + 2, 70, 21, 1.5, '#4a5a74');
+        rect(ctx, lx + 2, 96, 21, 1.5, '#4a5a74');
         if (!state.flags.sq2LockerLooted) {
-          rect(ctx, lx + 7, 54, 8, 10, '#f0ecd8');
-          rect(ctx, lx + 19, 56, 7, 7, '#e83838');
-          rect(ctx, lx + 21, 58, 3, 3, '#ffff55');
-          rect(ctx, lx + 10, 82, 12, 8, '#d8d4c4');
+          rect(ctx, lx + 5, 58, 6, 9, '#f0ecd8');
+          rect(ctx, lx + 14, 60, 6, 6, '#e83838');
+          rect(ctx, lx + 16, 62, 2, 2, '#ffff55');
+          rect(ctx, lx + 7, 84, 10, 7, '#d8d4c4');
         }
       }
     },
@@ -424,26 +435,26 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
         id: 'to_corridor',
         name: 'Dveře na chodbu',
         aliases: ['dvere', 'dveře', 'chodba', 'vychod', 'východ', 'zpet', 'zpět'],
-        rect: { x: 18, y: 54, w: 40, h: 74 },
-        walkTo: { x: 46, y: 142 },
+        rect: { x: 12, y: 56, w: 44, h: 72 },
+        walkTo: { x: 36, y: 138 },
         cursor: 'exit',
         walkLabel: 'Zpět na chodbu',
         onLook: (api) => api.say('Východ zpět na chodbu Stanice 4.'),
         onWalk: (api) => {
           api.playSfx('door');
-          api.goToRoom('sq2_station_corridor', { x: 134, y: 146 });
+          api.goToRoom('sq2_station_corridor', { x: 130, y: 148 });
         },
         onDo: (api) => {
           api.playSfx('door');
-          api.goToRoom('sq2_station_corridor', { x: 134, y: 146 });
+          api.goToRoom('sq2_station_corridor', { x: 130, y: 148 });
         },
       },
       {
         id: 'roger_locker',
         name: 'Rogerova skříňka č. 42',
         aliases: ['skrinka', 'skříňka', '42', 'locker', 'veci', 'věci', 'zamek', 'zámek'],
-        rect: { x: 140, y: 32, w: 38, h: 94 },
-        walkTo: { x: 158, y: 136 },
+        rect: { x: 158, y: 40, w: 30, h: 88 },
+        walkTo: { x: 172, y: 138 },
         doLabel: (s) =>
           !s.flags.sq2LockerOpen
             ? 'Zadat PIN kód skříňky #42'
@@ -520,7 +531,7 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
     title: 'Stanice 4 – Přechodová komora Doku 2',
     subtitle: 'Neidentifikovaná černá loď u rampy',
     music: 'vohaul',
-    walkBounds: { minX: 24, maxX: 286, minY: 132, maxY: 174, scaleMin: 0.86, scaleMax: 1.08 },
+    walkBounds: { minX: 24, maxX: 286, minY: 136, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
     defaultSpawn: { x: 46, y: 152 },
     renderBg: (ctx, _state, time) => {
       if (!drawSceneImage(ctx, 'sq2_station_airlock')) {
@@ -587,23 +598,18 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
       if (!drawSceneImage(ctx, 'sq2_prison_shuttle')) {
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#281e2e', '#18121e');
       }
-      drawVohaulDroid(ctx, 258, 148, time, false);
+      drawVohaulDroid(ctx, 274, 144, time, false);
 
-      // Cover plate drawn over wires UNTIL pried open with paperclip!
+      // Cover plate drawn over the left-wall wiring cavity UNTIL pried open with paperclip!
       if (!state.flags.sq2PanelPried) {
-        orect(ctx, 64, 72, 34, 28, '#5a6882');
-        rect(ctx, 67, 75, 2, 2, '#10141c');
-        rect(ctx, 93, 75, 2, 2, '#10141c');
-        rect(ctx, 67, 95, 2, 2, '#10141c');
-        rect(ctx, 93, 95, 2, 2, '#10141c');
+        orect(ctx, 14, 38, 34, 60, '#505c72', '#1c2230');
+        rect(ctx, 17, 41, 2, 2, '#181e2c');
+        rect(ctx, 43, 41, 2, 2, '#181e2c');
+        rect(ctx, 17, 92, 2, 2, '#181e2c');
+        rect(ctx, 43, 92, 2, 2, '#181e2c');
       } else if (Math.sin(time * 12) > 0.35) {
-        rect(ctx, 79, 82, 3, 3, '#FFFF55');
-        rect(ctx, 84, 86, 2, 2, '#55FFFF');
-      }
-
-      const barAlpha = 0.55 + Math.sin(time * 8) * 0.2;
-      for (let bx = 186; bx <= 198; bx += 6) {
-        rect(ctx, bx, 28, 2, 136, `rgba(255, 85, 255, ${barAlpha})`);
+        rect(ctx, 29, 64, 3, 3, '#FFFF55');
+        rect(ctx, 35, 70, 2, 2, '#55FFFF');
       }
 
       if (state.flags.sq2ShuttleCrashed) {
@@ -615,8 +621,8 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
         id: 'loose_panel',
         name: 'Servisní kryt kabeláže autopilota',
         aliases: ['kryt', 'panel', 'kabely', 'kabelaz', 'kabeláž', 'draty', 'dráty', 'autopilot', 'wires', 'sroubky'],
-        rect: { x: 60, y: 68, w: 42, h: 36 },
-        walkTo: { x: 82, y: 142 },
+        rect: { x: 6, y: 28, w: 52, h: 82 },
+        walkTo: { x: 48, y: 142 },
         doLabel: (s) => (s.flags.sq2PanelPried ? 'Zkratovat kabely autopilota!' : 'Zkusit otevřít servisní kryt'),
         onLook: (api) =>
           api.say(
@@ -651,8 +657,8 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
         id: 'force_bars',
         name: 'Silové mříže cely',
         aliases: ['mrize', 'mříže', 'pole', 'silove pole', 'bars'],
-        rect: { x: 180, y: 20, w: 26, h: 146 },
-        walkTo: { x: 170, y: 150 },
+        rect: { x: 76, y: 16, w: 168, h: 112 },
+        walkTo: { x: 152, y: 142 },
         doLabel: 'Dotknout se mříží',
         onLook: (api) => api.say('Plazmové silové pole oddělující tvou celu od kokpitu. Zřejmě dost kope.'),
         onDo: (api) => {
@@ -668,7 +674,7 @@ export const SQ2_ACT1_ROOMS: RoomDef[] = [
         id: 'shuttle_guard',
         name: 'Strážný droid V-900',
         aliases: ['robot', 'droid', 'strazny', 'strážný', 'pilot', 'guard'],
-        rect: { x: 236, y: 108, w: 46, h: 48 },
+        rect: { x: 248, y: 88, w: 66, h: 64 },
         talkLabel: 'Zavolat na droida',
         onLook: (api) => api.say('Vohaulův strážný droid V-900 hlídá řízení transportéru. Nejeví zájem si povídat.'),
         onTalk: (api) =>

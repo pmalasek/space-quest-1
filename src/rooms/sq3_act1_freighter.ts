@@ -11,6 +11,7 @@ import {
   rect,
 } from '../engine/pixel';
 import { drawSceneImage } from '../engine/scenes';
+import { drawSteelWireProp } from '../engine/props';
 import {
   drawAluminumMallard,
   drawGiantRatSprite,
@@ -207,9 +208,7 @@ export const SQ3_ACT1_ROOMS: RoomDef[] = [
 
       // Bent steel wire gleaming on right-center scrap edge
       if (!state.flags.sq3WireTaken) {
-        line(ctx, 214, 127, 232, 115, '#10141c', 4);
-        line(ctx, 214, 127, 232, 115, '#d8e8f8', 2);
-        line(ctx, 232, 115, 237, 121, '#ffffff', 2);
+        drawSteelWireProp(ctx, 224, 122);
       }
     },
     hotspots: [

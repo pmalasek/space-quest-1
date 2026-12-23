@@ -1135,24 +1135,40 @@ export class SpaceQuestEngine {
   }
 
   private clampToWalkBounds(x: number, y: number): Point {
-    // Keep shrunken Roger inside the glass jar until he tips it over!
+    // Keep shrunken Roger inside the painted glass dome jar until he tips it over!
     if (this.state.roomId === 'sq2_vohaul_jar' && !this.state.flags.sq2JarEscaped) {
       return {
-        x: Math.max(60, Math.min(88, x)),
-        y: Math.max(148, Math.min(158, y)),
+        x: Math.max(30, Math.min(78, x)),
+        y: Math.max(120, Math.min(129, y)),
       };
     }
     // Keep Roger suspended in Hunter's net until he cuts free with flint!
     if (this.state.roomId === 'sq2_labion_hunter' && this.state.flags.sq2HunterTrapped && !this.state.flags.sq2HunterEscaped) {
-      return { x: 160, y: 104 };
+      return { x: 138, y: 86 };
     }
     const b = this.currentRoom.walkBounds;
     let cx = Math.max(b.minX, Math.min(b.maxX, x));
-    const cy = Math.max(b.minY, Math.min(b.maxY, y));
+    let cy = Math.max(b.minY, Math.min(b.maxY, y));
     // Active laser grid splits Asteroid Security room cleanly into West & East sides!
     if (this.state.roomId === 'sq2_asteroid_security' && !this.state.flags.sq2LasersDisabled) {
       if (this.state.roger.x < 128) cx = Math.min(114, cx);
       else cx = Math.max(144, cx);
+    }
+    if (b.obstacles) {
+      for (const ob of b.obstacles) {
+        if (cx > ob.x && cx < ob.x + ob.w && cy > ob.y && cy < ob.y + ob.h) {
+          const toBottom = ob.y + ob.h - cy;
+          const toLeft = cx - ob.x;
+          const toRight = ob.x + ob.w - cx;
+          if (toBottom <= toLeft && toBottom <= toRight) {
+            cy = Math.min(b.maxY, ob.y + ob.h);
+          } else if (toLeft < toRight) {
+            cx = Math.max(b.minX, ob.x);
+          } else {
+            cx = Math.min(b.maxX, ob.x + ob.w);
+          }
+        }
+      }
     }
     return { x: cx, y: cy };
   }
@@ -1380,11 +1396,52 @@ export class SpaceQuestEngine {
     }
   }
 
+  private drawTitleSpaceScene(ctx: CanvasRenderingContext2D, t: number): void {
+    // Deep space backdrop with 2-layer parallax drifting stars & planet Xenon!
+    rect(ctx, 0, 0, VIEW_W, VIEW_H, '#060916');
+    for (let i = 0; i < 85; i++) {
+      const h1 = Math.sin(i * 127.1) * 43758.5453;
+      const h2 = Math.sin(i * 269.5) * 43758.5453;
+      const baseX = (h1 - Math.floor(h1)) * VIEW_W;
+      const y = (h2 - Math.floor(h2)) * VIEW_H;
+      const speed = i % 3 === 0 ? 14 : i % 3 === 1 ? 7 : 3;
+      const x = ((baseX - t * speed) % VIEW_W + VIEW_W) % VIEW_W;
+      ctx.fillStyle = i % 5 === 0 ? '#88e0ff' : i % 7 === 0 ? '#ffe898' : '#dce6ff';
+      ctx.fillRect(Math.round(x), Math.round(y), i % 3 === 0 ? 1.5 : 1, i % 3 === 0 ? 1.5 : 1);
+    }
+    // Glowing blue planet Xenon bottom-right
+    ctx.fillStyle = 'rgba(40, 120, 210, 0.22)';
+    ctx.beginPath();
+    ctx.arc(276, 152, 46, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1b508a';
+    ctx.beginPath();
+    ctx.arc(276, 152, 36, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#3888d4';
+    ctx.beginPath();
+    ctx.arc(270, 146, 28, 0, Math.PI * 2);
+    ctx.fill();
+    // Floating Arcada starship silhouette cruising gently in upper left!
+    const shipY = 44 + Math.sin(t * 1.4) * 3;
+    rect(ctx, 28, shipY + 4, 48, 8, '#6a7c96');
+    rect(ctx, 36, shipY, 28, 5, '#9cb0cc');
+    rect(ctx, 20, shipY + 6, 10, 4, '#48c8ff'); // ion engine glow
+    rect(ctx, 64, shipY + 6, 10, 2, '#ff4848'); // red running beacon
+  }
+
   private render(): void {
     const ctx = this.ctx;
     ctx.save();
     ctx.scale(RENDER_SCALE, RENDER_SCALE);
     ctx.imageSmoothingEnabled = false;
+
+    if (!this.state.started) {
+      this.drawTitleSpaceScene(ctx, this.totalTime);
+      ctx.restore();
+      return;
+    }
+
     const room = this.currentRoom;
 
     room.renderBg(ctx, this.state, this.totalTime);

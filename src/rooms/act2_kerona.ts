@@ -20,6 +20,8 @@ import {
   strokeRect,
 } from '../engine/pixel';
 import { drawSceneImage } from '../engine/scenes';
+import { drawGlassShardProp, drawMagnetProp } from '../engine/props';
+import { drawScamShipSprite, drawShowroomDroidSprite } from '../engine/sprites';
 
 function drawDetailedKeronaSky(ctx: CanvasRenderingContext2D, time: number): void {
   ditherRect(ctx, 0, 0, VIEW_W, 14, '#0000AA', '#AA00AA');
@@ -99,9 +101,7 @@ export const ACT2_ROOMS: RoomDef[] = [
         rect(ctx, 68, 129, 7, 2, '#FFFFFF');
       }
       if (!state.flags.glassTaken) {
-        const glint = Math.sin(time * 8) > 0 ? '#FFFFFF' : '#55FFFF';
-        poly(ctx, [[122, 104], [131, 99], [129, 110]], '#000000');
-        poly(ctx, [[123, 104], [130, 101], [128, 109]], glint);
+        drawGlassShardProp(ctx, 126, 105, time);
       }
       poly(ctx, [[304, 142], [315, 148], [304, 154]], '#000000');
       poly(ctx, [[305, 144], [313, 148], [305, 152]], '#FFFF55');
@@ -334,9 +334,7 @@ export const ACT2_ROOMS: RoomDef[] = [
         line(ctx, 194, 154, 200, 152, '#AAAAAA', 2);
         line(ctx, 228, 154, 236, 156, '#AAAAAA', 2);
         if (!state.flags.magnetTaken) {
-          orect(ctx, 232, 150, 10, 7, '#FF5555');
-          rect(ctx, 232, 150, 3, 3, '#FFFFFF');
-          rect(ctx, 239, 150, 3, 3, '#FFFFFF');
+          drawMagnetProp(ctx, 237, 152);
         }
       }
 
@@ -1101,40 +1099,12 @@ export const ACT2_ROOMS: RoomDef[] = [
         rect(ctx, px - 18, 116, 36, 3, '#55FFFF');
       }
 
-      // 1. Artie-D2 (R2-D2 parody – blue & white dome astromech!)
-      orect(ctx, 70, 88, 20, 26, '#e8eef8');
-      ellipse(ctx, 80, 88, 10, 8, '#141822');
-      ellipse(ctx, 80, 88, 9, 7, '#a8b8cc');
-      rect(ctx, 74, 84, 12, 4, '#2858b8');
-      rect(ctx, 79, 85, 3, 2, '#ff3838'); // red holo eye
-      orect(ctx, 66, 94, 4, 20, '#c4d0e0');
-      orect(ctx, 90, 94, 4, 20, '#c4d0e0');
-
-      // 2. C-3P-NO (Golden anxious protocol droid parody!)
-      orect(ctx, 136, 68, 12, 12, '#e8c440');
-      rect(ctx, 138, 72, 3, 2, '#ffffff');
-      rect(ctx, 143, 72, 3, 2, '#ffffff');
-      orect(ctx, 134, 80, 16, 18, '#d4a828');
-      orect(ctx, 136, 98, 5, 16, '#b88c1c');
-      orect(ctx, 143, 98, 5, 16, '#b88c1c');
-
-      // 3. Robby-9000 (1956 Forbidden Planet dome robot parody!)
-      circle(ctx, 204, 72, 10, '#141822');
-      circle(ctx, 204, 72, 9, '#55FFFF');
-      rect(ctx, 198, 70, 12, 4, '#38465c');
-      orect(ctx, 192, 82, 24, 20, '#5a667c');
-      rect(ctx, 196, 88, 16, 4, Math.sin(time * 8) > 0 ? '#ff5555' : '#ffff55');
-      orect(ctx, 194, 102, 7, 12, '#404a5c');
-      orect(ctx, 207, 102, 7, 12, '#404a5c');
-
-      // 4. NAV-201 (The actual affordable navigation droid – disappears when bought!)
+      // Handcrafted shaded sci-fi parody droids on display pedestals!
+      drawShowroomDroidSprite(ctx, 'artie', 80, 114, time);
+      drawShowroomDroidSprite(ctx, 'c3pno', 142, 114, time);
+      drawShowroomDroidSprite(ctx, 'robby', 204, 114, time);
       if (!state.flags.droidBought) {
-        orect(ctx, 256, 80, 20, 22, '#58b4d8');
-        orect(ctx, 260, 85, 12, 5, '#ff4040');
-        rect(ctx, 262 + Math.sin(time * 6) * 3, 86, 3, 3, '#ffff55');
-        orect(ctx, 259, 95, 14, 5, '#55FF55');
-        orect(ctx, 258, 102, 6, 12, '#3a4c64');
-        orect(ctx, 268, 102, 6, 12, '#3a4c64');
+        drawShowroomDroidSprite(ctx, 'nav201', 266, 114, time);
       }
     },
     hotspots: [
@@ -1218,16 +1188,8 @@ export const ACT2_ROOMS: RoomDef[] = [
       if (!drawSceneImage(ctx, 'ulence_shop')) {
         drawDetailedKeronaSky(ctx, time);
       }
-      // Shiny Sleek "Cheap Scam" Rocket parked on left lot (90 BZ trap!)
-      ellipse(ctx, 84, 126, 28, 6, 'rgba(0,0,0,0.45)');
-      poly(ctx, [[56, 120], [84, 98], [112, 120], [100, 124], [68, 124]], '#141822');
-      poly(ctx, [[58, 119], [84, 100], [110, 119], [99, 123], [69, 123]], '#d83848');
-      poly(ctx, [[72, 113], [84, 103], [96, 113]], '#55FFFF');
-      // Sparkle glint on scam ship!
-      if (Math.sin(time * 8) > 0.3) {
-        rect(ctx, 82, 99, 4, 1, '#FFFFFF');
-        rect(ctx, 84, 97, 1, 5, '#FFFFFF');
-      }
+      // Handcrafted Shiny Red "Cheap Scam" Rocket parked on left lot (90 BZ trap!)
+      drawScamShipSprite(ctx, 84, 126, time);
 
       drawTinySalesman(ctx, 152, 138, time);
     },

@@ -79,7 +79,8 @@ const imageCache = new Map<RoomId, HTMLImageElement>();
 const loadedSet = new Set<RoomId>();
 
 function sceneUrl(id: RoomId): string {
-  return `/scenes/${id}.jpg`;
+  const base = import.meta.env.BASE_URL || '/';
+  return `${base.endsWith('/') ? base : `${base}/`}scenes/${id}.jpg`;
 }
 
 export function preloadAllScenes(): void {
@@ -105,7 +106,7 @@ export function drawSceneImage(ctx: CanvasRenderingContext2D, id: RoomId): boole
     return false;
   }
   ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'medium';
+  ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, 0, 0, VIEW_W, VIEW_H);
   ctx.imageSmoothingEnabled = false;
   return true;

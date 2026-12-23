@@ -15,6 +15,7 @@ import {
   strokeRect,
 } from '../engine/pixel';
 import { drawSceneImage } from '../engine/scenes';
+import { drawLaundryTrunkSprite } from '../engine/sprites';
 
 export const ACT3_ROOMS: RoomDef[] = [
   // 20. DELTAUR EXTERIOR HULL (SPACEWALK)
@@ -152,12 +153,7 @@ export const ACT3_ROOMS: RoomDef[] = [
       rect(ctx, 62, 92, 26, 4, '#AA0000');
 
       // AUTHENTIC SQ1 MOBILE LAUNDRY TRUNK on wheels in center!
-      orect(ctx, 134, 90, 52, 34, '#68748c');
-      rect(ctx, 136, 92, 48, 5, '#8c9ab4'); // lid highlight
-      orect(ctx, 138, 102, 44, 3, '#c83438'); // Sarien laundry stripe
-      orect(ctx, 155, 96, 10, 6, '#e8c444'); // latch
-      circle(ctx, 144, 126, 4, '#181820');
-      circle(ctx, 176, 126, 4, '#181820');
+      drawLaundryTrunkSprite(ctx, 160, 126);
 
       // Ceiling Automated Laser Sensor Turret guarding right door!
       orect(ctx, 224, 10, 32, 18, '#545868');

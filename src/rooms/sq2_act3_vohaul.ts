@@ -15,6 +15,7 @@ import {
   strokeRect,
 } from '../engine/pixel';
 import { drawSceneImage } from '../engine/scenes';
+import { drawManualProp, drawPlungerProp } from '../engine/props';
 
 export const SQ2_ACT3_ROOMS: RoomDef[] = [
   // 20. VOHAUL'S ASTEROID - SECRET HANGAR
@@ -25,7 +26,7 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
     title: 'Vohaulův asteroid – Tajný hangár',
     subtitle: 'Pevnost Sludga Vohaula • Nouzová skříňka',
     music: 'vohaul',
-    walkBounds: { minX: 24, maxX: 294, minY: 132, maxY: 174, scaleMin: 0.86, scaleMax: 1.08 },
+    walkBounds: { minX: 24, maxX: 294, minY: 136, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
     defaultSpawn: { x: 162, y: 158 },
     onEnter: (api, from) => {
       if (from === 'sq2_space_approach' || from === 'sq2_labion_pad') {
@@ -51,8 +52,8 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
         id: 'safety_locker',
         name: 'Nouzová skříňka s dýchací technikou',
         aliases: ['skrinka', 'skříňka', 'maska', 'kyslik', 'kyslík', 'locker', 'oxygen'],
-        rect: { x: 158, y: 58, w: 46, h: 66 },
-        walkTo: { x: 180, y: 136 },
+        rect: { x: 144, y: 50, w: 50, h: 72 },
+        walkTo: { x: 168, y: 136 },
         doLabel: (s) => (s.flags.sq2MaskTaken ? 'Prohlédnout skříňku' : 'Vzít Kyslíkovou masku'),
         onLook: (api) =>
           api.say(
@@ -82,8 +83,8 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
         id: 'to_corridor',
         name: 'Vrata na Hlavní chodbu asteroidu',
         aliases: ['vrata', 'dvere', 'dveře', 'chodba', 'vychod', 'východ', 'corridor'],
-        rect: { x: 248, y: 50, w: 56, h: 76 },
-        walkTo: { x: 274, y: 136 },
+        rect: { x: 226, y: 40, w: 94, h: 84 },
+        walkTo: { x: 270, y: 136 },
         cursor: 'exit',
         walkLabel: 'Projít na Hlavní chodbu',
         onLook: (api) => api.say('Těžká ocelová vrata vedoucí do nitra Vohaulova asteroidu.'),
@@ -111,7 +112,7 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
     title: 'Asteroid – Hlavní chodba',
     subtitle: 'Hangár • Toalety • Továrna klonů • Kapsle • Bezpečnostní kontrola',
     music: 'vohaul',
-    walkBounds: { minX: 18, maxX: 300, minY: 132, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
+    walkBounds: { minX: 18, maxX: 300, minY: 136, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
     defaultSpawn: { x: 40, y: 152 },
     onEnter: (api) => {
       api.state.hazard.vohaulBotActive = false;
@@ -158,8 +159,8 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
         id: 'to_hangar',
         name: 'Tajný hangár',
         aliases: ['hangar', 'hangár', 'vlevo', 'zpet', 'zpět'],
-        rect: { x: 12, y: 54, w: 40, h: 74 },
-        walkTo: { x: 32, y: 138 },
+        rect: { x: 4, y: 58, w: 70, h: 70 },
+        walkTo: { x: 40, y: 140 },
         cursor: 'exit',
         walkLabel: 'Zpět do Hangáru',
         onLook: (api) => api.say('Vrata zpět do Tajného hangáru.'),
@@ -176,11 +177,11 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
         id: 'to_restroom',
         name: 'Toalety asteroidu (WC & Údržba)',
         aliases: ['toalety', 'toaleta', 'wc', 'zachod', 'záchod', 'restroom', 'bathroom'],
-        rect: { x: 64, y: 52, w: 46, h: 74 },
-        walkTo: { x: 88, y: 138 },
+        rect: { x: 78, y: 66, w: 34, h: 62 },
+        walkTo: { x: 96, y: 140 },
         cursor: 'exit',
         walkLabel: 'Vejít na Toalety asteroidu',
-        onLook: (api) => api.say('Modré dveře s piktogramem mimozemšťana. Každý údržbář ví, že na toaletách se skrývají ty nejlepší nástroje i tajné vzkazy!'),
+        onLook: (api) => api.say('Dveře s piktogramem mimozemšťana. Každý údržbář ví, že na toaletách se skrývají ty nejlepší nástroje i tajné vzkazy!'),
         onWalk: (api) => {
           api.playSfx('door');
           api.goToRoom('sq2_asteroid_restroom', { x: 46, y: 152 });
@@ -194,11 +195,11 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
         id: 'to_clones',
         name: 'Továrna pojišťovacích agentů',
         aliases: ['tovarna', 'továrna', 'klony', 'agenti', 'clones', 'lab'],
-        rect: { x: 124, y: 48, w: 60, h: 78 },
-        walkTo: { x: 154, y: 138 },
+        rect: { x: 116, y: 50, w: 88, h: 78 },
+        walkTo: { x: 160, y: 140 },
         cursor: 'exit',
         walkLabel: 'Vejít do Továrny klonů',
-        onLook: (api) => api.say('Zeleně ozářené dveře s nápisem „KLONOVÁNÍ POJIŠŤOVACÍCH AGENTŮ – PŘÍSNĚ TAJNÉ“.'),
+        onLook: (api) => api.say('Fialově ozářené dveře s nápisem „KLONOVÁNÍ POJIŠŤOVACÍCH AGENTŮ – PŘÍSNĚ TAJNÉ“.'),
         onWalk: (api) => {
           api.playSfx('door');
           api.goToRoom('sq2_asteroid_clones', { x: 160, y: 164 });
@@ -212,8 +213,8 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
         id: 'to_escape',
         name: 'Sektor únikových kapslí',
         aliases: ['unik', 'únik', 'kapsle', 'modul', 'escape', 'pods'],
-        rect: { x: 198, y: 54, w: 52, h: 72 },
-        walkTo: { x: 224, y: 138 },
+        rect: { x: 210, y: 66, w: 44, h: 62 },
+        walkTo: { x: 232, y: 140 },
         cursor: 'exit',
         walkLabel: (s) => (s.flags.sq2VohaulDead ? 'Utéct k únikovým kapslím!' : 'Zkontrolovat dveře kapslí'),
         onLook: (api) =>
@@ -264,7 +265,7 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
     title: 'Asteroid – Vohaulovy toalety',
     subtitle: 'Kabinky • Legendární Zvon na záchod • Větrací mřížka',
     music: 'vohaul',
-    walkBounds: { minX: 28, maxX: 288, minY: 132, maxY: 174, scaleMin: 0.86, scaleMax: 1.08 },
+    walkBounds: { minX: 28, maxX: 288, minY: 138, maxY: 174, scaleMin: 0.85, scaleMax: 1.08 },
     defaultSpawn: { x: 46, y: 152 },
     renderBg: (ctx, state) => {
       if (!drawSceneImage(ctx, 'sq2_asteroid_restroom')) {
@@ -272,9 +273,7 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
       }
       // Classic Red Toilet Plunger leaning by the sink!
       if (!state.flags.sq2PlungerTaken) {
-        line(ctx, 236, 92, 236, 122, '#000000', 4);
-        line(ctx, 236, 92, 236, 122, '#D89850', 2);
-        orect(ctx, 231, 120, 10, 7, '#E83838');
+        drawPlungerProp(ctx, 250, 128);
       }
     },
     hotspots: [
@@ -484,7 +483,7 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
     title: 'Asteroid – Továrna pojišťovacích agentů',
     subtitle: 'Vohaulova nejstrašnější zbraň proti Xenonu',
     music: 'vohaul',
-    walkBounds: { minX: 28, maxX: 292, minY: 132, maxY: 174, scaleMin: 0.86, scaleMax: 1.08 },
+    walkBounds: { minX: 28, maxX: 292, minY: 138, maxY: 174, scaleMin: 0.86, scaleMax: 1.08 },
     defaultSpawn: { x: 160, y: 164 },
     renderBg: (ctx, state, time) => {
       if (!drawSceneImage(ctx, 'sq2_asteroid_clones')) {
@@ -493,20 +492,18 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
       for (let i = 0; i < 4; i++) {
         const tx = 28 + i * 70;
         if (state.flags.sq2ClonesSabotaged) {
-          rect(ctx, tx + 3, 29, 38, 78, 'rgba(140, 20, 35, 0.55)');
+          rect(ctx, tx + 3, 29, 38, 78, 'rgba(165, 22, 38, 0.42)');
         }
-        drawInsuranceSalesman(ctx, tx + 22, 102, state.flags.sq2ClonesSabotaged ? 0 : time);
         if (!state.flags.sq2ClonesSabotaged) {
           const by = 104 - ((time * 22 + i * 18) % 72);
-          circle(ctx, tx + 32, by, 2, '#A8FF98');
+          circle(ctx, tx + 32, by, 1.5, 'rgba(168, 255, 168, 0.65)');
         }
       }
       if (state.flags.sq2ClonesSabotaged) {
-        rect(ctx, 118, 108, 34, 12, 'rgba(255, 45, 45, 0.55)');
+        rect(ctx, 118, 108, 34, 12, 'rgba(255, 45, 45, 0.45)');
       }
       if (!state.flags.sq2ManualTaken) {
-        orect(ctx, 166, 110, 18, 12, '#D83848');
-        rect(ctx, 169, 113, 12, 3, '#FFFF55');
+        drawManualProp(ctx, 194, 108);
       }
       poly(ctx, [[154, 174], [160, 182], [166, 174]], '#55FFFF');
     },
@@ -611,23 +608,24 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
     title: 'Asteroid – Bezpečnostní ústředna',
     subtitle: 'Smrtící laserová mříž • Řídicí konzole s klávesnicí',
     music: 'vohaul',
-    walkBounds: { minX: 20, maxX: 298, minY: 134, maxY: 170, scaleMin: 0.86, scaleMax: 1.06 },
+    walkBounds: { minX: 20, maxX: 298, minY: 142, maxY: 174, scaleMin: 0.85, scaleMax: 1.06 },
     defaultSpawn: { x: 38, y: 152 },
     renderBg: (ctx, state, time) => {
       if (!drawSceneImage(ctx, 'sq2_asteroid_security')) {
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#241c2c', '#16101e');
       }
-      // Deadly red laser beams splitting room at x=126..132 unless disabled!
+      // Deadly red laser beams firing across the painted Laser Emitter Archway (x=34..92)!
       if (!state.flags.sq2LasersDisabled) {
         const pulse = 0.65 + Math.sin(time * 14) * 0.25;
-        for (let lx = 126; lx <= 132; lx += 3) {
-          rect(ctx, lx, 38, 1, 122, `rgba(255, 50, 50, ${pulse})`);
+        for (let ly = 56; ly <= 122; ly += 11) {
+          line(ctx, 30, ly, 98, ly, `rgba(255, 45, 55, ${pulse})`, 2.2);
+          line(ctx, 30, ly, 98, ly, `rgba(255, 210, 180, ${pulse * 0.8})`, 0.7);
         }
       }
       // Fuse slot indicator on console
-      rect(ctx, 226, 86, 12, 10, state.flags.sq2FuseInstalled ? '#55FFFF' : '#181020');
+      rect(ctx, 214, 96, 8, 8, state.flags.sq2FuseInstalled ? '#55FFFF' : '#181020');
       if (state.flags.sq2LasersDisabled) {
-        rect(ctx, 184, 82, 32, 16, 'rgba(85, 255, 85, 0.35)');
+        rect(ctx, 172, 78, 44, 14, 'rgba(85, 255, 110, 0.32)');
       }
       poly(ctx, [[16, 144], [5, 150], [16, 156]], '#FFFF55');
       poly(ctx, [[304, 144], [315, 150], [304, 156]], '#55FFFF');
@@ -637,7 +635,7 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
         id: 'laser_grid',
         name: 'Smrtící laserová mříž',
         aliases: ['laser', 'lasery', 'mriz', 'mříž', 'bariera', 'bariéra', 'grid'],
-        rect: { x: 118, y: 36, w: 24, h: 128 },
+        rect: { x: 10, y: 36, w: 112, h: 102 },
         visible: (s) => !s.flags.sq2LasersDisabled,
         doLabel: 'Zkusit projít skrz lasery',
         onLook: (api) =>
@@ -655,8 +653,8 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
         id: 'security_console',
         name: 'Bezpečnostní konzole laserů',
         aliases: ['konzole', 'terminal', 'terminál', 'klavesnice', 'klávesnice', 'pojistka', 'console', 'keypad'],
-        rect: { x: 174, y: 74, w: 76, h: 52 },
-        walkTo: { x: 212, y: 146 },
+        rect: { x: 158, y: 70, w: 70, h: 66 },
+        walkTo: { x: 192, y: 146 },
         doLabel: (s) =>
           s.flags.sq2LasersDisabled
             ? 'Zkontrolovat vypnutou konzoli'
@@ -801,7 +799,7 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
     title: 'Asteroid – Skleněná vakuová šachta',
     subtitle: 'Přístupový tunel k Vohaulovu řídicímu centru',
     music: 'vohaul',
-    walkBounds: { minX: 20, maxX: 298, minY: 134, maxY: 170, scaleMin: 0.88, scaleMax: 1.06 },
+    walkBounds: { minX: 20, maxX: 298, minY: 142, maxY: 170, scaleMin: 0.86, scaleMax: 1.06 },
     defaultSpawn: { x: 38, y: 152 },
     onEnter: (api) => {
       api.state.hazard.shaftVacuumTimer = 0;
@@ -920,7 +918,7 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
     title: 'Asteroid – Řídicí centrum Sludga Vohaula',
     subtitle: 'Finální konfrontace s arcipadouchem galaxie',
     music: 'vohaul',
-    walkBounds: { minX: 20, maxX: 294, minY: 134, maxY: 174, scaleMin: 0.86, scaleMax: 1.08 },
+    walkBounds: { minX: 20, maxX: 294, minY: 142, maxY: 174, scaleMin: 0.86, scaleMax: 1.08 },
     defaultSpawn: { x: 46, y: 156 },
     onEnter: (api, from) => {
       if (!api.state.flags.sq2VohaulShrunk && !api.state.flags.sq2VohaulDead) {
@@ -1033,8 +1031,8 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
     title: 'Vohaulův stůl – Zmenšený Roger!',
     subtitle: 'Velikost 5 cm • Skleněná nádoba • Podpora života',
     music: 'vohaul',
-    walkBounds: { minX: 36, maxX: 286, minY: 136, maxY: 168, scaleMin: 0.62, scaleMax: 0.72 },
-    defaultSpawn: { x: 74, y: 154 },
+    walkBounds: { minX: 36, maxX: 286, minY: 140, maxY: 172, scaleMin: 0.62, scaleMax: 0.72 },
+    defaultSpawn: { x: 54, y: 128 },
     onEnter: (api) => {
       api.say(
         'Vohaul tě zmenšil na pět centimetrů a zavřel do skleněné zavařovačky přímo na svém řídicím pultu! Pak se otočil zády a začal se maniakálně smát u obrazovky Xenonu.\n\nTo byla jeho osudová chyba! Zkus se dostat ze sklenice, odpojit Vohaulovu podporu života a pak se zvětšit zpátky!',
@@ -1042,66 +1040,51 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
         'narrator'
       );
     },
-    renderBg: (ctx, state, time) => {
+    renderBg: (ctx, state) => {
       if (!drawSceneImage(ctx, 'sq2_vohaul_jar')) {
         ditherRect(ctx, 0, 0, VIEW_W, VIEW_H, '#4a5468', '#1a1628');
       }
-      // Tipped jar behind/beside Roger once escaped (upright transparent jar is drawn in renderFg over Roger!)
-      if (state.flags.sq2JarEscaped) {
-        rect(ctx, 22, 120, 54, 34, 'rgba(120, 220, 255, 0.22)');
-        strokeRect(ctx, 21, 119, 56, 36, '#000000');
-        strokeRect(ctx, 22, 120, 54, 34, '#88F0FF');
-        rect(ctx, 26, 124, 46, 3, 'rgba(255, 255, 255, 0.45)');
-        orect(ctx, 82, 134, 12, 24, '#808898');
-        rect(ctx, 84, 136, 3, 20, '#b2c2da');
+      // Once Vohaul's life support is shut off, visibly dim the glowing blue oxygen column!
+      if (state.flags.sq2VohaulDead) {
+        rect(ctx, 114, 0, 52, 48, 'rgba(12, 16, 26, 0.72)');
       }
-
-      if (!state.flags.sq2VohaulDead) {
-        const h = 44 + Math.sin(time * 6) * 6;
-        rect(ctx, 152, 92 - h, 18, h, '#55FF55');
-        rect(ctx, 156, 92 - h, 6, h, '#AAFFAA');
-      }
-      circle(ctx, 161, 106, 11, '#000000');
-      circle(ctx, 161, 106, 9, state.flags.sq2VohaulDead ? '#606878' : '#E83838');
-      line(ctx, 154, 106, 168, 106, '#FFFF55', 2);
-      line(ctx, 161, 99, 161, 113, '#FFFF55', 2);
     },
     renderFg: (ctx, state) => {
       if (state.flags.sq2JarEscaped) return;
-      // Crystal-clear transparent glass jar drawn IN FRONT OF shrunken Roger!
-      rect(ctx, 50, 98, 48, 64, 'rgba(120, 225, 255, 0.18)');
-      strokeRect(ctx, 49, 97, 50, 66, '#000000');
-      strokeRect(ctx, 50, 98, 48, 64, '#88F0FF');
-      // Crisp specular glass reflections
-      rect(ctx, 54, 102, 3, 56, 'rgba(255, 255, 255, 0.42)');
-      rect(ctx, 59, 104, 1, 50, 'rgba(255, 255, 255, 0.25)');
-      rect(ctx, 93, 104, 2, 52, 'rgba(152, 244, 255, 0.35)');
-      // Metallic screw-on jar lid on top
-      orect(ctx, 53, 88, 42, 10, '#78889c');
-      rect(ctx, 55, 90, 38, 2, '#c8d4e4');
-      for (let lx = 57; lx < 93; lx += 5) {
-        rect(ctx, lx, 92, 1, 5, '#404c5e');
-      }
+      // Subtle translucent curved glass sheen OVER shrunken Roger inside the painted glass dome!
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(16, 128);
+      ctx.lineTo(16, 72);
+      ctx.arc(54, 72, 38, Math.PI, 0, false);
+      ctx.lineTo(92, 128);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(130, 220, 255, 0.14)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(200, 245, 255, 0.45)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.restore();
     },
     hotspots: [
       {
         id: 'glass_jar',
         name: 'Skleněná nádoba (Zavařovačka)',
         aliases: ['sklenice', 'nadoba', 'nádoba', 'zavarovacka', 'zavařovačka', 'jar', 'glass', 'vicko'],
-        rect: { x: 46, y: 86, w: 56, h: 78 },
+        rect: { x: 10, y: 34, w: 88, h: 104 },
         visible: (s) => !s.flags.sq2JarEscaped,
         doLabel: 'Rozhoupat a převrhnout sklenici!',
         onLook: (api) => api.say('Jsi uvězněný uvnitř obří skleněné nádoby! Ale její víčko není pořádně dotažené — kdybys ji zevnitř rozhoupal, převrhne se a odskočí!'),
         onDo: (api) => {
           api.playSfx('door');
           api.state.flags.sq2JarEscaped = true;
-          api.state.roger.x = 104;
-          api.state.roger.y = 154;
-          api.state.roger.targetX = 104;
-          api.state.roger.targetY = 154;
+          api.state.roger.x = 112;
+          api.state.roger.y = 152;
+          api.state.roger.targetX = 112;
+          api.state.roger.targetY = 152;
           api.addScore('sq2_escape_jar', 5, 'Utekl jsi ze sklenice! (+5 bodů)');
           api.say(
-            'Rozeběhl ses proti skleněné stěně *BUM! BUM!* Sklenice se zakymácela, převrhla se na bok a víčko s cinknutím odletělo! Jsi volný na Vohaulově řídicím stole!'
+            'Rozeběhl ses proti skleněné stěně *BUM! BUM!* Sklenice se zakymácela, nadzvedla se a vyklouzl jsi ven! Jsi volný na Vohaulově řídicím stole!'
           );
         },
       },
@@ -1109,8 +1092,8 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
         id: 'life_support',
         name: 'Ventil Vohaulovy podpory života',
         aliases: ['ventil', 'podpora', 'zivot', 'život', 'hadice', 'kyslik', 'kyslík', 'vohaul', 'valve', 'life'],
-        rect: { x: 132, y: 24, w: 58, h: 100 },
-        walkTo: { x: 161, y: 146 },
+        rect: { x: 104, y: 10, w: 88, h: 122 },
+        walkTo: { x: 152, y: 146 },
         doLabel: (s) => (s.flags.sq2VohaulDead ? 'Podpora života je vypnutá' : 'Zavřít ventil podpory života!'),
         onLook: (api) =>
           api.say(
@@ -1142,8 +1125,8 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
         id: 'enlarger_terminal',
         name: 'Terminál Zvětšovacího paprsku',
         aliases: ['terminal', 'terminál', 'klavesnice', 'klávesnice', 'zvetsovac', 'zvětšovač', 'enlarge', 'keyboard'],
-        rect: { x: 220, y: 52, w: 78, h: 74 },
-        walkTo: { x: 256, y: 146 },
+        rect: { x: 198, y: 42, w: 122, h: 94 },
+        walkTo: { x: 244, y: 146 },
         doLabel: 'Zadat heslo Zvětšovače',
         onLook: (api) =>
           api.say('Obří klávesnice ovládající reverzní zvětšovací paprsek! Na obrazovce bliká výzva: „ZADEJTE PŘÍKAZ PRO NÁVRAT VELIKOSTI:“'),
@@ -1194,7 +1177,7 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
     title: 'Asteroid – Sektor únikových kapslí',
     subtitle: 'POPLACH AUTODESTRUKCE! Hustý toxický kouř!',
     music: 'escape',
-    walkBounds: { minX: 24, maxX: 290, minY: 132, maxY: 174, scaleMin: 0.86, scaleMax: 1.08 },
+    walkBounds: { minX: 24, maxX: 290, minY: 138, maxY: 174, scaleMin: 0.86, scaleMax: 1.08 },
     defaultSpawn: { x: 46, y: 156 },
     onEnter: (api) => {
       if (api.hasItem('sq2_oxygen_mask') && !api.state.flags.sq2MaskWorn) {
@@ -1229,8 +1212,8 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
         id: 'escape_pod',
         name: 'Úniková kapsle (KRYO-1)',
         aliases: ['kapsle', 'modul', 'unik', 'únik', 'pod', 'escape', 'launch', 'start'],
-        rect: { x: 194, y: 42, w: 94, h: 102 },
-        walkTo: { x: 224, y: 152 },
+        rect: { x: 180, y: 32, w: 138, h: 96 },
+        walkTo: { x: 244, y: 138 },
         doLabel: 'Nastoupit a odpálit únikovou kapsli!',
         onLook: (api) => api.say('Plně funkční úniková kapsle vybavená kryospánkovou komorou! Připravena k okamžitému odpalu!'),
         onDo: (api) => launchEscapePod(api),
@@ -1266,7 +1249,7 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
     title: 'Hluboký vesmír – Úniková kapsle',
     subtitle: 'Vohaulův asteroid zničen • Kryospánková komora',
     music: 'victory',
-    walkBounds: { minX: 50, maxX: 266, minY: 138, maxY: 170, scaleMin: 0.9, scaleMax: 1.05 },
+    walkBounds: { minX: 50, maxX: 266, minY: 144, maxY: 172, scaleMin: 0.88, scaleMax: 1.05 },
     defaultSpawn: { x: 132, y: 156 },
     onEnter: (api) => {
       api.state.vohaulTimer = null;
@@ -1292,8 +1275,8 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
         id: 'cryo_chamber',
         name: 'Kryospánková komora (Dokončit hru)',
         aliases: ['kryo', 'komora', 'spanek', 'spánek', 'hibernace', 'konec', 'cryo', 'sleep'],
-        rect: { x: 222, y: 40, w: 68, h: 100 },
-        walkTo: { x: 244, y: 150 },
+        rect: { x: 172, y: 76, w: 144, h: 64 },
+        walkTo: { x: 232, y: 148 },
         doLabel: 'Ulehnout do kryospánku (Závěr hry)',
         onLook: (api) => api.say('Pohodlná kryospánková kapsle. Nastavena na „Probudit, až mě najde nějaká popelářská loď“.'),
         onDo: (api) => {
@@ -1305,7 +1288,7 @@ export const SQ2_ACT3_ROOMS: RoomDef[] = [
         id: 'explosion_window',
         name: 'Výhled na trosky Vohaulova asteroidu',
         aliases: ['okno', 'vyhled', 'asteroid', 'vybuch', 'výbuch', 'window'],
-        rect: { x: 28, y: 18, w: 174, h: 78 },
+        rect: { x: 2, y: 6, w: 184, h: 118 },
         onLook: (api) => api.say('Nádherný ohňostroj z Vohaulovy pevnosti. Xenon může zase klidně spát bez jediného pojišťovacího agenta!'),
       },
     ],
@@ -1378,7 +1361,7 @@ function triggerVohaulShrinkRay(api: import('../types').GameAPI): void {
     'Sludge Vohaul stiskl tlačítko na svém trůnu: „OCHUTNEJ MŮJ ZMENŠOVACÍ PAPRSEK, ÚDRŽBÁŘI!“\n\n*BZZZ-ZAP!* Celá místnost kolem tebe náhle vyrostla do gigantických rozměrů — a obří ruka tě vhodila do skleněné nádoby na Vohaulově řídicím stole!',
     'Sludge Vohaul',
     'vohaul',
-    () => api.goToRoom('sq2_vohaul_jar', { x: 74, y: 154 })
+    () => api.goToRoom('sq2_vohaul_jar', { x: 54, y: 128 })
   );
 }
 
