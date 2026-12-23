@@ -48,16 +48,19 @@ function drawDetailedKeronaSky(ctx: CanvasRenderingContext2D, time: number): voi
 function tickDesertThirst(api: import('../types').GameAPI, dt: number): void {
   if (api.state.flags.drankWater) return;
   const prev = api.state.desertThirst;
-  api.state.desertThirst += dt * 2.4;
-  if (prev < 50 && api.state.desertThirst >= 50) {
-    api.showToast('🥵 Dvě slunce Kerony tě vysušují! Použij Polní čutoru s vodou z batohu!');
+  api.state.desertThirst = Math.min(100, api.state.desertThirst + dt * 2.2);
+  if (prev < 45 && api.state.desertThirst >= 45) {
+    api.showToast('🥵 Dvě slunce Kerony tě vysušují! Brzy se napij z Polní čutory.');
+  }
+  if (prev < 75 && api.state.desertThirst >= 75) {
+    api.showToast('🚨 Kritická žízeň! Roger sotva plete nohama — okamžitě se napij z čutory!');
   }
   if (api.state.desertThirst >= 100) {
     api.state.desertThirst = 0;
     api.die(
       'ZEMŘEL JSI ŽÍZNÍ V POUŠTI!',
       'Dvě nemilosrdná slunce Kerony z tebe vysála poslední kapku vláhy. Měl jsi v batohu pitnou vodu, ale zapomněl ses napít!',
-      'Tip: Vezmi si Sadu přežití z havarovaného modulu a klikni na „💧 Napít se“ u Polní čutory v batohu!'
+      'Tip: Použij Polní čutoru na Rogera (nebo klikni na „💧 Napít se“ v batohu)!'
     );
   }
 }

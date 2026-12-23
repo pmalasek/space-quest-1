@@ -591,14 +591,17 @@ export class SpaceQuestEngine {
 
   public describeHover(canvasX: number, canvasY: number, overrideItem?: ItemId): HoverInfo | null {
     if (!this.state.started || this.paused) return null;
-    const hs = this.findHotspotAt(canvasX, canvasY);
     const activeItem = overrideItem ?? this.state.selectedItem;
+    const hs = this.findHotspotAt(canvasX, canvasY, activeItem === 'canteen');
 
     if (!hs) {
       if (activeItem) {
         return {
-          title: `✋ Použít „${ITEMS[activeItem].name}“ na...`,
-          subtitle: overrideItem ? 'Přetáhni na objekt' : 'P. klik: odložit',
+          title:
+            activeItem === 'canteen'
+              ? '💧 Klikni na Rogera (nebo „Napít se“ v batohu)'
+              : `✋ Použít „${ITEMS[activeItem].name}“ na...`,
+          subtitle: overrideItem ? 'Přetáhni na cíl' : 'P. klik: odložit',
           isHotspot: false,
           isExit: false,
         };
@@ -658,9 +661,13 @@ export class SpaceQuestEngine {
     if (!this.state.started || this.paused) return;
     audio.unlock();
     this.hooks.onContextMenu(null);
-    const hs = this.findHotspotAt(canvasX, canvasY);
+    const hs = this.findHotspotAt(canvasX, canvasY, itemId === 'canteen');
     if (!hs) {
-      this.hooks.onToast(`Přetáhni „${ITEMS[itemId].name}“ přímo na nějaký objekt ve scéně.`);
+      this.hooks.onToast(
+        itemId === 'canteen'
+          ? 'Přetáhni čutoru přímo na Rogera, nebo klikni na „💧 Napít se“ v batohu.'
+          : `Přetáhni „${ITEMS[itemId].name}“ přímo na nějaký objekt ve scéně.`
+      );
       return;
     }
     this.runUseItemOnHotspot(hs, itemId);
@@ -678,8 +685,13 @@ export class SpaceQuestEngine {
     }
     this.state.flags.drankWater = true;
     this.state.desertThirst = 0;
+    if (this.state.selectedItem === 'canteen') {
+      this.state.selectedItem = null;
+      this.state.selectedVerb = 'smart';
+    }
     this.playSfx('pickup');
     this.api.addScore('drink_water', 5, 'Zahnal jsi žízeň v poušti (+5 bodů)');
+    this.notifyUI();
     this.api.say('Zhluboka ses napil osvěžující vody z Polní čutory! Hned se ti v poušti dvou sluncí dýchá mnohem lépe.');
   }
 
@@ -759,7 +771,7 @@ export class SpaceQuestEngine {
       return;
     }
 
-    const hs = this.findHotspotAt(canvasX, canvasY);
+    const hs = this.findHotspotAt(canvasX, canvasY, this.state.selectedItem === 'canteen');
 
     // Clicked empty floor -> close context menu and walk Roger there!
     if (!hs) {
@@ -817,7 +829,49 @@ export class SpaceQuestEngine {
     });
   }
 
-  private findHotspotAt(x: number, y: number): Hotspot | null {
+  private getRogerHotspot(): Hotspot {
+    const rx = this.state.roger.x;
+    const ry = this.state.roger.y;
+    return {
+      id: '__roger__',
+      name: 'Roger Wilco',
+      aliases: ['roger', 'ja', 'já', 'sebe', 'hrdina'],
+      rect: { x: rx - 13, y: ry - 38, w: 26, h: 40 },
+      onLook: (api) =>
+        api.say(
+          'To jsi ty — Roger Wilco, galaktický údržbář 2. třídy, občasný spáč v kumbálech a nečekaný zachránce planety Xenon!'
+        ),
+      onUseItem: (_api, item) => {
+        if (item === 'canteen') {
+          this.drinkFromCanteen();
+          return true;
+        }
+        if (item === 'water_capsule') {
+          this.api.say(
+            'Zadržel ses na poslední chvíli! Kapsle dehydratované vody okamžitě expanduje v 500 litrů — kdybys ji spolkl, praskl bys jako balón!'
+          );
+          return true;
+        }
+        if (item === 'mop') {
+          this.api.say('Oprášil jsi si ramena svým věrným mopem. Styl především!');
+          return true;
+        }
+        return false;
+      },
+    };
+  }
+
+  private isPointOnRoger(x: number, y: number): boolean {
+    if (this.currentRoom.hideRoger) return false;
+    const rx = this.state.roger.x;
+    const ry = this.state.roger.y;
+    return x >= rx - 13 && x <= rx + 13 && y >= ry - 38 && y <= ry + 2;
+  }
+
+  private findHotspotAt(x: number, y: number, preferRoger = false): Hotspot | null {
+    if (preferRoger && this.isPointOnRoger(x, y)) {
+      return this.getRogerHotspot();
+    }
     const room = this.currentRoom;
     for (let i = room.hotspots.length - 1; i >= 0; i--) {
       const h = room.hotspots[i];
@@ -826,6 +880,9 @@ export class SpaceQuestEngine {
       if (x >= h.rect.x && x <= h.rect.x + h.rect.w && y >= h.rect.y && y <= h.rect.y + h.rect.h) {
         return h;
       }
+    }
+    if (this.isPointOnRoger(x, y)) {
+      return this.getRogerHotspot();
     }
     return null;
   }
@@ -904,7 +961,11 @@ export class SpaceQuestEngine {
       if (this.keysPressed.has('arrowup') || this.keysPressed.has('w')) ky -= 1;
       if (this.keysPressed.has('arrowdown') || this.keysPressed.has('s')) ky += 1;
 
-      const speed = 115;
+      const isThirsty =
+        !this.state.flags.drankWater &&
+        this.state.desertThirst >= 75 &&
+        (room.id === 'kerona_dunes' || room.id === 'kerona_desert');
+      const speed = isThirsty ? 76 : 115;
       if (kx !== 0 || ky !== 0) {
         this.pendingAction = null;
         this.hooks.onContextMenu(null);
@@ -1001,6 +1062,23 @@ export class SpaceQuestEngine {
         this.state.roger.outfit,
         hasJet
       );
+
+      // Visual sweat drops & heat shimmer when Roger is getting dehydrated in the Kerona desert!
+      if (
+        !this.state.flags.drankWater &&
+        this.state.desertThirst >= 40 &&
+        (room.id === 'kerona_dunes' || room.id === 'kerona_desert')
+      ) {
+        const rx = this.state.roger.x;
+        const ry = this.state.roger.y - 31 * scale;
+        const dropPhase = (this.totalTime * 16) % 10;
+        ctx.fillStyle = '#78e8ff';
+        ctx.fillRect(Math.round(rx + 6 * scale), Math.round(ry + dropPhase * 0.7), 1.5, 2);
+        if (this.state.desertThirst >= 70) {
+          const dropPhase2 = ((this.totalTime * 16) + 5) % 10;
+          ctx.fillRect(Math.round(rx - 7 * scale), Math.round(ry + dropPhase2 * 0.7), 1.5, 2);
+        }
+      }
     }
 
     if (room.renderFg) {
@@ -1012,8 +1090,12 @@ export class SpaceQuestEngine {
       if (room.id === 'arcada_closet' || room.id === 'arcada_corridor' || room.id === 'deltaur_escape') {
         const pulse = 0.04 + Math.max(0, Math.sin(this.totalTime * 7)) * 0.05;
         rect(ctx, 0, 0, VIEW_W, VIEW_H, `rgba(255, 40, 40, ${pulse})`);
-      } else if (room.act === 2 && (room.id === 'kerona_crash' || room.id === 'kerona_desert' || room.id === 'ulence_street' || room.id === 'ulence_shop')) {
-        rect(ctx, 0, 0, VIEW_W, VIEW_H, 'rgba(255, 130, 40, 0.05)');
+      } else if (room.act === 2 && (room.id === 'kerona_crash' || room.id === 'kerona_dunes' || room.id === 'kerona_desert' || room.id === 'ulence_street' || room.id === 'ulence_shop')) {
+        const thirstAlpha =
+          !this.state.flags.drankWater && (room.id === 'kerona_dunes' || room.id === 'kerona_desert')
+            ? Math.max(0, (this.state.desertThirst - 50) / 50) * 0.16
+            : 0;
+        rect(ctx, 0, 0, VIEW_W, VIEW_H, `rgba(255, 110, 30, ${0.05 + thirstAlpha})`);
       } else if (room.id === 'ulence_bar') {
         rect(ctx, 0, 0, VIEW_W, VIEW_H, 'rgba(130, 50, 180, 0.05)');
       }

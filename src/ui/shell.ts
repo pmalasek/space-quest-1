@@ -36,6 +36,10 @@ export function mountGameShell(root: HTMLElement): void {
 
         <div class="sq-appbar-right">
           <span class="sq-timer hidden" id="sq-timer">☢️ 10:00</span>
+          <span class="sq-thirst hidden" id="sq-thirst" title="Žízeň v poušti Kerony — napij se z Polní čutory!">
+            <span id="sq-thirst-label">💧 Žízeň</span>
+            <span class="sq-thirst-bar"><span class="sq-thirst-fill" id="sq-thirst-fill"></span></span>
+          </span>
           <span class="sq-stat-pill sq-bz" id="sq-bz" title="Buckazoidy">💰 0 BZ</span>
           <span class="sq-stat-pill sq-score" id="sq-score" title="Skóre">⭐ 0 / 242</span>
           <div class="sq-divider"></div>
@@ -169,6 +173,9 @@ export function mountGameShell(root: HTMLElement): void {
   const scoreEl = root.querySelector<HTMLSpanElement>('#sq-score')!;
   const bzEl = root.querySelector<HTMLSpanElement>('#sq-bz')!;
   const timerEl = root.querySelector<HTMLSpanElement>('#sq-timer')!;
+  const thirstEl = root.querySelector<HTMLSpanElement>('#sq-thirst')!;
+  const thirstLabel = root.querySelector<HTMLSpanElement>('#sq-thirst-label')!;
+  const thirstFill = root.querySelector<HTMLSpanElement>('#sq-thirst-fill')!;
 
   const sideGrid = root.querySelector<HTMLDivElement>('#sq-side-grid')!;
   const invCountEl = root.querySelector<HTMLSpanElement>('#sq-inv-count')!;
@@ -409,6 +416,12 @@ export function mountGameShell(root: HTMLElement): void {
         updateInspector(id);
       });
 
+      btn.addEventListener('dblclick', () => {
+        if (id === 'canteen') {
+          engine.drinkFromCanteen();
+        }
+      });
+
       btn.addEventListener('mouseenter', () => {
         if (!engine.state.selectedItem) updateInspector(id);
       });
@@ -609,11 +622,16 @@ export function mountGameShell(root: HTMLElement): void {
       if (detailEl) detailEl.innerHTML = `<strong>${escapeHtml(def.name)}</strong><br/>${escapeHtml(def.description)}`;
       if (actionsEl) {
         actionsEl.innerHTML = `
-          <button class="sq-primary-btn" id="btn-inv-equip">✋ Vzít do ruky</button>
+          ${id === 'canteen' ? `<button class="sq-primary-btn" id="btn-inv-drink">💧 Napít se</button>` : ''}
+          <button class="${id === 'canteen' ? 'sq-secondary-btn' : 'sq-primary-btn'}" id="btn-inv-equip">✋ Vzít do ruky</button>
           <button class="sq-secondary-btn" id="btn-inv-smell">👃</button>
           <button class="sq-secondary-btn" id="btn-inv-taste">👅</button>
           <button class="sq-secondary-btn" id="btn-inv-done">Zavřít</button>
         `;
+        actionsEl.querySelector('#btn-inv-drink')?.addEventListener('click', () => {
+          closeModal(true);
+          engine.drinkFromCanteen();
+        });
         actionsEl.querySelector('#btn-inv-equip')?.addEventListener('click', () => {
           engine.selectItem(id);
           closeModal(true);
@@ -956,6 +974,21 @@ export function mountGameShell(root: HTMLElement): void {
     modalOverlay.querySelector('#btn-vic-close')?.addEventListener('click', () => closeModal(true));
   }
 
+  function syncThirstHUD(): void {
+    const s = engine.state;
+    const inHotDesert = s.roomId === 'kerona_dunes' || s.roomId === 'kerona_desert';
+    if (s.started && inHotDesert && !s.flags.drankWater && s.desertThirst > 1) {
+      const pct = Math.min(100, Math.round(s.desertThirst));
+      thirstEl.classList.remove('hidden');
+      thirstEl.classList.toggle('warn', pct >= 45 && pct < 75);
+      thirstEl.classList.toggle('danger', pct >= 75);
+      thirstLabel.textContent = pct >= 75 ? `🚨 Žízeň ${pct}%` : pct >= 45 ? `🥵 Žízeň ${pct}%` : `💧 Žízeň ${pct}%`;
+      thirstFill.style.width = `${pct}%`;
+    } else {
+      thirstEl.classList.add('hidden');
+    }
+  }
+
   function syncUI(state: GameState, room: RoomDef): void {
     actBadge.textContent = `AKT ${room.act}`;
     roomTitle.textContent = room.title;
@@ -989,6 +1022,7 @@ export function mountGameShell(root: HTMLElement): void {
 
     renderSidebarBackpack(state);
     renderHoverInfo(null);
+    syncThirstHUD();
   }
 
   const engine = new SpaceQuestEngine(canvas, {
@@ -1037,6 +1071,7 @@ export function mountGameShell(root: HTMLElement): void {
       } else {
         timerEl.classList.add('hidden');
       }
+      syncThirstHUD();
     }
   }, 500);
 

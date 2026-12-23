@@ -164,6 +164,14 @@ export function executeParserCommand(
       target.onDo(api);
       return;
     }
+    if (item === 'canteen' && !target) {
+      api.state.flags.drankWater = true;
+      api.state.desertThirst = 0;
+      api.playSfx('pickup');
+      api.addScore('drink_water', 5, 'Zahnal jsi žízeň v poušti (+5 bodů)');
+      api.say('Zhluboka ses napil osvěžující vody z Polní čutory! Žízeň je pryč.');
+      return;
+    }
     if (item && !target) {
       api.say(`Na co chceš použít „${ITEMS[item].name}“? Napiš např. „pouzij ${ITEMS[item].aliases[0]} na ...“.`);
       return;
